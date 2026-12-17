@@ -21,6 +21,7 @@
 #include <SDL3/SDL.h>
 
 #include "app/app.h"
+#include "common/hudlog.h"
 #include "common/menu.h"
 #include "common/options.h"
 #include "common/pad_binds.h"
@@ -44,9 +45,9 @@ SDL_Gamepad* g_pads[4] = {};
 // analog A B X Y black white LT RT, 8-15 the buttons bits, 16-19 the left stick up down left right, 20-23 the right's
 constexpr int kFirstBit = 8;
 constexpr int kFirstStick = 16;
-// what each code is on a controller as SDL maps it; L1 / R1 the game's LT / RT, L2 / R2 its White / Black
+// what each code is on a controller as SDL maps it; L2 / R2 the game's LT / RT (turbo), L1 / R1 its White / Black
 constexpr const char* kCodeNames[] = {
-    "A", "B", "X", "Y", "R2", "L2", "L1", "R1", "DPAD UP", "DPAD DOWN", "DPAD LEFT", "DPAD RIGHT", "START", "SELECT",
+    "A", "B", "X", "Y", "R1", "L1", "L2", "R2", "DPAD UP", "DPAD DOWN", "DPAD LEFT", "DPAD RIGHT", "START", "SELECT",
     "L3", "R3", "LEFT STICK UP", "LEFT STICK DOWN", "LEFT STICK LEFT", "LEFT STICK RIGHT", "RIGHT STICK UP",
     "RIGHT STICK DOWN", "RIGHT STICK LEFT", "RIGHT STICK RIGHT"};
 struct PadTarget {
@@ -58,10 +59,10 @@ constexpr PadTarget kPadActions[] = {
     {{"button_b", "B", "B"}, 1},
     {{"button_x", "X", "X"}, 2},
     {{"button_y", "Y", "Y"}, 3},
-    {{"button_black", "BLACK", "R2"}, 4},
-    {{"button_white", "WHITE", "L2"}, 5},
-    {{"trigger_left", "LEFT TRIGGER", "L1"}, 6},
-    {{"trigger_right", "RIGHT TRIGGER", "R1"}, 7},
+    {{"button_black", "BLACK", "R1"}, 4},
+    {{"button_white", "WHITE", "L1"}, 5},
+    {{"trigger_left", "LEFT TRIGGER", "L2"}, 6},
+    {{"trigger_right", "RIGHT TRIGGER", "R2"}, 7},
     {{"dpad_up", "DPAD UP", "DPAD UP"}, 8},
     {{"dpad_down", "DPAD DOWN", "DPAD DOWN"}, 9},
     {{"dpad_left", "DPAD LEFT", "DPAD LEFT"}, 10},
@@ -157,8 +158,8 @@ int OutputCode(const SDL_GamepadBinding& b, const Source& s) {
             case SDL_GAMEPAD_BUTTON_EAST: return 1;
             case SDL_GAMEPAD_BUTTON_WEST: return 2;
             case SDL_GAMEPAD_BUTTON_NORTH: return 3;
-            case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return 6;
-            case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return 7;
+            case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return 5;
+            case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return 4;
             case SDL_GAMEPAD_BUTTON_DPAD_UP: return 8;
             case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return 9;
             case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return 10;
@@ -184,8 +185,8 @@ int OutputCode(const SDL_GamepadBinding& b, const Source& s) {
         case SDL_GAMEPAD_AXIS_LEFTY: return plus ? 17 : 16;  // SDL's y is down
         case SDL_GAMEPAD_AXIS_RIGHTX: return plus ? 23 : 22;
         case SDL_GAMEPAD_AXIS_RIGHTY: return plus ? 21 : 20;
-        case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return 5;
-        case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return 4;
+        case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return 6;
+        case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return 7;
         default: return -1;
     }
 }
@@ -255,6 +256,7 @@ void AddPad(SDL_JoystickID id) {
     *slot = SDL_OpenGamepad(id);
     const char* name = *slot ? SDL_GetGamepadName(*slot) : SDL_GetError();
     LOGI("input: controller %d %s: %s", int(slot - g_pads) + 1, *slot ? "plugged in" : "failed to open", name ? name : "");
+    hudlog::Line("pad: port %d %s", int(slot - g_pads) + 1, name ? name : "");
 }
 
 void RemovePad(SDL_JoystickID id) {
@@ -278,11 +280,12 @@ void Read(SDL_Gamepad* pad, Pad& p) {
                                              SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH};
     for (int i = 0; i < 4; i++) p.analog[i] = SDL_GetGamepadButton(pad, kAnalog[i]) ? 0xFF : 0;
     auto axis = [&](SDL_GamepadAxis a) { return int(SDL_GetGamepadAxis(pad, a)); };
-    // the shoulders the game's LT / RT, the triggers its White / Black; the triggers' 0 to 32767 into 0 to 255
-    p.analog[4] = uint8_t(std::max(axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER), 0) >> 7);  // black
-    p.analog[5] = uint8_t(std::max(axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER), 0) >> 7);   // white
-    p.analog[6] = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? 0xFF : 0;   // LT
-    p.analog[7] = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? 0xFF : 0;  // RT
+    // as an Xbox pad: the triggers (L2 / R2) are LT / RT, the shoulders L1 / R1 White / Black; the triggers' 0 to 32767
+    // into 0 to 255
+    p.analog[4] = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? 0xFF : 0;  // black
+    p.analog[5] = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? 0xFF : 0;   // white
+    p.analog[6] = uint8_t(std::max(axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER), 0) >> 7);           // LT
+    p.analog[7] = uint8_t(std::max(axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER), 0) >> 7);          // RT
     // SDL's sticks have y down; not plain negation: -32768 has no positive
     p.lx = int16_t(axis(SDL_GAMEPAD_AXIS_LEFTX));
     p.ly = int16_t(-1 - axis(SDL_GAMEPAD_AXIS_LEFTY));
@@ -318,10 +321,10 @@ void LooseKey(int code, int& bit, int& analog) {
         case 97: analog = 1; break;   // BUTTON_B (circle)
         case 99: analog = 2; break;   // BUTTON_X (square)
         case 100: analog = 3; break;  // BUTTON_Y (triangle)
-        case 102: analog = 6; break;  // BUTTON_L1: LT
-        case 103: analog = 7; break;  // BUTTON_R1: RT
-        case 104: analog = 5; break;  // BUTTON_L2: white
-        case 105: analog = 4; break;  // BUTTON_R2: black
+        case 102: analog = 5; break;  // BUTTON_L1: white
+        case 103: analog = 4; break;  // BUTTON_R1: black
+        case 104: analog = 6; break;  // BUTTON_L2: LT
+        case 105: analog = 7; break;  // BUTTON_R2: RT
         default: break;
     }
 }
@@ -357,9 +360,9 @@ void MergeLoose(Pad& p, const PadBinds& binds) {
     if (l.hy > 0.5f) p.buttons |= 1 << 1;
     if (l.hx < -0.5f) p.buttons |= 1 << 2;
     if (l.hx > 0.5f) p.buttons |= 1 << 3;
-    // the triggers' axes are L2 / R2: white and black
-    p.analog[5] = std::max(p.analog[5], Trigger(l.lt));
-    p.analog[4] = std::max(p.analog[4], Trigger(l.rt));
+    // the triggers' axes are L2 / R2: LT and RT
+    p.analog[6] = std::max(p.analog[6], Trigger(l.lt));
+    p.analog[7] = std::max(p.analog[7], Trigger(l.rt));
     // Android's y is down, the pad's up
     auto further = [](int16_t& to, int16_t v) { if (std::abs(int(v)) > std::abs(int(to))) to = v; };
     further(p.lx, Axis(l.lx));
@@ -367,6 +370,9 @@ void MergeLoose(Pad& p, const PadBinds& binds) {
     further(p.rx, Axis(l.rx));
     further(p.ry, Axis(-l.ry));
 }
+
+// a physical trigger's id in a 't' source (5 left, 4 right, as saved in the settings) to the code it presses by default
+int TriggerDefault(int id) { return id == 5 ? 6 : 7; }
 
 int LooseCode(const Source& source) {
     if (source.kind != 'k') return -1;
@@ -403,8 +409,8 @@ int LogicalTriggerCode(const Source& source) {
         for (int i = 0; list && i < count; ++i) {
             if (!Matches(*list[i], source)) continue;
             const int code = OutputCode(*list[i], source);
-            if (code == 4 || code == 5) {
-                result = code;
+            if (code == 6 || code == 7) {
+                result = code == 6 ? 5 : 4;
                 break;
             }
         }
@@ -453,7 +459,7 @@ void ApplyBinds(SDL_Gamepad* pad, Pad& p,
     for (const Source& source : binds) {
         if (!source.kind || source.kind == 'u') continue;
         if (source.kind == 't') {
-            Clear(p, source.index);
+            Clear(p, TriggerDefault(source.index));
         } else if (source.kind == 'k') {
             if (loose) Clear(p, LooseCode(source));
         } else {
@@ -594,6 +600,17 @@ Pad Poll(int port) {
     if (p.buttons || analog || pushed(p.lx) || pushed(p.ly) || pushed(p.rx) || pushed(p.ry)) touch::PadUsed();
     touch::Apply(port, p);
     if (app::kGame.pad) app::kGame.pad(port, p);
+    // tahap 6: what the game is given, one line per change of the buttons (needs HUD LOG on)
+    if (port == 0) {
+        static uint32_t was = 0;
+        uint32_t now = p.buttons;
+        for (int i = 0; i < 8; i++) now |= uint32_t(p.analog[i] > 0x20) << (16 + i);
+        if (now != was)
+            hudlog::Line("pad: tombol=%04x A=%d B=%d X=%d Y=%d black=%d white=%d LT=%d RT=%d menu=%d", unsigned(p.buttons),
+                         p.analog[0], p.analog[1], p.analog[2], p.analog[3], p.analog[4], p.analog[5], p.analog[6],
+                         p.analog[7], int(menu));
+        was = now;
+    }
     game::SceneObservePad(port, p);  // the front end's scene: A, B and Start as the game is given them
     return p;
 }
@@ -714,7 +731,7 @@ void PadBind(size_t action, const std::string& source) {
 
         std::array<bool, kPadCount> displaced{};
         const int default_code =
-            wanted.kind == 't' ? wanted.index : LooseCode(wanted);
+            wanted.kind == 't' ? TriggerDefault(wanted.index) : LooseCode(wanted);
 
         for (size_t a = 0; a < kPadCount; ++a)
             displaced[a] = kPadActions[a].code == default_code;

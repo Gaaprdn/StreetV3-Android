@@ -28,10 +28,11 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
             `tools/ensure_symbols.py` di repo, build ulang.
       - [ ] 3d. Uji di HP: BeginPush/EndPush kini aktif (sebelumnya 0 = tidak aktif), cek HUD/primitif inline di hud_diag.log.
 - [x] **4. Boot**: lewat logo, memuat database dan save, sampai adegan 3D, 73 detik tanpa crash (hud_diag.log).
-- [ ] **5. Video dan audio**: file film, musik dan SFX terbaca (fevids, s3main.mus, Sfx.big, Enviro.ast), tapi belum
-      diketahui apakah gambar/suara keluar. Perlu konfirmasi pengguna.
-- [ ] **6. Menu dan kontrol**: gamepad/tombol Xbox dulu, sentuh menyusul. Belum diverifikasi; kontrol sentuh masih
-      tata letak pad biasa, dialog/ikon/tombol warisan FIFA.
+- [x] **5. Video dan audio**: dikonfirmasi pengguna 2026-12-18: suara keluar, video aman.
+- [ ] **6. Menu dan kontrol**: gamepad/tombol Xbox dulu, sentuh menyusul.
+      - [ ] 6a. Gamepad mengikuti posisi pad Xbox (L2/R2 = LT/RT untuk turbo, L1/R1 = White/Black). Belum diuji di HP.
+      - [ ] 6b. Jeda: MatchPaused() masih selalu false (binding kustom tetap aktif di menu jeda).
+      - [ ] 6c. Kontrol sentuh, dialog, ikon, tombol warisan FIFA.
 - [ ] **7. Pertandingan** (SEDANG DIKERJAKAN): render lapangan terlihat jalan (draw 30-57 ribu/frame, tekstur lapangan).
       - [x] 7a. InMatch() lewat nama file (Enviro.ast / ldscreen.viv). DUGAAN, belum diuji di HP.
       - [x] 7b. MarkDirty pada lock NOOVERWRITE untuk teks/font. DUGAAN, belum diuji di HP.

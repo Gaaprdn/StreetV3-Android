@@ -97,3 +97,21 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
 - 2026-12-17 (3c-2): override D3DDevice_BeginPush di tools/ensure_symbols.py diubah 0x357380 -> 0x356EB0.
   Terukur (xref default.xbe): 0x356EB0 dipanggil 4 kali oleh game; 0x357380 dipakai internal D3D (6 call, 1 jmp).
   Belum diverifikasi: build ulang dan uji di HP.
+
+- 2026-12-18 (tahap 5, diagnosis audio): native/audio.cpp menulis `audio: puncak game=.. keluar=..` ke hud_diag.log tiap
+  2 detik (perlu HUD LOG aktif). game = campuran dari game sebelum musik aplikasi; keluar = yang diserahkan ke SDL.
+  0.000 terus = mixer sunyi; > 0 tapi tidak terdengar = masalah di keluaran/volume HP. Belum dikompilasi, belum diuji di HP.
+  Tahap 5 belum dicentang.
+
+- 2026-12-18 (tahap 5 selesai): konfirmasi pengguna: suara sudah keluar dan video aman. ROADMAP.md tahap 5 dicentang.
+
+- 2026-12-18 (tahap 6a, gamepad): pemetaan default warisan FIFA (L1/R1 = LT/RT, L2/R2 = White/Black) diganti mengikuti
+  pad Xbox: L2/R2 = LT/RT, L1/R1 = White/Black. Turbo di Xbox ada di trigger (ulasan GameRevolution, bukan diukur di XBE).
+  native/input.cpp: Read, LooseKey, MergeLoose, OutputCode, label halaman CONTROLLER, binding trigger tersimpan
+  (id lama tetap dipakai). Tambah log `pad:` ke hud_diag.log (perlu HUD LOG aktif).
+  Terukur: native/input.cpp lolos g++ -fsyntax-only (header SDL tiruan, bukan SDL asli). Belum diverifikasi: build APK dan uji di HP.
+
+- 2026-12-18 (pemasangan 5/6a): berkas tahap 5 dan 6a ternyata masih di folder StreetV3/ sehingga tidak ikut build;
+  dikemas ulang ke path root (native/audio.cpp, native/input.cpp, CATATAN_BUG.md, ROADMAP.md).
+  Terukur: hud_diag.log tidak berisi baris `audio:` / `pad:`; m=1 mulai 54,83 s (Enviro.ast), tidak kembali ke 0.
+  Folder StreetV3/ dihapus manual di repo. Belum diverifikasi: build APK dan uji di HP.

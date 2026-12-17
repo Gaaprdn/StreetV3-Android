@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "audio/output.h"
+#include "common/hudlog.h"
 #include "common/music.h"
 #include "common/replay_audio.h"
 #include "common/video.h"
@@ -31,6 +32,9 @@ struct Pump {
     std::function<void(float*, uint32_t)> render;
     std::vector<float> mix = std::vector<float>(kBlock * kChannels);
     std::vector<float> out;  // stereo frames rendered, not yet handed to SDL
+    float peak_game = 0.0f;  // tahap 5: loudest sample of the game's mix (before music) in this window
+    float peak_out = 0.0f;   // the same for what goes to SDL
+    uint32_t blocks = 0;
 };
 
 // L = FL + kCentreFold C + BL and R = FR + kCentreFold C + BR without the sub; mono hears the average of the two
@@ -53,10 +57,18 @@ void SDLCALL Feed(void* user, SDL_AudioStream* stream, int additional, int) {
     size_t want = size_t(std::max(additional, 0) / kFrameBytes) * 2;
     while (p.out.size() < want) {
         p.render(p.mix.data(), kBlock);
+        for (float v : p.mix) p.peak_game = std::max(p.peak_game, v < 0 ? -v : v);
         game::ReplayAudio(p.mix.data(), kBlock);  // recorded for a replay, or a replay's sound in its place
         music::Mix(p.mix.data(), kBlock);
         Fold(p.mix.data(), kBlock, g_mode == kOutputMono, p.out);
         video::Audio(p.out.data() + p.out.size() - kBlock * 2, kBlock, kRate);  // a cinematic video's sound, as heard
+        for (size_t i = p.out.size() - kBlock * 2; i < p.out.size(); i++)
+            p.peak_out = std::max(p.peak_out, p.out[i] < 0 ? -p.out[i] : p.out[i]);
+        if (++p.blocks == 200) {  // 200 x 10 ms
+            hudlog::Line("audio: puncak game=%.3f keluar=%.3f", p.peak_game, p.peak_out);
+            p.peak_game = p.peak_out = 0.0f;
+            p.blocks = 0;
+        }
     }
     if (!want) return;
     SDL_PutAudioStreamData(stream, p.out.data(), int(want * sizeof(float)));
