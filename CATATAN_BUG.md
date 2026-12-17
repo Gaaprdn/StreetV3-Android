@@ -30,3 +30,14 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
 
 ## Belum diverifikasi
 - Dialog, ikon, gambar tombol, terjemahan, `GameImporter`, dan `UpdateChecker` masih warisan FIFA.
+
+- 2026-12-17 (perbaikan dari hud_diag.log): log menunjukkan m=0 sepanjang 73 detik padahal draw naik ke 30-57 ribu/frame.
+  Penyebab terukur: InMatch() stub selalu false (src/game/match_state.cpp). Akibatnya input.cpp:557 memakai pemetaan menu
+  saat bermain, kontrol sentuh tidak masuk tampilan pertandingan, overlay FPS mati.
+  Perbaikan (DUGAAN, belum dikompilasi penuh/diuji di HP): InMatch() true saat D:\sfx\Enviro.ast dibuka, false saat
+  D:\fe\ldscreen.viv dibuka. Hanya match_state.cpp dikompilasi (g++ -fsyntax-only). Kalau m= di log baru tidak cocok
+  dengan layar, ganti dua nama file itu.
+  Font/teks tidak muncul: Lock2DSurface dengan D3DLOCK_NOOVERWRITE tidak memanggil MarkDirty (hanya BlockOnResource yang
+  memanggil), jadi strip teks P8 yang ditulis CPU tidak diunggah ulang tepat waktu. Sekarang MarkDirty dipanggil di sana
+  (src/d3d/d3d8.cpp). DUGAAN, belum diuji. Penyebab lain yang belum dicek: tes alpha/blend teks, palet P8.
+  Belum diperbaiki: hook HUD dan fe_probe masih stub kosong (butuh alamat XBE NBA, tahap 7); MatchPaused() selalu false.

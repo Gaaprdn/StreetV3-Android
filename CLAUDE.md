@@ -1,5 +1,5 @@
 > **WAJIB: baca `ATURAN_AI.md` dulu (aturan kerja, nama zip, package name), lalu `CATATAN_BUG.md` (daftar bug, status, hasil log, langkah berikutnya). Perbarui `CATATAN_BUG.md` setiap selesai bekerja.**
-> **Package name: `Recomp.PrdnID.NbaStreetV3`. Nama zip hasil kerja selalu `StreetV3.zip`.** Serah-terima terakhir: `HANDOFF_AI.md`. Jangan ubah resolusi.
+> **Package name: `Recomp.PrdnID.NbaStreetV3`. Nama zip hasil kerja selalu `StreetV3.zip`, isinya hanya file yang diubah (path relatif root repo), lihat `ATURAN_AI.md`.** Serah-terima terakhir: `HANDOFF_AI.md`. Jangan ubah resolusi.
 
 # CLAUDE.md
 
