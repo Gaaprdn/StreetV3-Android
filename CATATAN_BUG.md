@@ -161,3 +161,12 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   berganti warna. Tombol rt dan l3 disembunyikan di pertandingan. Latch 1,5 detik (dari usulan, belum diuji).
   kMatchVersion 10. Belum dikompilasi, belum diuji di HP.
 - 2026-12-18 (6g): panah geser di tombol turbo (atas kuning, kanan merah). Belum dikompilasi/diuji.
+- 2026-12-18: APK dengan turbo 1 tombol berhasil dibuild dan tampil di HP (screenshot pengguna, Pixel 7a). Gestur belum
+  dikonfirmasi. Tata letak bawaan diambil dari screenshot; Y disembunyikan saat menyerang dan menggantikan B saat
+  bertahan; kMatchVersion 11 (belum dibuild). Pergantian otomatis (6h) belum: butuh default.xbe untuk alamat
+  penguasaan bola.
+- 2026-12-18 (tahap 6h, analisis default.xbe SHA-1 d7676ac8..., DUGAAN): pergantian serang/bertahan otomatis di
+  src/game/possession_log.cpp. Terbaca: 0x18FA0 mengembalikan objek [[0x44CE50]+0x15C]+0x104[+0x18C]; pemain +0x284
+  nomor, +0x28C (kemungkinan tim; diisi 0x284A0/0x4D368); 0x17BCB0 membaca entri kontroler (+0x288 tim, +0x290 jumlah).
+  Belum diverifikasi: apakah objek itu pemegang bola, arti +0x28C, hasil di HP. Kirim hud_diag.log (baris "bola:").
+  Kalau terbalik atau salah, pilih ATTACK/DEFENSE di MATCH BUTTONS.

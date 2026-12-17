@@ -497,8 +497,8 @@ constexpr Layout kRacing = {{
 // player's screenshot 1000156332.png (2400x1080): the four face buttons and the SKILL stick pushed to the right edge, so the
 // bottom plates (player names) and the score stay uncovered. The left stick and the top buttons are unchanged.
 constexpr Layout kMatch = {{
-    {0.8154f, 0.8991f, 0.0870f}, {0.9529f, 0.5907f, 0.0870f}, {0.8200f, 0.7231f, 0.0870f}, {0.8783f, 0.6009f, 0.0870f},
-    {0.7200f, 0.8900f, 0.0750f}, {0.7280f, 0.6900f, 0.0750f},  // turbo hijau, kuning
+    {0.8121f, 0.8843f, 0.0870f}, {0.9233f, 0.5796f, 0.0870f}, {0.8300f, 0.6685f, 0.0870f}, {0.9233f, 0.5796f, 0.0870f},
+    {0.1392f, 0.2148f, 0.0750f}, {0.7280f, 0.6900f, 0.0750f},  // turbo hijau, kuning
     {0.9050f, 0.0750f, 0.0500f}, {0.415f, 0.075f, 0.036f, true}, {0.9630f, 0.0750f, 0.0500f},
     {0.075f, 0.28f, 0.045f, true}, {0.075f, 0.46f, 0.045f, true}, {0.035f, 0.37f, 0.045f, true}, {0.115f, 0.37f, 0.045f, true},
     {0.33f, 0.075f, 0.036f},
@@ -672,7 +672,7 @@ constexpr int64_t kLayoutVersion = 6;
 constexpr int64_t kOldestLayout = 6;  // places saved with the racing layout are dropped
 // the match look's places: a layout saved before the reference picture of 0.4.1 keeps its menus' places but gets kMatch's
 constexpr int64_t kXboxVersion = 1;  // 1: the XBOX look's places measured from the player's picture (0.2.0.devbug44)
-constexpr int64_t kMatchVersion = 10;  // 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
+constexpr int64_t kMatchVersion = 11;  // 11: tata letak bawaan dari screenshot pengguna; 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
 
 void LoadLayout() {
     g_loaded = true;
@@ -968,11 +968,13 @@ bool ButtonShown(size_t i) {
         // XBOX: the full controller, including BLACK and WHITE; the gear outside a match stands where kMatch puts it
         if (XboxPreview()) return b.press != kPanel;
         // MATCH (0.2.0, whatever CONTROL TYPE is): the match's controls only: A B X Y, START and the settings gear
-        return (b.press >= kAnalogA && b.press <= kAnalogY) || b.press == kAnalogLT || b.press == kAnalogRT || b.press == kBit + 6 ||
+        return (b.press >= kAnalogA && b.press < kAnalogY) || b.press == kAnalogLT || b.press == kAnalogRT || b.press == kBit + 6 ||
                b.press == kBit + 4 || b.press == kPanel;
     }
     if (const game::Scene s = SceneNow(); s != game::Scene::Off) return SceneShown(i, s);
     if (FeFace(i) || FeDpad(i)) return true;
+    // NBA: Y tidak punya fungsi saat menyerang; saat bertahan menggantikan B
+    if (g_look_match && b.press == kAnalogY) return g_defending.load() && !g_layout[1].hidden && !NoPlayButtons();
     if (g_layout[i].hidden && !b.keep) return false;  // the settings gear is never hidden
     // NBA bertahan: Block di Y, B tidak dipakai (skin pengguna)
     if (g_look_match && g_defending.load() && b.press == kAnalogB) return false;
@@ -1169,6 +1171,8 @@ bool DrawDpadPiece(ImDrawList* dl, std::string_view name, bool on, int fade) {
 
 // a control's place: its layout's, or the FEng menus' own for a face button, a trigger and the dpad
 Place PlaceOf(size_t i) {
+    // NBA: di pertandingan Y (Block, hanya saat bertahan) berdiri di tempat B, mengikuti tata letak B pengguna
+    if (g_look_match && !g_editing && i < kButtonCount && kButtons[i].press == kAnalogY && !FeFace(i)) return g_layout[1];
     float h = Height(), w = std::max(Width(), 1.0f);
     if (i < kButtonCount && FeFace(i)) {
         // A bottom, B right, X left, Y top, as on the pad; LT left and RT right above
@@ -3157,7 +3161,7 @@ void Draw() {
             }
         }
         // 0.1.6: in a match the SKILL button (Y) swipes: four arrows just outside it, the one swiped lit (Dpad + L)
-        if (!editing && kButtons[i].press == kAnalogY && MatchPlayTouch()) {
+        if (kFifaGestures && !editing && kButtons[i].press == kAnalogY && MatchPlayTouch()) {
             const SkillPad sk = SkillNow();
             const int dir = sk.dir;
             const ImVec2 at(cx, cy);
