@@ -1,18 +1,14 @@
-# Build APK NBA Street V3. Cukup unggah StreetV3.zip ke root repo: workflow jalan sendiri
-# (bisa juga manual: Actions > build > Run workflow).
-#
-# Di repo, di luar zip:
-#   .github/workflows/build.yml   (berkas ini)
-#   ci/default.xbe.enc            (atau default.xbe.enc di root)
-#   StreetV3.zip
-#
+# Build APK dari sumber yang sudah diekstrak di repo (lihat ekstrak.yml).
 # Repository secrets: XBE_KEY, KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
 name: build
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [ekstrak]
+    types: [completed]
   push:
-    paths: [StreetV3.zip, ci/default.xbe.enc, default.xbe.enc]
+    paths: [app/**, ci/**, config/**, native/**, sdk/**, src/**, tools/**, build.bat, CMakeLists.txt, default.xbe.enc]
 
 env:
   XBE_SHA1: d7676ac8f729c056d5b24dfda3a42aec103599f1
@@ -20,17 +16,16 @@ env:
 
 jobs:
   apk:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-2022
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
 
-      - name: Ekstrak StreetV3.zip
+      - name: Siapkan XBE terenkripsi
         shell: bash
         run: |
-          [ -f StreetV3.zip ] || { echo "::error::StreetV3.zip tidak ada di root repo"; exit 1; }
-          7z x -y -bso0 -bsp0 '-x!.github' StreetV3.zip
-          [ -f build.bat ] || { echo "::error::build.bat tidak ada di root StreetV3.zip"; exit 1; }
+          [ -f build.bat ] || { echo "::error::build.bat tidak ada, jalankan workflow ekstrak dulu"; exit 1; }
           if [ ! -f ci/default.xbe.enc ] && [ -f default.xbe.enc ]; then mkdir -p ci; cp default.xbe.enc ci/; fi
 
       - name: Cek secrets dan XBE terenkripsi
