@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           [ -f StreetV3.zip ] || { echo "::error::StreetV3.zip tidak ada di root repo"; exit 1; }
-          unzip -q -o StreetV3.zip -x '.github/*'
+          7z x -y -bso0 -bsp0 '-x!.github' StreetV3.zip
           [ -f build.bat ] || { echo "::error::build.bat tidak ada di root StreetV3.zip"; exit 1; }
           if [ ! -f ci/default.xbe.enc ] && [ -f default.xbe.enc ]; then mkdir -p ci; cp default.xbe.enc ci/; fi
 
