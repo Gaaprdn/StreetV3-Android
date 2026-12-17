@@ -15,17 +15,18 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
       - [x] 2b. `ci/default.xbe.enc` dibuat dari `default.xbe` NBA.
       - [ ] 2b-2. Isi 5 secrets di GitHub (belum diketahui apakah APK dari workflow atau build lokal).
       - [x] 2c. APK jadi (asal build tidak tercatat).
-- [ ] **3. Simbol**: game jalan, termasuk SetPalette (tekstur P8 berpalet terdekode).
-      - [x] 3a. Lima simbol D3D yang tidak punya signature dicari tangan di XBE NBA dan dimasukkan ke OVERRIDES
-            `tools/ensure_symbols.py`: BeginPush 0x357380, EndPush 0x356ED0, BeginVisibilityTest 0x353BB0,
-            EndVisibilityTest 0x353C50, GetVisibilityTestResult 0x352CE0 (dasar: disassembly, bukan uji di HP).
-      - [x] 3b. SetPalette 0x353A60, DSOUND SetEG 0x366049 dan Pause 0x3660FD sudah ada (terbukti jalan di HP).
-      - [x] 3a-2. Tambahan: D3D_FvfShader 0x364BB0 (data), IsBusy 0x353B80 (dugaan). LoadVertexShaderProgram dan
-            Reset tidak ditemukan sebagai fungsi tersendiri di D3D XBE ini; dibiarkan 0 (host menjaganya dengan HAS_,
-            dan game sudah jalan 73 detik tanpa keduanya).
-      - [ ] 3c. Bukti akhir: jalankan build (xbe_symbols belum dijalankan di sesi ini) dan cek `config/game.toml`
-            hasil build: lima nama 3a harus bernilai di atas, bukan 0. Daftar nilai 0 sisanya belum diperiksa.
-            Kirim: game.toml hasil build.
+- [ ] **3. Simbol**: game jalan, termasuk SetPalette (tekstur P8 berpalet terdekode). Selesai: tidak ada simbol wajib yang 0
+      (BeginPush, EndPush, SetPalette, visibility test, DSOUND). Kirim: game.toml hasil build, default.xbe.
+      - [x] 3a. BeginPush 0x356EB0 dan EndPush 0x356ED0 ditemukan di default.xbe (SDK tidak punya tanda tangan untuk
+            keduanya, jadi xbe_symbols selalu 0); masuk OVERRIDES di `tools/ensure_symbols.py`. SetPalette 0x353A60 dicek ulang.
+      - [x] 3b. Visibility test (Begin/End/GetResult) tidak ada di image: tidak ada kode menulis method ZPASS 0x17C8/0x17CC
+            atau GET_REPORT 0x1800. Nilai 0 benar, stub host tetap nonaktif.
+      - [ ] 3c. DSOUND diperiksa lewat disassembly default.xbe (terukur): IDirectSoundBuffer_SetEG 0x366049 dan Pause 0x3660FD
+            ada. Lock, Unlock, SetVolume (buffer), CDirectSoundStream_SetVolume dan Pause tidak di-link game
+            (masuk DIKETAHUI_ABSEN di `tools/check_symbols.py`). Sisa: jalankan
+            `python tools/check_symbols.py config/game.toml` setelah build.bat dan kirim hasilnya; stub 0xB0090,
+            0xB0095, 0xB0096 belum dipetakan.
+      - [ ] 3d. Uji di HP: BeginPush/EndPush kini aktif (sebelumnya 0 = tidak aktif), cek HUD/primitif inline di hud_diag.log.
 - [x] **4. Boot**: lewat logo, memuat database dan save, sampai adegan 3D, 73 detik tanpa crash (hud_diag.log).
 - [ ] **5. Video dan audio**: file film, musik dan SFX terbaca (fevids, s3main.mus, Sfx.big, Enviro.ast), tapi belum
       diketahui apakah gambar/suara keluar. Perlu konfirmasi pengguna.

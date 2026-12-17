@@ -42,18 +42,37 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   (src/d3d/d3d8.cpp). DUGAAN, belum diuji. Penyebab lain yang belum dicek: tes alpha/blend teks, palet P8.
   Belum diperbaiki: hook HUD dan fe_probe masih stub kosong (butuh alamat XBE NBA, tahap 7); MatchPaused() selalu false.
 
-- 2026-12-17 (tahap 3, simbol): xbe_symbols tidak bisa dijalankan di sesi ini (tanpa Zydis/toml++/jaringan), jadi
-  game.toml hasil build belum diperiksa. Lima simbol tanpa signature di sdk/xdk/5849 (BeginPush, EndPush,
-  BeginVisibilityTest, EndVisibilityTest, GetVisibilityTestResult) dicari tangan lewat objdump seksi D3D
-  default.xbe dan ditambahkan ke OVERRIDES di tools/ensure_symbols.py. Terukur (dari bytes): ukuran argumen
-  (ret 4 / tanpa argumen / ret 0xC), D3D__pDevice = [0x362518], metode push 0x17C8/0x17CC/0x17D0 (clear report,
-  zpass enable, get report), kode galat 0x88760828 di GetVisibilityTestResult. Simulasi ensure_symbols.py pada
-  toml contoh: nilai 0 diganti, nama yang hilang ditambah. DUGAAN: BeginPush sama bentuknya dengan XDK 5849
-  umum (belum ada penelepon yang dilacak). Belum diverifikasi: SetEG vs Pause (dua thunk IDirectSoundBuffer
-  berurutan, dipakai apa adanya dari sesi sebelumnya), dan sisa simbol bernilai 0 di game.toml.
-  Lanjutan tahap 3: D3D_FvfShader = 0x364BB0 (Direct3D_CreateDevice 0x35914B menulis ke CDevice+0x794; tanpa ini
-  CDevice_VertexShader bernilai 0). IsBusy 0x353B80 DUGAAN. LoadVertexShaderProgram: tidak ada fungsi dua argumen
-  yang membaca header>>16 plus Address; yang ada hanya LoadVertexShader 0x356040 (Handle, Address) dan pembantu
-  0x356260/0x355930 (program di slot 0), jadi simbolnya dibiarkan 0. D3DDevice_Reset: tidak ditemukan; 0 seperti
-  saat game boot 73 detik. Selesaikan dengan build: cek config/game.toml.
+- 2026-12-17 (tahap 3, simbol): game.toml yang dikirim hanya placeholder (tanpa [symbols]) dan xbe_symbols tidak bisa
+  dibangun di sandbox (tanpa Zydis/toml++/jaringan), jadi daftar [symbols] hasil build BELUM diperiksa.
+  Terukur (default.xbe SHA-1 d7676ac8... cocok), dicari dengan disassembly (tools/xbe_tool.py):
+  - D3D_pDevice = 0x362518.
+  - D3DDevice_SetPalette 0x353A60: menyimpan palet ke [pDevice + stage*4 + 0xF98] (cocok dengan layout CDevice_Palettes).
+  - D3DDevice_EndPush 0x356ED0: `mov eax,[esp+4]; mov ecx,[pDevice]; mov [ecx],eax; ret 4`.
+  - D3DDevice_BeginPush 0x356EB0: `mov ecx,[pDevice]; push 0; call 0x35D780` (flush state), Count+1, `jmp 0x357380`
+    (cadangkan dword, MakeSpace 0x357230 bila penuh, kembalikan [pDevice+0]); ret 4. Dipanggil dari kode game (xref 0x21BC51,
+    0x22616C, 0x22633D, 0x22644C).
+  - Visibility test: tidak ada di image. Tidak ada kode yang menulis header method 0x417C8/0x417CC/0x41800 dan tidak ada
+    imm 0x17C8/0x17CC di seksi D3D. 0 adalah nilai yang benar.
+  Perubahan: tools/ensure_symbols.py (dua override baru), tools/check_symbols.py (baru), ROADMAP.md.
+  DUGAAN, belum diuji di HP: dengan BeginPush/EndPush aktif, HLE `D3DDevice_BeginPush/EndPush` (src/d3d/d3d8.cpp) mulai
+  berjalan; sebelumnya primitif inline dari EndPush tidak digambar. Host memberi ScratchPush(a[0]*4), sedangkan aslinya
+  mencadangkan Count+1 dword; bila ada tulisan melewati batas, ubah ke (a[0]+1)*4.
+  Belum dicek: simbol DSOUND dan sisanya dari xbe_symbols (butuh game.toml hasil build).
 
+- 2026-12-17 (tahap 3c, DSOUND): dicari lewat disassembly default.xbe (tabel .XTLID, vtable stream, thunk this-adjust).
+  Terukur:
+  - IDirectSoundBuffer_SetEG 0x366049 (id 0xB0067, pemanggil 0x2CC99F) dan IDirectSoundBuffer_Pause 0x3660FD (id 0xB0057,
+    pemanggil 0x2CD7E0 dan 0x2CD83D): thunk 0x1C byte, this -= 0x1C, lalu call 0x365E4A / 0x365631. Cocok dengan override
+    di tools/ensure_symbols.py.
+  - Tidak di-link game: IDirectSoundBuffer_Lock (0xB0056), IDirectSoundBuffer_Unlock (0xB007F),
+    IDirectSoundBuffer_SetVolume (0xB007C), IDirectSoundStream_SetEG (0xB008C), CDirectSoundStream_SetVolume dan
+    CDirectSoundStream_Pause. Tidak ada id-nya di .XTLID. Dari 263 entri .XTLID, 70 terpetakan ke nama signatures.toml.
+  - Vtable stream mulai 0x3ED7A8, 8 slot: AddRef 0x36583C, Release 0x365883, GetInfo 0x3658D1, GetStatus 0x3659D0,
+    Process 0x365A21, Discontinuity 0x365938, Flush 0x365985, destruktor 0x36729A. Tanpa slot Pause/SetVolume.
+  - Wrapper 0x52 byte hanya 0x365F34, 0x365F86, 0x3665C0 (callee 0x23, 0x1D, 0x1D); CDirectSoundStream_SetVolume
+    butuh callee 0x1C (dengan callee 0x98 di bawahnya), tidak ada.
+  Perubahan: tools/check_symbols.py (Lock, Unlock, SetVolume, CDirectSoundStream_SetVolume dan _Pause pindah dari WAJIB
+  ke DIKETAHUI_ABSEN), ROADMAP.md 3c, CATATAN_BUG.md.
+  Batasan / belum diverifikasi: pembagian fungsi memakai linear-sweep, ukuran bisa meleset 1-2 byte (0x1D vs 0x1C),
+  jadi cocokkan juga lewat hash signature. Nama di balik stub 0xB0090, 0xB0095, 0xB0096 belum dipetakan. Skrip belum
+  dijalankan terhadap game.toml hasil build.
