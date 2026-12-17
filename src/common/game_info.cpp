@@ -118,6 +118,7 @@ const app::GameInfo app::kGame = {
                 {"audio_output", nullptr, &game::Opt().audio_output},
                 {"aspect_ratio", nullptr, &game::Opt().aspect_ratio},
                 {"color_style", nullptr, &game::Opt().color_style},
+                {"brightness", nullptr, &game::Opt().brightness},
                 {"res_level", nullptr, &game::Opt().res_level}},
     .load = game::Load,
     .save = game::Save,

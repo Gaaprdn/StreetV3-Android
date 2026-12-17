@@ -195,3 +195,22 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   tidak disentuh; HUD 2D tetap meregang. WAJIB rekompilasi penuh (hook baru), bukan hanya gradlew. Belum dikompilasi/diuji di HP.
   Bila lapangan terlalu lebar/sempit atau ada kamera yang tetap gepeng: kirim screenshot dan sebutkan layar/menu-nya (pemanggil
   0x109e59, 0x1E757A, 0x1E7741, 0x22427C belum diperiksa).
+
+- 2026-12-18 (warna, permintaan pengguna): warna bawaan game kekuningan dan gelap. Tambah COLOR STYLE "MODERN" (5) dan baris
+  BRIGHTNESS (50-150%, langkah 5, bawaan 100; `Options::brightness`, disimpan `brightness` di nbastreetv3.toml).
+  native/vulkan.cpp: shader present (kPresentHlsl) -> Style() kasus 5 (kurangi kuning, angkat bayangan, "definition" dari selisih
+  tetangga, kurva S, vibrance) dan gamma lift post.x untuk brightness; post aktif juga bila brightness != 100.
+  Juga: src/common/menu.cpp (baris di dua halaman GRAPHICS), options.h, game_info.cpp, translations.cpp, d3d8.cpp (baris log).
+  Nilai look-nya perkiraan (DUGAAN selera), mudah disetel di Style() kasus 5. Belum dikompilasi (tanpa NDK/glslang), belum diuji di HP.
+
+- 2026-12-18 (tahap 6h v3, tombol tidak berganti serang/bertahan): analisis disassembly default.xbe SHA-1 d7676ac8...
+  Terukur: 0x17BF10 ("You must have the ball to pause"; true = boleh jeda = pegang bola), dipanggil 0x1837F4 dengan arg kontroler
+  lokal ci = u32[list+0xD9C] (list = [[0x46701C]+4]). Rumus: mode u32[list+0xDA8]==1 -> ci == u32[mgr+0x44] (mgr = [0x44CE50]);
+  selain itu h0/h1 = jumlah pemain manusia di sisi 0/1 (0x17BCB0, sisi = [kontroler+0x288], jumlah = +0x290); slot = [list+ci*0x21C+0x294];
+  tabel = u32[0x45DC20+0x14+slot*4] (singleton 0xEC880, bendera dibuat = bit0 u8[0x45DD9C]); pemegang = 0x18FA0(-1).
+  Satu manusia di satu sisi (h0==1 atau h1==1): pegang bola = u32[pemegang+0x28C] != tabel. Dua manusia sesisi: slot == u32[pemegang+0x284].
+  Terukur: (v2 membandingkan +0x28C dengan +0x28C pemain bernomor sama, tebakan yang bisa salah bila +0x284 bukan nomor global.)
+  Perubahan: src/game/possession_log.cpp memakai rumus game itu sebagai penentu utama; perbandingan tim v2 jadi cadangan. Log baru
+  `bola: v3 pegang= game= tim= ... ci= mode= manusia=h0/h1 tabel=` (perlu HUD LOG). Lolos g++ -fsyntax-only.
+  DUGAAN, belum diuji di HP: nilai saat berjalan (apakah singleton sudah dibuat sebelum jeda pertama; bila `tabel=-99` terus, bendera
+  0x45DD9C belum menyala dan yang dipakai cadangan v2). Kirim hud_diag.log (baris "bola: v3") bila ikon masih tidak berganti.

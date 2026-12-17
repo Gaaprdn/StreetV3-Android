@@ -142,10 +142,11 @@ constexpr uint32_t kTexDetails[] = {0, 1, 2};
 const char* const kTexDetailNames[] = {"HIGH", "MEDIUM", "LOW"};
 constexpr uint32_t kAnisoModes[] = {0, 1, 2, 3, 4};
 const char* const kAnisoNames[] = {"OFF", "4X MAX", "AS GAME", "8X", "16X"};
-constexpr uint32_t kColorStyles[] = {0, 1, 2, 3, 4};
+constexpr uint32_t kColorStyles[] = {0, 1, 2, 3, 4, 5};
+constexpr uint32_t kBrightnessLevels[] = {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150};
 constexpr uint32_t kFpsOverlays[] = {0, 1, 2};
 const char* const kFpsOverlayNames[] = {"NBA STREET", "SIMPLE", "OFF"};  // the picture panel, one coloured line, nothing
-const char* const kColorStyleNames[] = {"ORIGINAL", "SMOOTH", "FILM", "COLORFUL", "REALISTIC"};
+const char* const kColorStyleNames[] = {"ORIGINAL", "SMOOTH", "FILM", "COLORFUL", "REALISTIC", "MODERN"};
 constexpr uint32_t kAudioOutputs[] = {audio::kOutputAuto, audio::kOutputMono, audio::kOutputStereo,
                                       audio::kOutputSurround};
 const char* const kAudioOutputNames[] = {"AUTOMATIC", "MONO", "2.0 STEREO", "5.1 SURROUND"};
@@ -353,7 +354,7 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLan
              kStickMode, kMatchLook, kMatchRole, kSceneButtons, kControlType, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
              kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kCheatUnlockAll,
              kSkipMovies, kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
-             kGraphicsQuality, kColorStyle,
+             kGraphicsQuality, kColorStyle, kBrightness,
              kGfxBloom, kGfxShadows, kGfxReflections, kGfxWaterDrops, kGfxTexDetail, kGfxAniso, kGfxFxaa, kGfxEffectDetail, kGfxTexColor,
              kButtonSel, kButtonSize, kButtonX, kButtonY, kButtonOpacity, kButtonShown };
 
@@ -367,6 +368,7 @@ constexpr Row kGraphicsRows[] = {
     {Kind::Value, kRenderResolution, "RESOLUTION"},
     {Kind::Value, kAspectRatio, "INTERFACE WIDTH"},
     {Kind::Value, kColorStyle, "COLOR STYLE"},
+    {Kind::Value, kBrightness, "BRIGHTNESS"},
     {Kind::Heading, -1, "PERFORMANCE"},
 #ifndef __ANDROID__  // Android always presents FIFO (WantFifo), the switch would do nothing there
     {Kind::Value, kVsync, "VERTICAL SYNC"},
@@ -396,6 +398,7 @@ constexpr Row kGraphicsCustomRows[] = {
     {Kind::Value, kRenderResolution, "RESOLUTION"},
     {Kind::Value, kAspectRatio, "INTERFACE WIDTH"},
     {Kind::Value, kColorStyle, "COLOR STYLE"},
+    {Kind::Value, kBrightness, "BRIGHTNESS"},
     {Kind::Heading, -1, "PERFORMANCE"},
 #ifndef __ANDROID__  // Android always presents FIFO (WantFifo), the switch would do nothing there
     {Kind::Value, kVsync, "VERTICAL SYNC"},
@@ -674,6 +677,10 @@ bool StepGraphicsRow(int id, int step, Settings& s, char (&text)[64]) {
             return true;
         case kColorStyle:
             std::snprintf(text, sizeof(text), "%s", kColorStyleNames[StepTable(kColorStyles, o.color_style, step)]);
+            return true;
+        case kBrightness:
+            StepTable(kBrightnessLevels, o.brightness, step);
+            std::snprintf(text, sizeof(text), o.brightness == 100 ? "%u%% (DEFAULT)" : "%u%%", o.brightness);
             return true;
         case kFpsOverlay:
             std::snprintf(text, sizeof(text), "%s", kFpsOverlayNames[StepTable(kFpsOverlays, o.fps_overlay, step)]);

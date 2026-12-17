@@ -183,6 +183,21 @@ float3 Style(float2 uv, float2 q, float3 c, int s) {
         c = lerp(l.xxx, c, 0.92);
         c = lerp(c, smoothstep(0.0, 1.0, saturate(c)), 0.25);
         c = lerp(c, Sharpen(uv, c), 0.5);
+    } else if (s == 5) {
+        // 5 modern: a clean, crisp look for a game whose own grade is yellow and dark. The yellow cast is taken off
+        // (a little less red and green, a little more blue), the shadows are lifted, local contrast ("definition")
+        // is added from the cross's difference, an S curve gives the punch and the dull colours get the most saturation
+        float2 r = src.xy;
+        c *= float3(0.95, 0.985, 1.09);
+        c = pow(saturate(c), float3(0.86, 0.86, 0.86));
+        float3 bn = Tap(uv + float2(0, -r.y)), bs = Tap(uv + float2(0, r.y));
+        float3 bw = Tap(uv + float2(-r.x, 0)), be = Tap(uv + float2(r.x, 0));
+        float3 blur = (bn + bs + bw + be) * 0.25;
+        c = c + clamp(c - blur, -0.12, 0.12) * 0.9;
+        c = lerp(c, smoothstep(0.0, 1.0, saturate(c)), 0.28);
+        float lm = Luma(c);
+        float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+        c = lerp(lm.xxx, c, 1.12 + 0.30 * (1.0 - saturate(chroma * 2.0)));
     }
     return c;
 }
@@ -191,6 +206,8 @@ float4 psmain(O i) : SV_Target {
     float2 uv = uvrect.xy + q * uvrect.zw;
     float3 c = Source(uv);
     if (post.z > 0) c = Style(uv, q, c, (int)post.z);
+    // BRIGHTNESS (post.x, 1 as the game draws it): a gamma lift, so the dark comes up without the bright clipping
+    if (post.x > 0) c = pow(saturate(c), (1.0 / post.x).xxx);
     c = saturate(c) * opts.w;
     if (opts.x > 0) c = float3(lut.Sample(ps, float2(c.r, 0.5)).r, lut.Sample(ps, float2(c.g, 0.5)).g, lut.Sample(ps, float2(c.b, 0.5)).b);
     return float4(c, 1);
@@ -4849,8 +4866,10 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     }
     // FXAA and the colour style, off unless picked: the plain blit then
     uint32_t style = game::Opt().color_style;  // COLOR STYLE, 0 leaves the colours as the game draws them
-    bool post = t && (fxaa || style);
+    const float bright = float(std::clamp<uint32_t>(game::Opt().brightness, 50, 150)) / 100.0f;
+    bool post = t && (fxaa || style || bright != 1.0f);
     if (post) {
+        c[12] = bright;
         c[8] = 1.0f / float(std::max(frame->w, 1u));
         c[9] = 1.0f / float(std::max(frame->h, 1u));
         c[10] = float(t->gh ? t->gh : guest_h_);

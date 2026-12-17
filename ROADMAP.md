@@ -41,7 +41,7 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
       pengguna. Kirim: screenshot, hud_diag.log.
 - [ ] 6f. Jeda (6b). Selesai: `jeda: v2 paused=1` saat jeda dan 0 saat lanjut. Kirim: hud_diag.log.
 - [ ] 6g. Turbo 1 tombol geser (disetujui; kode selesai, belum dikompilasi/diuji): tahan hijau, geser atas kuning, geser kanan merah.
-- [ ] 6h. Serang/bertahan otomatis: kode dipasang (DUGAAN alamat), perlu uji di HP dengan baris `bola:`.
+- [ ] 6h. Serang/bertahan otomatis: v3 memakai rumus game sendiri (0x17BF10), belum dikompilasi/diuji; perlu uji di HP dengan baris `bola: v3`.
 
 - [ ] **7. Pertandingan** (SEDANG DIKERJAKAN): render lapangan terlihat jalan (draw 30-57 ribu/frame, tekstur lapangan).
       - [x] 7a. InMatch() lewat nama file (Enviro.ast / ldscreen.viv). DUGAAN, belum diuji di HP.

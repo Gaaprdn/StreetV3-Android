@@ -41,7 +41,8 @@ struct Options {
     uint32_t aspect_ratio = 133;  // the frame's shape in hundredths (133 is 4:3), 0 the whole screen; common/aspect.h
     // RESOLUTION: one level (kResOriginal ... kResNative), the 3D is drawn at the level's lines (no upscale pass)
     uint32_t res_level = 3;  // kRes720
-    uint32_t color_style = 0;  // the picture's colour grading, common/menu.cpp's kColorStyleNames: 0 original, 1 smooth, 2 film, 3 colorful, 4 realistic
+    uint32_t color_style = 0;  // the picture's colour grading, common/menu.cpp's kColorStyleNames: 0 original, 1 smooth, 2 film, 3 colorful, 4 realistic, 5 modern
+    uint32_t brightness = 100;  // BRIGHTNESS in percent (50 to 150, 100 as the game draws it): a gamma lift of the finished frame, native/vulkan.cpp
     uint32_t graphics_quality = kQualityFull;  // kQualityLow ... kQualityUltra; the helpers below
     // 0.2.9: GRAPHICS QUALITY = CUSTOM, each effect on its own (the defaults are ORIGINAL's, the game as it draws itself; stepping
     // into CUSTOM copies the level it came from, SeedCustom)

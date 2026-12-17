@@ -60,6 +60,8 @@ constexpr Entry kEntries[] = {
     {"SMOOTH", {{}, {}, {}, {}, u"Halus"}},
     {"COLORFUL", {{}, {}, {}, {}, u"Penuh warna"}},
     {"REALISTIC", {{}, {}, {}, {}, u"Realistis"}},
+    {"MODERN", {{}, {}, {}, {}, u"Modern"}},
+    {"BRIGHTNESS", {{}, {}, {}, {}, u"Kecerahan"}},
     {"ORIGINAL", {{}, {}, {}, {}, u"Asli"}},
     {"NATIVE", {{}, {}, {}, {}, u"Bawaan layar"}},
     {"FULL SCREEN", {{}, {}, {}, {}, u"Layar penuh"}},
