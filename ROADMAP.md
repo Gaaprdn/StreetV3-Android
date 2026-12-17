@@ -19,13 +19,13 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
       (BeginPush, EndPush, SetPalette, visibility test, DSOUND). Kirim: game.toml hasil build, default.xbe.
       - [x] 3a. BeginPush 0x356EB0 dan EndPush 0x356ED0 ditemukan di default.xbe (SDK tidak punya tanda tangan untuk
             keduanya, jadi xbe_symbols selalu 0); masuk OVERRIDES di `tools/ensure_symbols.py`. SetPalette 0x353A60 dicek ulang.
-      - [x] 3b. Visibility test (Begin/End/GetResult) tidak ada di image: tidak ada kode menulis method ZPASS 0x17C8/0x17CC
-            atau GET_REPORT 0x1800. Nilai 0 benar, stub host tetap nonaktif.
-      - [ ] 3c. DSOUND diperiksa lewat disassembly default.xbe (terukur): IDirectSoundBuffer_SetEG 0x366049 dan Pause 0x3660FD
-            ada. Lock, Unlock, SetVolume (buffer), CDirectSoundStream_SetVolume dan Pause tidak di-link game
-            (masuk DIKETAHUI_ABSEN di `tools/check_symbols.py`). Sisa: jalankan
-            `python tools/check_symbols.py config/game.toml` setelah build.bat dan kirim hasilnya; stub 0xB0090,
-            0xB0095, 0xB0096 belum dipetakan.
+      - [x] 3b. Visibility test ADA di image (koreksi): Begin 0x353BB0, End 0x353C50, GetResult 0x352CE0, dipanggil game di
+            0x21A179/0x21A19E/0x21A1CE. Build sudah memakai alamat ini; perilaku host-nya belum diuji di HP.
+      - [x] 3c. DSOUND dan simbol wajib: game.toml hasil build diperiksa dengan `tools/check_symbols.py`, WAJIB KOSONG tidak ada.
+            SetEG 0x366049, Pause 0x3660FD ada; Lock, Unlock, SetVolume (buffer), CDirectSoundStream_SetVolume dan Pause
+            tidak di-link game (DIKETAHUI_ABSEN). Stub 0xB0090, 0xB0095, 0xB0096 belum dipetakan.
+      - [x] 3c-2. BeginPush di game.toml = 0x357380, seharusnya 0x356EB0 (alamat yang dipanggil game). Ubah di
+            `tools/ensure_symbols.py` di repo, build ulang.
       - [ ] 3d. Uji di HP: BeginPush/EndPush kini aktif (sebelumnya 0 = tidak aktif), cek HUD/primitif inline di hud_diag.log.
 - [x] **4. Boot**: lewat logo, memuat database dan save, sampai adegan 3D, 73 detik tanpa crash (hud_diag.log).
 - [ ] **5. Video dan audio**: file film, musik dan SFX terbaca (fevids, s3main.mus, Sfx.big, Enviro.ast), tapi belum

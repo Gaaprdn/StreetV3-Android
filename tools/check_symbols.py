@@ -3,6 +3,7 @@
 # Keluar 1 bila ada simbol wajib yang 0 dan tidak ada di DIKETAHUI_ABSEN.
 import re, sys
 WAJIB = ['D3DDevice_BeginPush', 'D3DDevice_EndPush', 'D3DDevice_SetPalette',
+         'D3DDevice_BeginVisibilityTest', 'D3DDevice_EndVisibilityTest', 'D3DDevice_GetVisibilityTestResult',
          'IDirectSoundBuffer_SetEG', 'IDirectSoundBuffer_Pause',
          'DirectSoundCreate', 'DirectSoundCreateBuffer', 'DirectSoundCreateStream', 'DirectSoundDoWork',
          'IDirectSoundBuffer_Play', 'IDirectSoundBuffer_Stop',
@@ -11,8 +12,8 @@ WAJIB = ['D3DDevice_BeginPush', 'D3DDevice_EndPush', 'D3DDevice_SetPalette',
          'CDirectSoundStream_Process', 'CDirectSoundStream_Release',
          'CDirectSoundStream_GetStatus', 'CDirectSoundStream_Flush',
          'D3D_pDevice']
-# tidak ada di image NBA (terbukti: tidak ada kode yang menulis method ZPASS 0x17C8/0x17CC atau GET_REPORT 0x1800 di seluruh XBE)
-DIKETAHUI_ABSEN = ['D3DDevice_BeginVisibilityTest', 'D3DDevice_EndVisibilityTest', 'D3DDevice_GetVisibilityTestResult']
+# koreksi 2026-12-17: visibility test ADA di image (0x353BB0, 0x353C50, 0x352CE0; dipanggil game di 0x21A179/0x21A19E/0x21A1CE), jadi WAJIB.
+DIKETAHUI_ABSEN = []
 # DSOUND: tidak di-link game (terbukti dari tabel .XTLID dan vtable stream di default.xbe, lihat CATATAN_BUG.md 2026-12-17)
 DIKETAHUI_ABSEN += ['IDirectSoundBuffer_Lock', 'IDirectSoundBuffer_Unlock', 'IDirectSoundBuffer_SetVolume',
                     'CDirectSoundStream_SetVolume', 'CDirectSoundStream_Pause']
