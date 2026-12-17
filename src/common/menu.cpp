@@ -144,7 +144,7 @@ constexpr uint32_t kAnisoModes[] = {0, 1, 2, 3, 4};
 const char* const kAnisoNames[] = {"OFF", "4X MAX", "AS GAME", "8X", "16X"};
 constexpr uint32_t kColorStyles[] = {0, 1, 2, 3, 4};
 constexpr uint32_t kFpsOverlays[] = {0, 1, 2};
-const char* const kFpsOverlayNames[] = {"FIFA STREET", "SIMPLE", "OFF"};  // the picture panel, one coloured line, nothing
+const char* const kFpsOverlayNames[] = {"NBA STREET", "SIMPLE", "OFF"};  // the picture panel, one coloured line, nothing
 const char* const kColorStyleNames[] = {"ORIGINAL", "SMOOTH", "FILM", "COLORFUL", "REALISTIC"};
 constexpr uint32_t kAudioOutputs[] = {audio::kOutputAuto, audio::kOutputMono, audio::kOutputStereo,
                                       audio::kOutputSurround};

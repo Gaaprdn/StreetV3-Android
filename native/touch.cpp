@@ -498,11 +498,11 @@ constexpr Layout kRacing = {{
 // bottom plates (player names) and the score stay uncovered. The left stick and the top buttons are unchanged.
 constexpr Layout kMatch = {{
     {0.8154f, 0.8991f, 0.0870f}, {0.9529f, 0.5907f, 0.0870f}, {0.8200f, 0.7231f, 0.0870f}, {0.8783f, 0.6009f, 0.0870f},
-    {0.0950f, 0.0950f, 0.0550f}, {0.9093f, 0.3567f, 0.0550f},
+    {0.7200f, 0.8900f, 0.0750f}, {0.7280f, 0.6900f, 0.0750f},  // turbo hijau, kuning
     {0.9050f, 0.0750f, 0.0500f}, {0.415f, 0.075f, 0.036f, true}, {0.9630f, 0.0750f, 0.0500f},
     {0.075f, 0.28f, 0.045f, true}, {0.075f, 0.46f, 0.045f, true}, {0.035f, 0.37f, 0.045f, true}, {0.115f, 0.37f, 0.045f, true},
     {0.33f, 0.075f, 0.036f},
-    {0.27f, 0.56f, 0.045f, true}, {0.56f, 0.62f, 0.045f, true},
+    {0.7750f, 0.5000f, 0.0750f}, {0.56f, 0.62f, 0.045f, true},  // l3 = turbo merah
     {0.92f, 0.20f, 0.036f, true}, {0.08f, 0.20f, 0.036f, true},  // BLACK, WHITE: never part of the match look
     {0.1472f, 0.7391f, 0.1848f}, {0.9242f, 0.8333f, 0.1340f},
 }};
@@ -519,6 +519,7 @@ struct Finger {
     float x = 0, y = 0;    // where it is
     uint64_t down_ms = 0;
     bool y_swiped = false;  // SKILL (Y): this touch went past the swipe reach (no Y on its lift)
+    uint8_t turbo = 0;      // tombol turbo: 0 hijau, 1 kuning (geser atas), 2 merah (geser kanan)
 };
 
 std::mutex g_lock;
@@ -528,6 +529,11 @@ float g_stick_x = 0, g_stick_y = 0;  // -1 to 1, y up (response-shaped for easie
 float g_stick_reach = 0;             // raw left-stick reach, kept separate so sensitivity never makes sprint easier
 float g_rstick_x = 0, g_rstick_y = 0;  // the right stick, a drag on the right of the screen
 std::atomic<uint64_t> g_touch_ms{0};
+// turbo kuning/merah bertahan sebentar setelah jari dilepas, supaya tombol aksi sempat ditekan
+constexpr uint64_t kTurboLatchMs = 1500;
+constexpr float kTurboSwipe = 0.9f;  // jarak geser, kali radius tombol
+uint8_t g_turbo_latch = 0;
+uint64_t g_turbo_until = 0;
 uint64_t g_y_pulse_until = 0;  // SKILL (Y) tapped: Y is pressed from the lift of the finger, for kYPulseMs (under g_lock)
 int g_skill_dir = -1;        // SKILL (Y) swiped and lifted: that combo stays until g_skill_until (under g_lock)
 uint64_t g_skill_until = 0;
@@ -572,7 +578,7 @@ constexpr float kSkinAlpha = 0.75f / 0.85f;
 // a control only the XBOX type has
 bool XboxOnly(int press) { return press == kAnalogBlack || press == kAnalogWhite; }
 // 0.1.6: the controls a match's look no longer has (SPRINT is the left stick's far reach, TRICK a SKILL swipe)
-bool MatchGone(int press) { return press == kAnalogLT || press == kAnalogRT; }
+bool MatchGone(int press) { return press == kAnalogRT || press == kBit + 6; }  // NBA: turbo satu tombol (tempat lt)
 constexpr float kSceneCornerX = 0.895f, kSceneCornerY = 0.885f, kSceneCornerR = 0.055f;
 float g_opacity = 0.85f;
 float g_scale = 1.0f;  // every control's size, on top of its own
@@ -666,7 +672,7 @@ constexpr int64_t kLayoutVersion = 6;
 constexpr int64_t kOldestLayout = 6;  // places saved with the racing layout are dropped
 // the match look's places: a layout saved before the reference picture of 0.4.1 keeps its menus' places but gets kMatch's
 constexpr int64_t kXboxVersion = 1;  // 1: the XBOX look's places measured from the player's picture (0.2.0.devbug44)
-constexpr int64_t kMatchVersion = 8;  // 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
+constexpr int64_t kMatchVersion = 10;  // 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
 
 void LoadLayout() {
     g_loaded = true;
@@ -962,11 +968,14 @@ bool ButtonShown(size_t i) {
         // XBOX: the full controller, including BLACK and WHITE; the gear outside a match stands where kMatch puts it
         if (XboxPreview()) return b.press != kPanel;
         // MATCH (0.2.0, whatever CONTROL TYPE is): the match's controls only: A B X Y, START and the settings gear
-        return (b.press >= kAnalogA && b.press <= kAnalogY) || b.press == kBit + 4 || b.press == kPanel;
+        return (b.press >= kAnalogA && b.press <= kAnalogY) || b.press == kAnalogLT || b.press == kAnalogRT || b.press == kBit + 6 ||
+               b.press == kBit + 4 || b.press == kPanel;
     }
     if (const game::Scene s = SceneNow(); s != game::Scene::Off) return SceneShown(i, s);
     if (FeFace(i) || FeDpad(i)) return true;
     if (g_layout[i].hidden && !b.keep) return false;  // the settings gear is never hidden
+    // NBA bertahan: Block di Y, B tidak dipakai (skin pengguna)
+    if (g_look_match && g_defending.load() && b.press == kAnalogB) return false;
     if (FeMenu() && !g_xbox) return b.keep;  // the settings gear alone (0.2.1: XBOX keeps its whole pad)
     if (NoPlayButtons() && !b.keep) {
         // SPRINT, TRICK, START, B, Y: all but the settings gear; in a replay A and X stay
@@ -998,7 +1007,7 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                // the match look (tools/ref_art.py: cut from the player's reference picture; m_lt, m_start and m_gear are made from its pieces in the same script): bubbles, then pills (their height over their width; m_sprint is cut centred on the pill), then the
                // sticks' rings and knobs, the SKILL stick's own
                {"m_a", 1.0f}, {"m_b", 1.0f}, {"m_x", 1.0f}, {"m_y", 1.0f},
-               {"m_sprint", 0.4030f}, {"m_lt", 0.4030f}, {"m_start", 1.0f}, {"m_gear", 1.0f},
+               {"m_sprint", 0.4030f}, {"m_lt", 0.4030f}, {"t_green", 1.0f}, {"t_yellow", 1.0f}, {"t_red", 1.0f}, {"m_start", 1.0f}, {"m_gear", 1.0f},
                // a replay's two prompts: glass circles with the letter (tools/glass_art.py replay)
                {"r_a", 1.0f}, {"r_x", 1.0f},
                // the front end's SKIP (a film) and START (the title): SPRINT's pill with another word (tools/ref_art.py)
@@ -1073,6 +1082,13 @@ const Art* SkinArt(std::string_view name) {
 }
 
 // a control's art: by its id, the dpad's by its direction; nullptr to draw it as before
+// level turbo sekarang: dari jari yang menahan tombolnya, kalau tidak ada dari sisa sesudah dilepas (g_lock dipegang)
+uint8_t TurboLevel() {
+    for (const Finger& f : g_fingers)
+        if (f.role == Role::Button && kButtons[f.button].press == kAnalogLT) return f.turbo;
+    return NowMs() < g_turbo_until ? g_turbo_latch : 0;
+}
+
 const Art* ArtOf(size_t i) {
     // the menus' own controls (a prompt's A B X Y, LT, RT) stay the plain buttons with their labels
     if (i >= kButtonCount || FeFace(i)) return nullptr;
@@ -1091,7 +1107,8 @@ const Art* ArtOf(size_t i) {
     }
     if (g_look_match && !XboxPreview()) {  // a match's liquid art where there is one: the face buttons, SPRINT (RT), LT, Start
         const bool def = g_defending.load();  // the buttons' words without the ball
-        std::string_view m = id == "rt" ? "m_sprint" : id == "lt" ? "m_lt" : id == "start" ? "m_start"
+        const uint8_t turbo = id == "lt" && !g_editing ? TurboLevel() : 0;
+        std::string_view m = id == "lt" ? (turbo == 2 ? "t_red" : turbo == 1 ? "t_yellow" : "t_green") : id == "start" ? "m_start"
                              : id == "panel" ? "m_gear"
                              : id == "a" ? (def ? "d_a" : "m_a") : id == "b" ? (def ? "d_b" : "m_b")
                              : id == "x" ? (def ? "d_x" : "m_x") : id == "y" ? (def ? "d_y" : "m_y") : "";
@@ -1352,6 +1369,7 @@ void UpdateStick(const Finger& f) {
 // 0.1.9 (clarification): sprint must be harder to activate; require a near-maximum stick push.
 constexpr float kSprintOn = 0.985f, kSprintOff = 0.96f, kSkillSwipe = 0.6f;
 constexpr uint64_t kYPulseMs = 90;
+constexpr bool kFifaGestures = false;  // NBA: Y tombol biasa, turbo lewat LT/RT (gestur di atas milik FIFA)
 enum { kSkillNone = -1, kSkillUp = 0, kSkillDown = 1, kSkillLeft = 2, kSkillRight = 3 };
 
 // the touch screen's match controls: the play itself, no menu, scene, cinematic or editor over it
@@ -1372,7 +1390,7 @@ struct SkillPad {
 };
 SkillPad SkillNow() {
     SkillPad p;
-    if (!MatchPlayTouch()) return p;
+    if (!kFifaGestures || !MatchPlayTouch()) return p;
     for (const Finger& f : g_fingers) {
         if (f.role != Role::Button || kButtons[f.button].press != kAnalogY) continue;
         p.held = true;
@@ -1426,7 +1444,7 @@ void Recount() {
     if (!rstick) g_rstick_x = g_rstick_y = 0;
     // SKILL (Y) in a match's play: latch a swipe (and whether a hold came before it), and keep Y itself down only
     // through Apply (a tap's pulse on the lift, or a swipe's combo), never as a plain press
-    if (MatchPlayTouch()) {
+    if (kFifaGestures && MatchPlayTouch()) {
         for (Finger& f : g_fingers) {
             if (f.role != Role::Button || kButtons[f.button].press != kAnalogY || f.y_swiped) continue;
             if (std::hypot(f.x - f.x0, f.y - f.y0) >= Radius(f.button) * kSkillSwipe) {
@@ -1956,6 +1974,7 @@ void FingerDown(SDL_FingerID id, float x, float y) {
         f.role = Role::Button;
         f.button = b;
         f.down_ms = NowMs();
+        if (kButtons[b].press == kAnalogLT) g_turbo_until = 0;  // sentuhan baru mulai dari hijau
         // the gear opens and closes the settings panel; in a race it pauses first (Start), as the panel blanks the
         // pad and the race would go on under it, and opens once the press is out (Apply)
         if (kButtons[b].press == kPanel) PressGear();
@@ -2041,6 +2060,11 @@ void FingerMove(SDL_FingerID id, float x, float y) {
             }
         }
         if (f.role == Role::Stick) UpdateStick(f);
+        if (f.role == Role::Button && kButtons[f.button].press == kAnalogLT && MatchPlayTouch()) {
+            const float right = x - f.x0, up = f.y0 - y;
+            const bool swiped = std::max(right, up) >= Radius(f.button) * kTurboSwipe;
+            f.turbo = !swiped ? 0 : up >= right ? 1 : 2;
+        }
         // a menu prompting the right stick (the showcase turning the car, the map's cursor): a drag past a tap's reach
         // is the stick from where it came down
         if (f.role == Role::FeTap && std::hypot(f.x - f.x0, f.y - f.y0) >= kSwipe * Height()) f.role = Role::Look;
@@ -2180,7 +2204,7 @@ void FingerUp(SDL_FingerID id) {
             FeSwipe(f);
         }
     // SKILL (Y) lifted in a match's play: without a swipe Y is pressed from the lift; with one its combo stays for a moment
-    if (MatchPlayTouch())
+    if (kFifaGestures && MatchPlayTouch())
         for (const Finger& f : g_fingers) {
             if (f.id != id || f.role != Role::Button || kButtons[f.button].press != kAnalogY) continue;
             if (!f.y_swiped) {
@@ -2189,6 +2213,11 @@ void FingerUp(SDL_FingerID id) {
                 g_skill_dir = SkillDir(f);
                 g_skill_until = NowMs() + kYPulseMs;
             }
+        }
+    for (const Finger& f : g_fingers)
+        if (f.id == id && f.role == Role::Button && f.turbo) {
+            g_turbo_latch = f.turbo;
+            g_turbo_until = NowMs() + kTurboLatchMs;
         }
     std::erase_if(g_fingers, [id](const Finger& f) { return f.id == id; });
     Recount();
@@ -2320,6 +2349,12 @@ void Apply(int port, input::Pad& pad) {
         if (p < kBit) pad.analog[p] = 0xFF;
         else pad.buttons |= uint16_t(1u << (p - kBit));
     }
+    // turbo di pertandingan: hijau = LT (lewat tombolnya), kuning = LT+RT, merah = LT+RT+L3
+    if (const uint8_t turbo = MatchPlayTouch() && !XboxPreview() ? TurboLevel() : 0; turbo) {
+        used = true;
+        pad.analog[kAnalogLT] = pad.analog[kAnalogRT] = 0xFF;
+        if (turbo == 2) pad.buttons |= uint16_t(1u << 6);
+    }
     if (g_fe_accept_at && NowMs() >= g_fe_accept_at) {
         g_fe_accept_at = 0;
         if (game::FeTakeAccept()) FeQueuePresses(kAnalogA, 1);
@@ -2394,7 +2429,7 @@ void Apply(int port, input::Pad& pad) {
         pad.ly = int16_t(std::clamp(g_stick_y, -1.0f, 1.0f) * 32767.0f);
     }
     const bool match_play = MatchPlayTouch();
-    if (const bool sprint = Sprinting(); match_play && sprint) pad.analog[kAnalogRT] = 0xFF;  // SPRINT: the left stick far out
+    if (const bool sprint = Sprinting(); kFifaGestures && match_play && sprint) pad.analog[kAnalogRT] = 0xFF;  // SPRINT: the left stick far out
     // SKILL (Y): see SkillNow for the gestures
     if (match_play) {
         const SkillPad sk = SkillNow();
@@ -3101,11 +3136,26 @@ void Draw() {
         Centre(i, cx, cy);
         float r = Radius(i);
         bool hidden = !MenuPreview() && g_layout[i].hidden;  // the menus' controls are never hidden
-        bool on = !editing && (g_pressed[i] || (kButtons[i].press == kAnalogY && SkillNow().held));  // SKILL: lit while touched
+        bool on = !editing && (g_pressed[i] || (kButtons[i].press == kAnalogY && SkillNow().held) ||
+                               (kButtons[i].press == kAnalogLT && MatchPlayTouch() && TurboLevel()));  // SKILL: lit while touched
         int fade = hidden ? 40 : 100;  // a hidden control shows faint in the editor
         float layout_opacity = g_opacity;
         if (!MenuPreview() && !FeFace(i) && !FeDpad(i)) g_opacity *= g_layout[i].alpha;  // BUTTON OPACITY
         DrawControl(dl, i, on, fade, th);
+        // turbo: panah arah geser, atas = kuning, kanan = merah; yang sedang aktif diperbesar
+        if (!editing && kButtons[i].press == kAnalogLT && MatchPlayTouch()) {
+            const uint8_t level = TurboLevel();
+            for (int d = 1; d <= 2; d++) {
+                const float ux = d == 2 ? 1.0f : 0.0f, uy = d == 1 ? -1.0f : 0.0f;
+                const float grow = level == d ? 1.35f : 1.0f;
+                const float base_r = r * 1.08f, tip_r = base_r + r * 0.28f * grow, half = r * 0.22f * grow;
+                const ImVec2 tip(cx + ux * tip_r, cy + uy * tip_r);
+                const ImVec2 b1(cx + ux * base_r - uy * half, cy + uy * base_r + ux * half);
+                const ImVec2 b2(cx + ux * base_r + uy * half, cy + uy * base_r - ux * half);
+                dl->AddTriangleFilled(tip, b1, b2, d == 1 ? IM_COL32(255, 210, 40, 235) : IM_COL32(235, 55, 45, 235));
+                dl->AddTriangle(tip, b1, b2, IM_COL32(0, 0, 0, 170), std::max(1.0f, r * 0.03f));
+            }
+        }
         // 0.1.6: in a match the SKILL button (Y) swipes: four arrows just outside it, the one swiped lit (Dpad + L)
         if (!editing && kButtons[i].press == kAnalogY && MatchPlayTouch()) {
             const SkillPad sk = SkillNow();
@@ -3150,7 +3200,7 @@ void Draw() {
     }
     // 0.1.6: SPRINT lights above the left stick while RT is held in a match (the stick's far reach or a pad's R)
     if (!editing && !app::MenuOpen() && g_sprint_label) {
-        const std::string text = app::Ui("SPRINT");
+        const std::string text = app::Ui("TURBO");
         const float size = h * 0.055f;
         const ImVec2 at(g_layout[kStick].x * Width(), g_layout[kStick].y * h - Radius(kStick) * 1.55f);
         CentredText(dl, ImVec2(at.x + th, at.y + th), size, IM_COL32(0, 0, 0, 190), text.c_str());

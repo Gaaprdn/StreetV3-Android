@@ -1,8 +1,8 @@
 // NBA Street V3, tahap 1: log penguasaan bola (hook) dan status jeda.
 // Kode FIFA Street 2 dibuang. Selain MatchPaused(), fungsinya kosong supaya pemanggilnya tetap bisa dikompilasi.
-#include <atomic>
 #include <cstdint>
 #include <cstring>
+#include <mutex>
 
 #include "common/hudlog.h"
 #include "cpu/x86_context.h"
@@ -19,12 +19,33 @@ bool GuestRead(uint32_t va, void* out, uint32_t size) {
     return true;
 }
 
-bool ReadPaused() {
-    uint32_t g = 0, m = 0;
-    uint8_t paused = 0;
-    if (!GuestRead(kGamePtr, &g, 4) || !g) return false;
-    if (!GuestRead(g + 8, &m, 4) || !m) return false;
-    return GuestRead(m + 0x169, &paused, 1) && paused == 1;
+// nilai mentah rantai status jeda, supaya hud_diag.log menunjukkan mata rantai mana yang salah.
+struct PauseRaw {
+    uint32_t g = 0, m = 0, owner = 0;  // owner = u32[P+0xC], -1 bila tidak ada yang menjeda (dibaca dari 0x184AB0)
+    uint8_t paused = 0;                // u8[P+1], P = m+0x168
+    bool operator==(const PauseRaw&) const = default;
+};
+
+PauseRaw ReadPause() {
+    PauseRaw r;
+    if (!GuestRead(kGamePtr, &r.g, 4) || !r.g) return r;
+    if (!GuestRead(r.g + 8, &r.m, 4) || !r.m) return r;
+    GuestRead(r.m + 0x169, &r.paused, 1);
+    GuestRead(r.m + 0x174, &r.owner, 4);
+    return r;
+}
+
+// baris "jeda:" pertama dan setiap perubahan (perlu HUD LOG aktif). Tanpa baris ini di log = APK belum memuat kode ini.
+void LogPause(const PauseRaw& r) {
+    if (!hudlog::On()) return;
+    static std::mutex lock;
+    static PauseRaw last;
+    static bool first = true;
+    std::lock_guard guard(lock);
+    if (!first && r == last) return;
+    first = false;
+    last = r;
+    hudlog::Line("jeda: v2 paused=%u owner=%d g=%08x m=%08x", unsigned(r.paused), int(r.owner), unsigned(r.g), unsigned(r.m));
 }
 }  // namespace
 
@@ -35,10 +56,9 @@ bool PlayActive() { return true; }
 bool HighlightUp(int64_t) { return false; }
 void PauseOff(const char*) {}
 bool MatchPaused() {
-    const bool now = ReadPaused();
-    static std::atomic<bool> last{false};
-    if (last.exchange(now) != now) hudlog::Line("jeda: %d", int(now));  // perlu HUD LOG aktif
-    return now;
+    const PauseRaw r = ReadPause();
+    LogPause(r);
+    return r.paused == 1;
 }
 void PauseNoteStart() {}
 void PauseObservePad(bool, bool, bool, bool) {}

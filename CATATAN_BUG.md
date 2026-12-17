@@ -134,3 +134,30 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   `jeda: 0/1` ke hud_diag.log tiap berubah. native/input.cpp dan native/audio.cpp disertakan lagi karena versi root repo
   masih lama (yang terbaru ada di subfolder StreetV3/, boleh dihapus).
   Terukur: possession_log.cpp lolos g++ -fsyntax-only. Belum diverifikasi: build APK dan uji di HP.
+
+- 2026-12-18 (tahap 6b, hasil hud_diag.log): pertandingan, Start ditekan berulang (70.6-90.1 s). Terukur: tidak ada satu pun
+  baris `jeda:`, dan `menu=0` juga pada baris pad saat Start dilepas. ovl.viv pos=8889088 terbaca ~50 ms setelah sebagian
+  Start (DUGAAN: menu jeda terbuka). Belum diketahui apakah APK yang diuji sudah memuat kode 6b.
+  Dicek ulang di default.xbe: penulis u8[P+1]=1 (0x1837E0) dipanggil dengan P sebagai this; P = m+0x168.
+  Perubahan: src/game/possession_log.cpp menulis `jeda: v2 paused= owner= g= m=` (baris pertama dan tiap perubahan).
+  Belum diverifikasi: build APK dan uji di HP. 6b belum dicentang.
+
+- 2026-12-18 (tahap 6c, kontrol sentuh NBA): gambar sepak bola diganti (tools/nba_art.py): A PASS/SWITCH, B SHOOT/BLOCK,
+  X TRICK/STEAL, Y PICK/REBOUND, lencana stik kanan TRICK, pil TURBO LT/RT. native/touch.cpp: LT/RT tampil di pertandingan;
+  gestur geser Y (kombo FIFA) dan turbo otomatis stik kiri dimatikan. menu.cpp: overlay "FIFA STREET" jadi "NBA STREET".
+  Sumber pemetaan tombol: panduan PS2/GameCube di web dipadankan ke pad Xbox (DUGAAN, bukan diukur di XBE).
+  Belum dikompilasi (header SDL tidak ada), belum diuji di HP.
+- 2026-12-18 (tahap 6b, dugaan): P+1 kemungkinan hanya jeda online (pesan di sekitarnya "You have no pauses left",
+  "You must have the ball to pause"). Bila log v2 tetap paused=0, cari jalur jeda offline (CGamePauseTask, 0x6C842).
+
+- 2026-12-18 (tahap 6c, skin pengguna): tombol pertandingan dan cincin stik dipotong dari tools/ref/nba_skin_*.jpg
+  (tools/nba_art.py); Y tidak ada di skin, dibuat dengan gaya sama (Pick/Rebound). Tiga tombol turbo di native/touch.cpp:
+  hijau = LT (tempat lt), kuning = LT+RT (tempat rt), merah = LT+RT+L3 (tempat l3). kMatchVersion 9 (tata letak
+  pertandingan kembali ke bawaan). Gambar bertahan (d_*) hanya tampil bila MATCH BUTTONS = DEFENSE, karena deteksi
+  penguasaan bola belum ada. Belum dikompilasi, belum diuji di HP.
+- 2026-12-18: skin bertahan baru: Block di Y (d_y), tombol B disembunyikan saat DEFENSE. Belum dikompilasi/diuji.
+- 2026-12-18: ROADMAP.md (6d-6h) dan HANDOFF_AI.md dibuat untuk sesi berikutnya. Tidak ada perubahan kode.
+- 2026-12-18 (tahap 6g, permintaan pengguna): turbo jadi satu tombol; geser atas = kuning, geser kanan = merah, gambar
+  berganti warna. Tombol rt dan l3 disembunyikan di pertandingan. Latch 1,5 detik (dari usulan, belum diuji).
+  kMatchVersion 10. Belum dikompilasi, belum diuji di HP.
+- 2026-12-18 (6g): panah geser di tombol turbo (atas kuning, kanan merah). Belum dikompilasi/diuji.
