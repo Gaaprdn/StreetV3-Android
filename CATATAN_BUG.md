@@ -41,3 +41,19 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   memanggil), jadi strip teks P8 yang ditulis CPU tidak diunggah ulang tepat waktu. Sekarang MarkDirty dipanggil di sana
   (src/d3d/d3d8.cpp). DUGAAN, belum diuji. Penyebab lain yang belum dicek: tes alpha/blend teks, palet P8.
   Belum diperbaiki: hook HUD dan fe_probe masih stub kosong (butuh alamat XBE NBA, tahap 7); MatchPaused() selalu false.
+
+- 2026-12-17 (tahap 3, simbol): xbe_symbols tidak bisa dijalankan di sesi ini (tanpa Zydis/toml++/jaringan), jadi
+  game.toml hasil build belum diperiksa. Lima simbol tanpa signature di sdk/xdk/5849 (BeginPush, EndPush,
+  BeginVisibilityTest, EndVisibilityTest, GetVisibilityTestResult) dicari tangan lewat objdump seksi D3D
+  default.xbe dan ditambahkan ke OVERRIDES di tools/ensure_symbols.py. Terukur (dari bytes): ukuran argumen
+  (ret 4 / tanpa argumen / ret 0xC), D3D__pDevice = [0x362518], metode push 0x17C8/0x17CC/0x17D0 (clear report,
+  zpass enable, get report), kode galat 0x88760828 di GetVisibilityTestResult. Simulasi ensure_symbols.py pada
+  toml contoh: nilai 0 diganti, nama yang hilang ditambah. DUGAAN: BeginPush sama bentuknya dengan XDK 5849
+  umum (belum ada penelepon yang dilacak). Belum diverifikasi: SetEG vs Pause (dua thunk IDirectSoundBuffer
+  berurutan, dipakai apa adanya dari sesi sebelumnya), dan sisa simbol bernilai 0 di game.toml.
+  Lanjutan tahap 3: D3D_FvfShader = 0x364BB0 (Direct3D_CreateDevice 0x35914B menulis ke CDevice+0x794; tanpa ini
+  CDevice_VertexShader bernilai 0). IsBusy 0x353B80 DUGAAN. LoadVertexShaderProgram: tidak ada fungsi dua argumen
+  yang membaca header>>16 plus Address; yang ada hanya LoadVertexShader 0x356040 (Handle, Address) dan pembantu
+  0x356260/0x355930 (program di slot 0), jadi simbolnya dibiarkan 0. D3DDevice_Reset: tidak ditemukan; 0 seperti
+  saat game boot 73 detik. Selesaikan dengan build: cek config/game.toml.
+

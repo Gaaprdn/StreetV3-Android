@@ -10,6 +10,14 @@ OVERRIDES = {
     'IDirectSoundBuffer_SetEG': '0x366049',  # menulis NULL+0x40 saat boot (crash 2026-12-17)
     'D3DDevice_SetPalette': '0x353A60',  # menulis SET_TEXTURE_PALETTE (0x1B20), tabel di CDevice+0xF98
     'IDirectSoundBuffer_Pause': '0x3660FD',  # dipanggil dengan 1 (jeda) / 0 (lanjut)
+    # tahap 3 (2026-12-17), dibaca dari disassembly seksi D3D default.xbe NBA (D3D__pDevice = [0x362518]):
+    'D3DDevice_BeginPush': '0x357380',  # (Count) ret 4: ptr=[dev], cek ruang ptr+Count*4 vs [dev+4]+0x200, MakeRequestedSpace 0x357230
+    'D3DDevice_EndPush': '0x356ED0',  # (pEnd) ret 4: mov [dev], pEnd
+    'D3DDevice_BeginVisibilityTest': '0x353BB0',  # () tanpa argumen: tulis 0x817C8 (CLEAR_REPORT_VALUE=1, ZPASS_PIXEL_COUNT_ENABLE=1)
+    'D3DDevice_EndVisibilityTest': '0x353C50',  # (Index) ret 4: slot laporan 0x353BE0, tulis 0x817CC (ZPASS=0, GET_REPORT=0x1000000|ofs)
+    'D3DDevice_GetVisibilityTestResult': '0x352CE0',  # (Index, pResult, pTimeStamp) ret 0xC, 0x88760828 bila belum siap
+    'D3DDevice_IsBusy': '0x353B80',  # () tanpa argumen: bandingkan [reg+0x3240] dengan [reg+0x3244], lalu tes [reg+0x400700]. DUGAAN
+    'D3D_FvfShader': '0x364BB0',  # data: Direct3D_CreateDevice 0x35914B menyimpannya ke CDevice+0x794 (VertexShader)
 }
 toml, names = sys.argv[1], sys.argv[2]
 want = {}
