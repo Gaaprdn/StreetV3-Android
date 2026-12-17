@@ -31,6 +31,7 @@
 namespace game {
 bool InMatch();      // src/game/match_state.cpp
 bool MatchPaused();  // src/game/possession_log.cpp
+void PollPossession();  // src/game/possession_log.cpp: tim pengguna memegang bola atau tidak
 }
 
 namespace input {
@@ -559,6 +560,7 @@ void OnPadEvent(const SDL_Event& e) {
 
 Pad Poll(int port) {
     Pad p;
+    if (port == 0) game::PollPossession();  // tanpa bergantung pada InMatch()
     // the menus (and the pause menu) keep SDL's mapping; the CONTROLLER page's bindings are for the match's play
     const bool menu = !game::InMatch() || game::MatchPaused() || app::MenuOpen();
     const PadBinds binds = menu ? PadBinds{} : PadBindsNow();

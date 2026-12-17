@@ -170,6 +170,7 @@ void WidenAspect();         // src/game/game.cpp: game thread, at each present
 void ApplyCheats();            // src/game/game.cpp: game thread, at each present
 bool InMatch();   // src/game/match_state.cpp, any thread: a match is loaded (the touch controls' match look)
 bool ReplayHudUp();  // src/game/possession_log.cpp, any thread: the REPLAY hud (rewind X, return A) is up
+void PollPossession();  // src/game/possession_log.cpp, any thread: baca siapa pegang bola (MATCH BUTTONS AUTO)
 bool MatchPaused();  // src/game/possession_log.cpp, any thread (0.6.23): the pause menu is taken to be up (Start in play, movement state silent since)
 void PauseObservePad(bool a_down, bool b_down, bool up_down, bool down_down);  // src/game/possession_log.cpp (0.6.29)
 int PauseDepth();  // src/game/possession_log.cpp (0.6.30)

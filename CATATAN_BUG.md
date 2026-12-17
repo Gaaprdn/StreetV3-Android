@@ -170,3 +170,28 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   nomor, +0x28C (kemungkinan tim; diisi 0x284A0/0x4D368); 0x17BCB0 membaca entri kontroler (+0x288 tim, +0x290 jumlah).
   Belum diverifikasi: apakah objek itu pemegang bola, arti +0x28C, hasil di HP. Kirim hud_diag.log (baris "bola:").
   Kalau terbalik atau salah, pilih ATTACK/DEFENSE di MATCH BUTTONS.
+
+- 2026-12-18 (tahap 6h v2, permintaan pengguna: "tim memegang bola atau tidak", bukan serang/bertahan): ikon tombol tidak berubah
+  karena deteksi lama (a) hanya dipanggil lewat MatchPaused(), yang tidak jalan bila InMatch() salah (tebakan nama file), dan
+  (b) membandingkan tim pemegang bola dengan +0x288 entri kontroler (arti belum pasti).
+  Perubahan: src/game/possession_log.cpp (ReadBall/UpdateBall, PollPossession), native/input.cpp (Poll port 0 memanggil
+  PollPossession tanpa InMatch), src/common/options.h, native/touch.cpp dan translations.cpp (label HAS BALL / NO BALL).
+  Dasar (terbaca dari default.xbe SHA-1 d7676ac8...): game memeriksa "You must have the ball to pause" di 0x17BF10; pemegang bola =
+  objek [[0x44CE50]+0x15C]+0x104[slot=+0x18C], +0x284 nomor pemain, +0x28C tim (ditulis 0x284A0). Tim pengguna diambil dari objek
+  pemain bernomor sama dengan pemain pengguna ([G+4]+i*0x21C+0x294). Tim sama = pegang bola. Perubahan dipakai setelah 4 bacaan
+  sama. Terukur: possession_log.cpp lolos g++ -fsyntax-only. DUGAAN, belum diuji di HP: arti +0x28C (tim). Kirim hud_diag.log
+  (baris "bola: v2 pegang= pemegang= timpemegang= pemainku= timku=") bila ikon masih salah/terbalik.
+
+- 2026-12-18 (ikon turbo, permintaan pengguna): turbo bawaan (tidak disentuh/level 0) harus PUTIH, bukan hijau; geser atas tetap
+  kuning, geser kanan merah. Tambah aset app/src/main/assets/touch/t_white.png (t_green.png dengan warna dinetralkan, alfa sama),
+  terdaftar di g_art dan dipakai di ArtOf (native/touch.cpp). t_green.png tidak lagi dipakai. Belum dikompilasi/diuji di HP.
+
+- 2026-12-18 (tahap 7, layar penuh gepeng, permintaan pengguna): bingkai game 4:3 diregangkan host ke bentuk layar (FULL SCREEN),
+  sedangkan kamera game tetap beraspek 4:3 sehingga lapangan terlihat gepeng. WidenAspect() kosong sejak tahap 1.
+  Terukur (default.xbe SHA-1 d7676ac8...): kamera = kelas dengan fov [+8] (45.0), aspek [+0xC] (4:3), flag widescreen [+0x64];
+  0x1CE1A0/0x1CE450/0x1CE4E0 memanggil 0x2239F0(fov, aspek, near, far) dengan aspek 0x3FAAAAAB (4:3), atau 0x3FE38E39 (16:9) bila
+  flag menyala. Perbaikan: [[hook]] at 0x2239F0 call NbaProjAspect (tools/game_hooks.toml, ditambahkan ke game.toml oleh
+  tools/ensure_symbols.py di build.bat) mengganti aspek 4:3/16:9 itu dengan game::Aspect() (src/game/camera_widen.cpp). Aspek lain
+  tidak disentuh; HUD 2D tetap meregang. WAJIB rekompilasi penuh (hook baru), bukan hanya gradlew. Belum dikompilasi/diuji di HP.
+  Bila lapangan terlalu lebar/sempit atau ada kamera yang tetap gepeng: kirim screenshot dan sebutkan layar/menu-nya (pemanggil
+  0x109e59, 0x1E757A, 0x1E7741, 0x22427C belum diperiksa).

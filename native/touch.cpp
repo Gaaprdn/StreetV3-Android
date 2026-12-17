@@ -1009,7 +1009,7 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                // the match look (tools/ref_art.py: cut from the player's reference picture; m_lt, m_start and m_gear are made from its pieces in the same script): bubbles, then pills (their height over their width; m_sprint is cut centred on the pill), then the
                // sticks' rings and knobs, the SKILL stick's own
                {"m_a", 1.0f}, {"m_b", 1.0f}, {"m_x", 1.0f}, {"m_y", 1.0f},
-               {"m_sprint", 0.4030f}, {"m_lt", 0.4030f}, {"t_green", 1.0f}, {"t_yellow", 1.0f}, {"t_red", 1.0f}, {"m_start", 1.0f}, {"m_gear", 1.0f},
+               {"m_sprint", 0.4030f}, {"m_lt", 0.4030f}, {"t_white", 1.0f}, {"t_green", 1.0f}, {"t_yellow", 1.0f}, {"t_red", 1.0f}, {"m_start", 1.0f}, {"m_gear", 1.0f},
                // a replay's two prompts: glass circles with the letter (tools/glass_art.py replay)
                {"r_a", 1.0f}, {"r_x", 1.0f},
                // the front end's SKIP (a film) and START (the title): SPRINT's pill with another word (tools/ref_art.py)
@@ -1109,8 +1109,8 @@ const Art* ArtOf(size_t i) {
     }
     if (g_look_match && !XboxPreview()) {  // a match's liquid art where there is one: the face buttons, SPRINT (RT), LT, Start
         const bool def = g_defending.load();  // the buttons' words without the ball
-        const uint8_t turbo = id == "lt" && !g_editing ? TurboLevel() : 0;
-        std::string_view m = id == "lt" ? (turbo == 2 ? "t_red" : turbo == 1 ? "t_yellow" : "t_green") : id == "start" ? "m_start"
+        const uint8_t turbo = id == "lt" && !g_editing ? TurboLevel() : 0;  // level 0 = t_white (bawaan), 1 = kuning, 2 = merah
+        std::string_view m = id == "lt" ? (turbo == 2 ? "t_red" : turbo == 1 ? "t_yellow" : "t_white") : id == "start" ? "m_start"
                              : id == "panel" ? "m_gear"
                              : id == "a" ? (def ? "d_a" : "m_a") : id == "b" ? (def ? "d_b" : "m_b")
                              : id == "x" ? (def ? "d_x" : "m_x") : id == "y" ? (def ? "d_y" : "m_y") : "";
@@ -3506,9 +3506,9 @@ void StepMatchLook(int step) {
 
 const char* MatchRoleName() {
     switch (g_role_mode.load()) {
-        case 1: return "ATTACK";
-        case 2: return "DEFENSE";
-        default: return g_defending ? "AUTO (DEFENSE)" : "AUTO (ATTACK)";
+        case 1: return "HAS BALL";
+        case 2: return "NO BALL";
+        default: return g_defending ? "AUTO (NO BALL)" : "AUTO (HAS BALL)";
     }
 }
 
