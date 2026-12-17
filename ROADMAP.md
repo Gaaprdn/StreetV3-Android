@@ -30,8 +30,9 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
 - [x] **4. Boot**: lewat logo, memuat database dan save, sampai adegan 3D, 73 detik tanpa crash (hud_diag.log).
 - [x] **5. Video dan audio**: dikonfirmasi pengguna 2026-12-18: suara keluar, video aman.
 - [ ] **6. Menu dan kontrol**: gamepad/tombol Xbox dulu, sentuh menyusul.
-      - [ ] 6a. Gamepad mengikuti posisi pad Xbox (L2/R2 = LT/RT untuk turbo, L1/R1 = White/Black). Belum diuji di HP.
+      - [x] 6a. Gamepad mengikuti posisi pad Xbox (L2/R2 = LT/RT untuk turbo, L1/R1 = White/Black). Dikonfirmasi pengguna di HP: normal.
       - [ ] 6b. Jeda: MatchPaused() masih selalu false (binding kustom tetap aktif di menu jeda).
+            MatchPaused() kini membaca u8[[[0x46701C]+8]+0x169]. Belum diuji di HP.
       - [ ] 6c. Kontrol sentuh, dialog, ikon, tombol warisan FIFA.
 - [ ] **7. Pertandingan** (SEDANG DIKERJAKAN): render lapangan terlihat jalan (draw 30-57 ribu/frame, tekstur lapangan).
       - [x] 7a. InMatch() lewat nama file (Enviro.ast / ldscreen.viv). DUGAAN, belum diuji di HP.

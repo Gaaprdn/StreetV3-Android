@@ -111,7 +111,26 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   (id lama tetap dipakai). Tambah log `pad:` ke hud_diag.log (perlu HUD LOG aktif).
   Terukur: native/input.cpp lolos g++ -fsyntax-only (header SDL tiruan, bukan SDL asli). Belum diverifikasi: build APK dan uji di HP.
 
-- 2026-12-18 (pemasangan 5/6a): berkas tahap 5 dan 6a ternyata masih di folder StreetV3/ sehingga tidak ikut build;
-  dikemas ulang ke path root (native/audio.cpp, native/input.cpp, CATATAN_BUG.md, ROADMAP.md).
-  Terukur: hud_diag.log tidak berisi baris `audio:` / `pad:`; m=1 mulai 54,83 s (Enviro.ast), tidak kembali ke 0.
-  Folder StreetV3/ dihapus manual di repo. Belum diverifikasi: build APK dan uji di HP.
+- 2026-12-18 (tahap 6a selesai): pengguna mengonfirmasi gamepad normal dan baik di HP. ROADMAP.md 6a dicentang.
+  File terbaru tadinya berada di subfolder StreetV3/; disalin ke root (native/input.cpp, native/audio.cpp).
+  Subfolder StreetV3/ boleh dihapus setelah zip ini ditimpakan.
+- 2026-12-18 (tahap 6b, analisis hud_diag.log, belum ada kode): pembacaan D:\fe\ovl.viv pos=8889088 muncul sekitar
+  50 ms setelah Start di 184.64, 197.97, 221.24 s. DUGAAN itu membuka menu jeda, tetapi tidak muncul pada Start
+  lain, jadi tidak cukup andal untuk MatchPaused(). Perlu default.xbe untuk mencari alamat status jeda.
+
+- 2026-12-18 (tahap 6b, analisis statis default.xbe SHA-1 d7676ac8..., belum ada kode):
+  Kandidat status jeda: g = u32[0x46701C]; m = u32[g+8]; P = m+0x168; dijeda = u8[P+1] != 0.
+  Bila g atau m nol, anggap tidak dijeda.
+  Terbaca dari disassembly:
+  - 0x12CB5C mengirim u8[P+1] ke menu sebagai "isLocallyPaused".
+  - 0x183830 (fungsi 0x1837E0) menulis 1 ke P+1 dan indeks pemain ke P+0xC.
+  - P+1 dinolkan di 0x180E6A, 0x180EA6, 0x1815C8, 0x181635, 0x18168E, 0x18378B.
+  - 0xFB9C1 membaca u8[m+0x169] (= P+1).
+  - u32[0x46701C] diisi di 0x18D8FD dan dinolkan di 0x18D972; u32[g+8] dinolkan di 0x18D94F.
+  Belum diverifikasi: nilai saat berjalan di HP, jeda offline lewat 0x1837E0, perilaku saat hitung mundur lanjut.
+  Dibutuhkan untuk kode: src/game/possession_log.cpp (tempat MatchPaused) dan cara host membaca memori game.
+
+- 2026-12-18 (tahap 6b, kode): MatchPaused() di src/game/possession_log.cpp membaca u8[[[0x46701C]+8]+0x169]; log
+  `jeda: 0/1` ke hud_diag.log tiap berubah. native/input.cpp dan native/audio.cpp disertakan lagi karena versi root repo
+  masih lama (yang terbaru ada di subfolder StreetV3/, boleh dihapus).
+  Terukur: possession_log.cpp lolos g++ -fsyntax-only. Belum diverifikasi: build APK dan uji di HP.
