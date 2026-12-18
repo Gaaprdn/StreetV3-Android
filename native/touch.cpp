@@ -790,8 +790,14 @@ void SaveLayout() {
 
 // the match look's layout in g_layout while a match is on (or MATCH LAYOUT is ON), the menus' while not; not while the
 // editor is open, which edits the layout it opened with
+game::Scene SceneNow();
 bool WantMatch() {
     uint8_t mode = g_match_mode;
+    // 0.1.14: menu pause = adegan Sub/Menu (FrontScene), jadi bukan tampilan match walau InMatch() masih true dan MatchPaused() tidak melihatnya
+    if (mode == 0) {
+        const game::Scene sc = SceneNow();
+        if (sc == game::Scene::Menu || sc == game::Scene::Sub) return false;
+    }
     // 0.1.10 (permintaan pengguna): menu pause dan submenunya (Controller Layout, Options, dst.) memakai tampilan menu (D-pad, A B X Y), bukan match;
     // MatchPaused() saja tidak melihat submenu pause, jadi kedalaman pause dan menu FEng yang tampil juga dihitung
     return mode == 1 || (mode == 0 && game::InMatch() && !game::MatchPaused() && game::PauseDepth() <= 0 && !game::FeMenuShown());

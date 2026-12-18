@@ -389,3 +389,17 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
 - 2026-12-18 (0.1.13, screenshot layar logo NBA: D-pad grafiti dan A B X Y di tempat kRacing (0.079,0.39) dan (0.917,0.507), padahal Edit Layout halaman D-PAD mengatur g_menu): SceneNow()==Off di luar match
   memakai tempat g_layout (kRacing), tidak bisa diedit. FeDpad dan MenuFace sekarang juga benar bila SceneNow()==Off dan !g_look_match, jadi PlaceOf memakai g_menu. DUGAAN: layar logo itu
   Scene::Off (bukan Clean/Skip); bila tombol masih di tempat lama, FrontScene() memberi adegan lain. Belum dikompilasi.
+
+- 2026-12-18 (0.1.14, screenshot menu PAUSE (Resume Game, Trick Book, Options...) masih memakai stik, Turbo, Block, Steal, Switch): MatchPaused(), PauseDepth() dan FeMenuShown() tidak true untuk
+  layar pause utama. Komentar di touch.cpp (bar bawah) mencatat menu pause = Scene::Sub, jadi WantMatch() sekarang false bila SceneNow() adalah Menu atau Sub (mode AUTO). DUGAAN: FrontScene()
+  memberi Sub untuk layar pause; bila stik/Turbo masih tampil, log scene perlu dilihat (LOGR "scene:"). Belum dikompilasi.
+
+- 2026-12-18 (warna, permintaan pengguna "hilangkan brightness"): baris BRIGHTNESS dan semua kodenya dibuang (versi 0.1.15). native/vulkan.cpp: gamma lift post.x dan
+  `bright` di host dihapus, post aktif hanya bila FXAA atau COLOR STYLE. src/common/menu.cpp: kBrightnessLevels, enum, dua baris halaman GRAPHICS, case. options.h: `brightness`.
+  game_info.cpp: kunci `brightness` di toml. translations.cpp: "BRIGHTNESS". d3d8.cpp: baris log. COLOR STYLE (0-5, termasuk MODERN) tidak diubah.
+  Belum dikompilasi (tanpa NDK), belum diuji di HP. Perilaku kunci `brightness` lama di toml belum diverifikasi (dugaan: diabaikan).
+
+- 2026-12-18 (warna, permintaan pengguna "sisakan Original, Realistis, Modern, Vivid"): versi 0.1.16. Nilai tersimpan `color_style` tetap 0, 4, 5, 6 (1 sampai 3 = SMOOTH/FILM/COLORFUL dibuang) supaya REALISTIC dan MODERN lama tidak bergeser.
+  native/vulkan.cpp: Style() kasus 1-3 dibuang, kasus 6 VIVID = MODERN + saturasi/vibrance dan kontras sedikit lebih tinggi; nilai selain 0/4/5/6 dianggap 0. menu.cpp: kColorStyles {0,4,5,6}, nama 4 pilihan, nilai lama dinormalkan ke 0.
+  translations.cpp: SMOOTH/COLORFUL dibuang, VIVID "Cerah" ditambah (REALISTIC tetap). options.h: komentar. Nilai VIVID perkiraan (DUGAAN selera), mudah disetel di Style() kasus 6.
+  Belum dikompilasi (tanpa NDK), belum diuji di HP. Terjemahan FILM tidak ada di translations.cpp (tidak perlu dibuang).

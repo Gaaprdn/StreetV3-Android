@@ -154,36 +154,17 @@ float3 Sharpen(float2 uv, float3 c) {
     float3 lo = min(c, min(min(n, s), min(w, e))), hi = max(c, max(max(n, s), max(w, e)));
     return clamp(c + (4.0 * c - n - s - w - e) * 0.35, lo, hi);
 }
-// COLOR STYLE (post.z), the colours only: the frame's size is never touched. 1 smooth: softer contrast and a light
-// blur; 2 film: a filmic curve, teal shadows, orange highlights, a mild vignette; 3 colorful: saturation, the dull
-// colours most; 4 realistic: natural colours, a gentle S curve and a light sharpen. These looks are this port's own
-// approximations
+// COLOR STYLE (post.z), the colours only: the frame's size is never touched. 4 realistic: natural colours, a gentle S
+// curve and a light sharpen; 5 modern; 6 vivid: modern with more saturation and vibrance. (The numbers 1 to 3 were
+// smooth, film and colorful, dropped in 0.1.16 and kept out so a saved 4 or 5 still means the same look.) These looks
+// are this port's own approximations
 float3 Style(float2 uv, float2 q, float3 c, int s) {
     float l = Luma(c);
-    float dark = 1.0 - smoothstep(0.0, 0.5, l), bright = smoothstep(0.5, 1.0, l);
-    if (s == 1) {
-        float2 r = src.xy;
-        float3 a = (Tap(uv + float2(r.x, 0)) + Tap(uv - float2(r.x, 0)) + Tap(uv + float2(0, r.y)) + Tap(uv - float2(0, r.y))) * 0.25;
-        c = lerp(c, a, 0.35);
-        c = lerp(c, float3(0.5, 0.5, 0.5), 0.06);
-        c = lerp(Luma(c).xxx, c, 0.95);
-    } else if (s == 2) {
-        float3 x = c * 0.85;
-        float3 f = saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
-        c = lerp(c, f, 0.75);
-        c = c * lerp(float3(1, 1, 1), float3(0.97, 1.0, 1.03), dark);
-        c = c * lerp(float3(1, 1, 1), float3(1.04, 1.0, 0.94), bright);
-        float v = pow(saturate(16.0 * q.x * q.y * (1.0 - q.x) * (1.0 - q.y)), 0.12);
-        c *= lerp(0.8, 1.0, v);
-    } else if (s == 3) {
-        float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-        c = lerp(l.xxx, c, 1.2 + 0.35 * (1.0 - saturate(sat)));
-        c = (c - 0.5) * 1.06 + 0.5;
-    } else if (s == 4) {
+    if (s == 4) {
         c = lerp(l.xxx, c, 0.92);
         c = lerp(c, smoothstep(0.0, 1.0, saturate(c)), 0.25);
         c = lerp(c, Sharpen(uv, c), 0.5);
-    } else if (s == 5) {
+    } else if (s == 5 || s == 6) {
         // 5 modern: a clean, crisp look for a game whose own grade is yellow and dark. The yellow cast is taken off
         // (a little less red and green, a little more blue), the shadows are lifted, local contrast ("definition")
         // is added from the cross's difference, an S curve gives the punch and the dull colours get the most saturation
@@ -198,6 +179,13 @@ float3 Style(float2 uv, float2 q, float3 c, int s) {
         float lm = Luma(c);
         float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
         c = lerp(lm.xxx, c, 1.12 + 0.30 * (1.0 - saturate(chroma * 2.0)));
+        if (s == 6) {
+            // 6 vivid: on top of modern, the dull colours get the most saturation again and everything a little more
+            lm = Luma(c);
+            chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+            c = lerp(lm.xxx, c, 1.22 + 0.40 * (1.0 - saturate(chroma * 2.0)));
+            c = (c - 0.5) * 1.05 + 0.5;
+        }
     }
     return c;
 }
@@ -206,8 +194,6 @@ float4 psmain(O i) : SV_Target {
     float2 uv = uvrect.xy + q * uvrect.zw;
     float3 c = Source(uv);
     if (post.z > 0) c = Style(uv, q, c, (int)post.z);
-    // BRIGHTNESS (post.x, 1 as the game draws it): a gamma lift, so the dark comes up without the bright clipping
-    if (post.x > 0) c = pow(saturate(c), (1.0 / post.x).xxx);
     c = saturate(c) * opts.w;
     if (opts.x > 0) c = float3(lut.Sample(ps, float2(c.r, 0.5)).r, lut.Sample(ps, float2(c.g, 0.5)).g, lut.Sample(ps, float2(c.b, 0.5)).b);
     return float4(c, 1);
@@ -4919,10 +4905,9 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     }
     // FXAA and the colour style, off unless picked: the plain blit then
     uint32_t style = game::Opt().color_style;  // COLOR STYLE, 0 leaves the colours as the game draws them
-    const float bright = float(std::clamp<uint32_t>(game::Opt().brightness, 50, 150)) / 100.0f;
-    bool post = t && (fxaa || style || bright != 1.0f);
+    if (style != 4 && style != 5 && style != 6) style = 0;  // a style dropped in 0.1.16 saved earlier: as original
+    bool post = t && (fxaa || style);
     if (post) {
-        c[12] = bright;
         c[8] = 1.0f / float(std::max(frame->w, 1u));
         c[9] = 1.0f / float(std::max(frame->h, 1u));
         c[10] = float(t->gh ? t->gh : guest_h_);

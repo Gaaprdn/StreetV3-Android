@@ -1109,8 +1109,8 @@ void LogPerfSettings() {
     const app::Settings& s = app::Get();
     char now[192];
     std::snprintf(now, sizeof(now),
-                  "quality %u, color style %u, brightness %u, aspect %u, bloom %d, shadows %d, fps cap %u, vsync %d",
-                  unsigned(o.graphics_quality), unsigned(o.color_style), unsigned(o.brightness), unsigned(o.aspect_ratio),
+                  "quality %u, color style %u, aspect %u, bloom %d, shadows %d, fps cap %u, vsync %d",
+                  unsigned(o.graphics_quality), unsigned(o.color_style), unsigned(o.aspect_ratio),
                   int(game::BloomOn()), int(game::ShadowsOn()), unsigned(s.fps_cap), int(s.vsync));
     static std::string last;
     if (last == now) return;

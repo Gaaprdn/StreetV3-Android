@@ -1,3 +1,15 @@
+## 0.1.16 (Beta, belum dirilis)
+
+- COLOR STYLE tinggal empat pilihan: ORIGINAL, REALISTIC, MODERN, VIVID. SMOOTH, FILM, dan COLORFUL dihapus. VIVID baru: MODERN dengan saturasi dan vibrance lebih tinggi. Pilihan lama SMOOTH, FILM, atau COLORFUL yang tersimpan dibaca sebagai ORIGINAL; REALISTIC dan MODERN tetap sama.
+
+## 0.1.15 (Beta, belum dirilis)
+
+- Baris BRIGHTNESS dihapus dari menu GRAPHICS (halaman biasa dan CUSTOM). COLOR STYLE tidak berubah. Nilai "brightness" lama di nbastreetv3.toml diabaikan.
+
+## 0.1.14 (Beta, belum dirilis)
+
+- Koreksi: menu pause masih menampilkan kontrol match (stik, Turbo, Block, Steal, Switch). Menu pause kini dikenali dari adegan menu game (Sub/Menu) sehingga memakai D-pad dan A B X Y menu.
+
 ## 0.1.13 (Beta, belum dirilis)
 
 - Koreksi: di layar tanpa adegan khusus di luar match (mis. logo NBA) D-pad dan A B X Y muncul di tempat layout bawaan yang tidak bisa diatur di mana pun. Kini semua layar di luar match memakai tempat menu yang diatur di Edit Layout halaman D-PAD.
