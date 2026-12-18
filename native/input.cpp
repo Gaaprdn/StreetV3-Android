@@ -641,13 +641,17 @@ void Rumble(int port, uint16_t left, uint16_t right) {
     if (port == 0 && !g_pads[0]) {
         static int s_amp = 0;
         static uint64_t s_at = 0;
+        // 0.1.22: GENERAL > VIBRATION scales what the phone's motor gets (default VERY LIGHT); OFF never shakes it. s_amp keeps the
+        // game's own level, so the 24-step change test and the re-send timer behave as before whatever the setting
         const int amp = std::max<int>(left, right) / 257;  // 0..255
+        const int pct = game::VibrationPercent();
+        const int shake = pct == 0 || amp == 0 ? 0 : std::clamp(amp * pct / 100, 1, 255);
         const uint64_t now = SDL_GetTicks();
-        if (amp == 0) {
+        if (amp == 0 || shake == 0) {
             if (s_amp) host::Vibrate(0, 0);
             s_amp = 0;
         } else if (std::abs(amp - s_amp) >= 24 || now - s_at > 700) {
-            host::Vibrate(1000, amp);  // the game sets it again or stops it; a stop cancels at once
+            host::Vibrate(1000, shake);  // the game sets it again or stops it; a stop cancels at once
             s_amp = amp;
             s_at = now;
         }

@@ -5,9 +5,14 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.20"
+#define APP_VERSION "0.1.25"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.1.25 (2026-12-19): tempat bawaan menu: D-pad lebih kecil (skala 0.81), A B X Y sedikit lebih besar (1.466) tetapi jaraknya dirapatkan (touch.cpp: kMenuDefaults, kFeDiamondTight); layout lama yang belum diubah ikut pindah.
+// 0.1.24 (2026-12-19): tombol menu L, R, L2, R2, L3, R3 dan dua stik (hidden bawaan, di-unhide dari Edit Layout halaman D-PAD) di luar match (native/touch.cpp: MenuExtra, MenuExtraOn, kRacing).
+// 0.1.23 (2026-12-19): SKIP MOVIES dan GRAPHICS QUALITY = CUSTOM dihapus beserta kodenya (options.h: skip_movies, gfx_*, CustomQuality, SeedCustom; menu.cpp; game_info.cpp; translations.cpp); angka kualitas 6 lama dibaca ORIGINAL.
+// 0.1.22 (2026-12-19): baris VIBRATION di GENERAL (OFF, VERY LIGHT bawaan, LIGHT, MEDIUM, STRONG) menskalakan getar motor HP (options.h: vibration, VibrationPercent; input.cpp: Rumble).
+// 0.1.21 (2026-12-19): tombol Turbo match diturunkan ke bawah scoreboard (kMatch lt y 0.2148 -> 0.34; kMatchVersion 15).
 // 0.1.20 (2026-12-19): ikon aplikasi diganti (gambar STREET V3 pengguna); menu pause dikenali dari pembacaan ovl.viv@8889088 sehingga memakai tombol menu, bukan tombol match.
 // 0.1.19 (2026-12-19): tata letak bawaan match dan menu disamakan dengan screenshot pengguna (ukuran dan posisi).
 // 0.1.18 (2026-12-18): perampingan proyek: 11 gambar sentuh xc_* tak terpakai dibuang dari aset (APK lebih kecil); tidak ada perubahan perilaku.

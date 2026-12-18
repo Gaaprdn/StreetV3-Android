@@ -1,3 +1,27 @@
+## 0.1.25 (Beta, belum dirilis)
+
+- Tempat dan ukuran bawaan D-pad dan A B X Y menu disamakan dengan screenshot pengguna: D-pad lebih kecil (skala 1.08 -> 0.81), A B X Y sedikit lebih besar (1.21 -> 1.466) dengan jarak antar tombol dirapatkan (x0.8). Tengah keduanya tidak berubah. Layout tersimpan yang masih di tempat bawaan lama ikut pindah; yang sudah kamu atur sendiri tidak diubah (RESET di halaman D-PAD memakai yang baru).
+
+## 0.1.24 (Beta, belum dirilis)
+
+- Layout menu (di luar match) kini punya tombol L, R, L2, R2, L3, R3 dan dua stik analog. Semuanya tersembunyi dari bawaan. Untuk memunculkan: Edit Layout, halaman D-PAD, ketuk tombolnya (tampil samar), tekan SHOW; geser dan ubah ukuran seperti tombol lain. Setelah tampil, ada di menu depan, submenu, menu pause, dan layar logo NBA. L dan R memakai tombol White dan Black, L2 dan R2 memakai LT dan RT, L3 dan R3 klik stik; stik kiri dan kanan bekerja di menu.
+- Nama tombol di editor dan pengaturan: LT menjadi L2, RT menjadi R2, WHITE menjadi L, BLACK menjadi R. Tombol Turbo di match tidak berubah (tetap tempat L2 di layout match).
+- Tempat bawaan baru (hanya untuk RESET atau yang belum pernah dipakai): R2 dan R digeser ke x 0.74 supaya tidak menimpa SELECT/START/gerigi; stik di tengah bawah. Tombol RESET di halaman D-PAD mengembalikan juga tombol dan stik ini ke hidden.
+- Halaman D-PAD Edit Layout kini mengedit layout menu, halaman ANALOG layout match (ganti halaman memindahkan tampilan editor).
+
+## 0.1.23 (Beta, belum dirilis)
+
+- Baris SKIP MOVIES dihapus dari GENERAL, beserta pengaturan `skip_movies` (tidak ada kode lain yang memakainya).
+- Pilihan CUSTOM di GRAPHICS QUALITY dihapus beserta semua barisnya (BLOOM, SHADOWS, REFLECTIONS, WATER DROPS, EFFECT DETAIL, TEXTURE DETAIL, TEXTURE COLOR, ANISOTROPIC FILTER, ANTI-ALIASING) dan pengaturan `gfx_*`. Sisa pilihan: LOW, MEDIUM, HIGH, ULTRA, MAX, ORIGINAL. Pengaturan lama CUSTOM dibaca sebagai ORIGINAL. THEME CUSTOM di TOUCH CONTROLS tidak berubah.
+
+## 0.1.22 (Beta, belum dirilis)
+
+- Pengaturan baru GENERAL > VIBRATION: OFF, VERY LIGHT (bawaan), LIGHT, MEDIUM, STRONG. Mengatur kekuatan getar motor HP saat game bergetar (kontrol sentuh); getar sangat pelan jadi bawaan. Getar stik fisik yang tercolok tidak berubah. Opsi VIBRATION di menu kontrol game sendiri tetap harus ON agar game mengirim getar.
+
+## 0.1.21 (Beta, belum dirilis)
+
+- Tombol Turbo di pertandingan dipindah ke bawah scoreboard (sebelumnya menimpa skor dan bar turbo HUD). Layout.toml lama yang Turbo-nya masih di tempat bawaan lama ikut pindah otomatis; posisi yang sudah kamu atur sendiri tidak diubah (RESET di Edit Layout juga memakai posisi baru).
+
 ## 0.1.20 (Beta, belum dirilis)
 
 - Ikon aplikasi diganti dengan gambar STREET V3 dari pengguna (adaptive icon: gambar utuh di zona aman, latar buram dari gambar yang sama; PNG lama di mipmap-* ikut diganti).

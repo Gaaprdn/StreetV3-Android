@@ -4040,7 +4040,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         hudlog::Hit(0, "no-target");
         return;
     }
-    // 0.2.9: REFLECTIONS off (GRAPHICS QUALITY LOW, or CUSTOM), in a match: nothing is drawn into a face of the car's reflection
+    // 0.2.9: REFLECTIONS off (GRAPHICS QUALITY LOW), in a match: nothing is drawn into a face of the car's reflection
     // cube, and, with SHADOWS off too, nothing into any other target of another shape than the frame (shadow maps, the ground's
     // reflection map). The 320x240 style effect targets are frame shaped and stay (BLOOM has its own switch). DUGAAN: that every
     // such target in a match is one of those; a face left as it was made (cleared) is sampled as is, so a reflection comes out empty.

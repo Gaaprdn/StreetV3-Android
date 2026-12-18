@@ -30,9 +30,9 @@ inline bool KnownLanguage(const std::string& code) {
 // 0.2.6: MAX (5, after ULTRA so saved numbers keep their meaning) = ULTRA plus the game's non-frame-shaped targets (shadow maps and
 // reflections, if the shadows are such targets) drawn at the full RESOLUTION. Every other level draws them two RESOLUTION steps lower
 // (SecondaryLines): 4K -> 1080, 1440 -> 720, 1080 -> 540, 720 -> 480
-// 0.2.9: CUSTOM (6, after MAX) takes every effect from the gfx_* fields of Options (the menu shows them under GRAPHICS QUALITY); the
-// menu lists the levels LOW, MEDIUM, HIGH, ULTRA, MAX, ORIGINAL, CUSTOM (the numbers saved are as before)
-inline constexpr uint32_t kQualityLow = 0, kQualityMedium = 1, kQualityFull = 2, kQualityHigh = 3, kQualityUltra = 4, kQualityMax = 5, kQualityCustom = 6;
+// 0.1.23 (permintaan pengguna): CUSTOM (6) dihapus beserta gfx_* dan SeedCustom; angka 6 dari file lama dibaca sebagai ORIGINAL (Quality()).
+// The menu lists the levels LOW, MEDIUM, HIGH, ULTRA, MAX, ORIGINAL (the numbers saved are as before)
+inline constexpr uint32_t kQualityLow = 0, kQualityMedium = 1, kQualityFull = 2, kQualityHigh = 3, kQualityUltra = 4, kQualityMax = 5;
 
 struct Options {
     // FPS OVERLAY (settings, GRAPHICS; 0.2.0.devbug18, OFF added in devbug20): 0 FIFA STREET (the picture panel, the old FPS COUNTER),
@@ -43,17 +43,6 @@ struct Options {
     uint32_t res_level = 3;  // kRes720
     uint32_t color_style = 0;  // the picture's colour grading, common/menu.cpp's kColorStyleNames: 0 original, 4 realistic, 5 modern, 6 vivid (1 to 3 dropped)
     uint32_t graphics_quality = kQualityFull;  // kQualityLow ... kQualityUltra; the helpers below
-    // 0.2.9: GRAPHICS QUALITY = CUSTOM, each effect on its own (the defaults are ORIGINAL's, the game as it draws itself; stepping
-    // into CUSTOM copies the level it came from, SeedCustom)
-    bool gfx_bloom = true;           // the glow
-    bool gfx_shadows = true;         // the match's shadows (the road's multiply pass and cShadowRender, src/game/fx_cut.cpp)
-    bool gfx_reflections = true;     // the car's and the ground's reflections (the secondary targets drawn into, native/vulkan.cpp)
-    bool gfx_waterdrops = true;      // the water drops on the screen (cWaterDropManager, src/game/fx_cut.cpp)
-    bool gfx_fxaa = false;           // the edge smoothing over the finished frame
-    bool gfx_secondary_full = false; // shadow maps and reflections at the frame's scale (false: two RESOLUTION steps lower)
-    bool gfx_tex_full = false;       // DXT1 textures kept at 32 bit (false: packed to 16 bit on a GPU without DXT)
-    uint32_t gfx_tex_detail = 0;     // textures' sharpest sizes left out: 0 none, 1 one, 2 two
-    uint32_t gfx_aniso = 2;          // 0 off, 1 at most 4x, 2 as the game asks, 3 at least 8x, 4 at least 16x
     bool music_restored = false;  // once: the music switches an earlier build saved at 0 given back, src/game/game.cpp
     // cheats, src/game/game.cpp's ApplyCheats
     bool cheat_nos = false;           // the nitrous never runs out
@@ -63,38 +52,47 @@ struct Options {
     bool cheat_unlock_all = false;    // 0.2.7: developer mode only: every venue, kit, player and trick unlocked (src/game/unlock_all.cpp)
     bool cheat_no_traffic = false;    // no traffic cars, src/game/game.cpp
     bool cheat_drag_shift = false;    // the gears shift by themselves in drag races, from the next race
-    bool skip_movies = false;         // the movies end as they start, src/game/game.cpp
     bool gpu_log = false;             // GENERAL > GPU LOG (developer mode only), logs/gpu_diag.log (src/common/gpulog.h)
     bool perf_log = false;            // GENERAL > PERFORMANCE LOG (developer mode only): the perf:/perf2: lines in the log (src/d3d/d3d8.cpp)
     bool hud_skip = false;            // 0.2.6 developer test (not saved): the draws of the HUD layer are not sent to the GPU, to measure what the HUD costs
     bool dev_mode = false;            // 0.2.6: developer mode, switched by 10 taps on "N Yoga P" in CREDITS; shows the DEVELOPER rows in GENERAL
     bool hud_log = true;              // 0.2.0.devbug: GENERAL > HUD LOG, the HUD diagnosis log (src/common/hudlog.h); off, it does nothing
     uint32_t audio_output = 0;  // audio::kOutputAuto, kOutputStereo, kOutputSurround or kOutputMono
+    // 0.1.22: GENERAL > VIBRATION, how hard the phone's own motor shakes for the game's rumble: 0 OFF, 1 VERY LIGHT (default),
+    // 2 LIGHT, 3 MEDIUM, 4 STRONG. A plugged controller's own rumble is left as the game sets it (native/input.cpp: Rumble)
+    uint32_t vibration = 1;
     std::string language = "int";  // one of kLanguages
     std::map<std::string, std::string> keys;  // action id to key names, absent is the default
     std::map<std::string, std::string> pad;   // action id to a controller's input, absent is SDL's mapping
 };
 Options& Opt();
+// the share of the game's rumble the phone's motor gets, in percent (0 = off); a number from a newer or broken file counts as VERY LIGHT
+inline int VibrationPercent() {
+    static constexpr int kPercent[] = {0, 12, 30, 60, 100};
+    const uint32_t v = Opt().vibration;
+    return kPercent[v < 5 ? v : 1];
+}
 // the developer logs run only while developer mode is on, so a saved flag does nothing once the mode is switched off
 inline bool GpuLogOn() { return Opt().dev_mode && Opt().gpu_log; }
 inline bool PerfLogOn() { return Opt().dev_mode && Opt().perf_log; }
 inline bool HudSkipOn() { return Opt().dev_mode && Opt().hud_skip; }
-// each effect as the quality leaves it; native/vulkan.cpp and src/game/fx_cut.cpp ask. 0.2.9: CUSTOM reads the gfx_* fields, a
-// preset is as before (the Preset* functions say what a level means; ORIGINAL = 2 is the game as it draws itself)
-inline bool CustomQuality() { return Opt().graphics_quality >= kQualityCustom; }
+// the quality level in force: a number past MAX (6 was CUSTOM, dropped in 0.1.23) from an older file counts as ORIGINAL
+inline uint32_t Quality() { const uint32_t q = Opt().graphics_quality; return q > kQualityMax ? kQualityFull : q; }
+// each effect as the quality leaves it; native/vulkan.cpp and src/game/fx_cut.cpp ask (the Preset* functions say what a level
+// means; ORIGINAL = 2 is the game as it draws itself)
 inline bool PresetEffects(uint32_t q) { return q >= kQualityMedium; }  // LOW: no bloom, shadows, reflections or water drops
 inline uint32_t PresetTexDetail(uint32_t q) { return q == kQualityLow ? 2 : q == kQualityMedium ? 1 : 0; }
-// anisotropic filtering as gfx_aniso numbers it: 0 off (1x), 1 at most 4x, 2 as the game asks, 3 at least 8x, 4 at least 16x
+// anisotropic filtering as AnisoMode numbers it: 0 off (1x), 1 at most 4x, 2 as the game asks, 3 at least 8x, 4 at least 16x
 inline uint32_t PresetAniso(uint32_t q) { return q == kQualityLow ? 0 : q == kQualityMedium ? 1 : q == kQualityHigh ? 3 : q >= kQualityUltra ? 4 : 2; }
 inline bool PresetFxaa(uint32_t q) { return q >= kQualityUltra; }
 inline bool PresetFull(uint32_t q) { return q >= kQualityMax; }  // MAX: secondary targets at the frame's scale, 32 bit textures
-inline bool BloomOn() { return CustomQuality() ? Opt().gfx_bloom : PresetEffects(Opt().graphics_quality); }
-inline bool ShadowsOn() { return CustomQuality() ? Opt().gfx_shadows : PresetEffects(Opt().graphics_quality); }
-inline bool ReflectionsOn() { return CustomQuality() ? Opt().gfx_reflections : PresetEffects(Opt().graphics_quality); }
-inline bool WaterDropsOn() { return CustomQuality() ? Opt().gfx_waterdrops : PresetEffects(Opt().graphics_quality); }
+inline bool BloomOn() { return PresetEffects(Quality()); }
+inline bool ShadowsOn() { return PresetEffects(Quality()); }
+inline bool ReflectionsOn() { return PresetEffects(Quality()); }
+inline bool WaterDropsOn() { return PresetEffects(Quality()); }
 // how many of a mipmapped texture's sharpest sizes are never sampled (the sampler's lowest level)
-inline uint32_t TextureDetailSkip() { return std::min<uint32_t>(2, CustomQuality() ? Opt().gfx_tex_detail : PresetTexDetail(Opt().graphics_quality)); }
-inline uint32_t AnisoMode() { return CustomQuality() ? std::min<uint32_t>(Opt().gfx_aniso, 4) : PresetAniso(Opt().graphics_quality); }
+inline uint32_t TextureDetailSkip() { return std::min<uint32_t>(2, PresetTexDetail(Quality())); }
+inline uint32_t AnisoMode() { return PresetAniso(Quality()); }
 // the most anisotropic filtering a texture gets, 0 as the game asks
 inline uint32_t AnisoCap() { const uint32_t m = AnisoMode(); return m == 0 ? 1 : m == 1 ? 4 : 0; }
 // the least anisotropic filtering a mipmapped texture gets, 0 for none. 0.2.6: scaled down when the 3D is drawn far above the
@@ -108,19 +106,9 @@ inline uint32_t AnisoFloor(uint32_t screen_lines = 0) {
     uint32_t cap = ss >= 175 ? 4 : ss >= 130 ? 8 : 16;
     return std::min(base, cap);
 }
-// the shadow maps and reflections at the frame's scale, and the textures kept at 32 bit (MAX, or CUSTOM's own two switches)
-inline bool SecondaryFull() { return CustomQuality() ? Opt().gfx_secondary_full : PresetFull(Opt().graphics_quality); }
-inline bool TextureFull() { return CustomQuality() ? Opt().gfx_tex_full : PresetFull(Opt().graphics_quality); }
-// stepping into CUSTOM from a level: the fields take that level's values, so CUSTOM starts as the picture was
-inline void SeedCustom(uint32_t q) {
-    if (q >= kQualityCustom) return;
-    Options& o = Opt();
-    o.gfx_bloom = o.gfx_shadows = o.gfx_reflections = o.gfx_waterdrops = PresetEffects(q);
-    o.gfx_tex_detail = PresetTexDetail(q);
-    o.gfx_aniso = PresetAniso(q);
-    o.gfx_fxaa = PresetFxaa(q);
-    o.gfx_secondary_full = o.gfx_tex_full = PresetFull(q);
-}
+// the shadow maps and reflections at the frame's scale, and the textures kept at 32 bit (MAX)
+inline bool SecondaryFull() { return PresetFull(Quality()); }
+inline bool TextureFull() { return PresetFull(Quality()); }
 // RESOLUTION levels, saved by these numbers; the menu lists them by their lines. ORIGINAL is the Xbox's own 480p
 // (the same lines as 480p), NATIVE the screen's own height
 // 0.2.0.devbug21 (player's request): kRes2160 (4K) added AFTER kResNative so the saved numbers stay as they were
@@ -145,7 +133,7 @@ inline uint32_t TargetLines(uint32_t native_lines) { return LevelLines(ResLevelN
 inline uint32_t SupersampleLines(uint32_t screen_lines) {
     return screen_lines ? uint32_t(uint64_t(TargetLines(screen_lines)) * 100 / screen_lines) : 100;
 }
-// MAX (or CUSTOM's EFFECT DETAIL = FULL, SecondaryFull): the secondary targets (not the frame's shape: shadow maps, reflections) keep the frame's scale; below MAX they are drawn
+// MAX (SecondaryFull): the secondary targets (not the frame's shape: shadow maps, reflections) keep the frame's scale; below MAX they are drawn
 // SecondaryLines(lines) lines high. The ladder is the RESOLUTION levels' lines; two steps down, 480 at the lowest
 inline uint32_t SecondaryLines(uint32_t lines) {
     static constexpr uint32_t kLadder[] = {480, 540, 720, 1080, 1440, 2160};
@@ -158,7 +146,7 @@ inline uint32_t SecondaryLines(uint32_t lines) {
 // screen's lines or more (4K on a 1080-line phone): the downscale already smooths the edges and the pass reads the whole
 // 4K frame for nothing. screen_lines 0 = unknown, FXAA as before
 inline bool QualityFxaa(uint32_t screen_lines = 0) {
-    return (CustomQuality() ? Opt().gfx_fxaa : PresetFxaa(Opt().graphics_quality)) && SupersampleLines(screen_lines) < 175;
+    return PresetFxaa(Quality()) && SupersampleLines(screen_lines) < 175;
 }
 // the language setting as this run started, the language the game boots in
 const std::string& BootLanguage();

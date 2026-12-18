@@ -426,8 +426,8 @@ constexpr Button kButtons[] = {
     {"b", "B", Icon::Text, kAnalogB, Shape::Round},
     {"x", "X", Icon::Text, kAnalogX, Shape::Round},
     {"y", "Y", Icon::Text, kAnalogY, Shape::Round},
-    {"lt", "LT", Icon::Text, kAnalogLT, Shape::Tab},
-    {"rt", "RT", Icon::Text, kAnalogRT, Shape::Tab},
+    {"lt", "L2", Icon::Text, kAnalogLT, Shape::Tab},
+    {"rt", "R2", Icon::Text, kAnalogRT, Shape::Tab},
     {"start", "START", Icon::Text, kBit + 4, Shape::Round},
     {"back", "SELECT", Icon::Text, kBit + 5, Shape::Round},  // 2026-12-18: a circle beside START (Xbox view icon)
     {"panel", "Settings", Icon::Gear, kPanel, Shape::Round, nullptr, true},
@@ -441,8 +441,8 @@ constexpr Button kButtons[] = {
     {"l3", "L3", Icon::Text, kBit + 6, Shape::Round},
     {"r3", "R3", Icon::Text, kBit + 7, Shape::Round},
     // 0.1.4: the console pad's BLACK and WHITE, shown only by CONTROL TYPE = XBOX (outside a match)
-    {"black", "BLACK", Icon::Text, kAnalogBlack, Shape::Pill},
-    {"white", "WHITE", Icon::Text, kAnalogWhite, Shape::Pill},
+    {"black", "R", Icon::Text, kAnalogBlack, Shape::Pill},  // 0.1.24: R = Black (RB)
+    {"white", "L", Icon::Text, kAnalogWhite, Shape::Pill},  // 0.1.24: L = White (LB)
 };
 constexpr size_t kButtonCount = std::size(kButtons);
 constexpr size_t kStick = kButtonCount;  // the sticks' places, after the buttons'
@@ -477,13 +477,13 @@ constexpr Layout kRacing = {{
     // top corners with WHITE and BLACK under them, BACK and START small at the top middle, the dpad (the Xbox disc between) high
     // on the left, L3 and R3 in the middle, both sticks low
     {0.9169f, 0.5074f, 0.0506f}, {0.9598f, 0.4107f, 0.0506f}, {0.8727f, 0.4107f, 0.0506f}, {0.9169f, 0.3155f, 0.0506f},
-    {0.0791f, 0.0893f, 0.0476f, true}, {0.9196f, 0.0893f, 0.0476f, true},  // 0.1.8: LT, RT hidden until the editor shows them
+    {0.0791f, 0.0893f, 0.0476f, true}, {0.7400f, 0.0893f, 0.0476f, true},  // 0.1.8: LT, RT hidden until the editor shows them (0.1.24: L2, R2; R2 left of SELECT/START/gear)
     {0.5844f, 0.0744f, 0.0327f}, {0.4149f, 0.0744f, 0.0327f}, {0.50f, 0.075f, 0.045f},
     {0.0791f, 0.3021f, 0.0446f}, {0.0791f, 0.4807f, 0.0446f}, {0.0389f, 0.3914f, 0.0446f}, {0.1193f, 0.3914f, 0.0446f},
     {0.33f, 0.075f, 0.036f},
     {0.2694f, 0.5610f, 0.0417f, true}, {0.7299f, 0.5610f, 0.0417f, true},
-    {0.9196f, 0.1994f, 0.0342f, true}, {0.0798f, 0.1994f, 0.0342f, true},  // BLACK under RT, WHITE under LT (hidden since 0.1.8)
-    {0.1488f, 0.7411f, 0.17f, true}, {0.8505f, 0.7411f, 0.17f, true},
+    {0.7400f, 0.1994f, 0.0342f, true}, {0.0798f, 0.1994f, 0.0342f, true},  // BLACK (R) under RT, WHITE (L) under LT (hidden since 0.1.8)
+    {0.3600f, 0.7600f, 0.15f, true}, {0.6400f, 0.7600f, 0.15f, true},  // 0.1.24: stik menu di tengah bawah, di antara D-pad dan A B X Y (hidden)
 }};
 
 // The match look's places (fifa street 2, while a match is on; the liquid art, assets/touch/m_*.png): laid out as in
@@ -500,7 +500,7 @@ constexpr Layout kRacing = {{
 // A B X Y busur, turbo, START, BACK dan gerigi. D-pad, BLACK, WHITE dan R3 tersembunyi. Skin match tetap white line.
 constexpr Layout kMatch = {{
     {0.8117f, 0.8843f, 0.0815f}, {0.9229f, 0.5787f, 0.0815f}, {0.8300f, 0.6685f, 0.0815f}, {0.9229f, 0.5787f, 0.0815f},
-    {0.1392f, 0.2148f, 0.0722f}, {0.7280f, 0.6900f, 0.0722f},
+    {0.1392f, 0.3400f, 0.0722f}, {0.7280f, 0.6900f, 0.0722f},  // 0.1.21: Turbo (lt) diturunkan ke bawah scoreboard (sebelumnya y 0.2148 menimpa skor/bar turbo HUD)
     {0.9050f, 0.0741f, 0.0463f}, {0.8467f, 0.0741f, 0.0463f}, {0.9630f, 0.0741f, 0.0463f},  // 0.1.19: jari-jari terukur dari screenshot pengguna
     {0.0750f, 0.2800f, 0.0450f, true}, {0.0750f, 0.4600f, 0.0450f, true}, {0.0350f, 0.3700f, 0.0450f, true}, {0.1150f, 0.3700f, 0.0450f, true},
     {0.33f, 0.075f, 0.036f},
@@ -585,6 +585,14 @@ constexpr float kSkinAlpha = 0.75f / 0.85f;
 bool XboxOnly(int press) { return press == kAnalogBlack || press == kAnalogWhite; }
 // 0.1.6: the controls a match's look no longer has (SPRINT is the left stick's far reach, TRICK a SKILL swipe)
 bool MatchGone(int press) { return press == kAnalogRT || press == kBit + 6; }  // NBA: turbo satu tombol (tempat lt)
+// 0.1.24 (permintaan pengguna 2026-12-19): tombol menu tambahan di luar match: L (White), R (Black), L2 (LT), R2 (RT), L3, R3 dan kedua stik.
+// Semuanya tersembunyi dari bawaan (kRacing); muncul di menu bila di-unhide dari Edit Layout halaman D-PAD (SHOW)
+bool MenuExtraPress(int p) {
+    return p == kAnalogWhite || p == kAnalogBlack || p == kAnalogLT || p == kAnalogRT || p == kBit + 6 || p == kBit + 7;
+}
+bool MenuExtra(size_t i) { return i < kButtonCount && MenuExtraPress(kButtons[i].press); }
+// ... atau salah satu stik: yang bisa dipilih, digeser dan di-hide di halaman D-PAD editor
+bool MenuExtraOrStick(int i) { return i >= 0 && (IsStick(size_t(i)) || MenuExtra(size_t(i))); }
 constexpr float kSceneCornerX = 0.895f, kSceneCornerY = 0.885f, kSceneCornerR = 0.055f;
 float g_opacity = 0.85f;
 float g_scale = 1.0f;  // every control's size, on top of its own
@@ -619,13 +627,18 @@ using MenuLayout = std::array<MenuPlace, kMenuGroups>;
 constexpr float kOldMenuDpadY = 0.74f;
 // 0.1.19 (screenshot pengguna 2400x1080, 1000159161.png): D-pad tengah (422, 775) px, cakram jari-jari 185 px; berlian A B X Y tengah (2098, 710) px,
 // jarak 157 px. x dalam tinggi layar (D-pad dari kiri, berlian dari kanan), skala = ukuran terukur / ukuran skala 1
-constexpr MenuLayout kMenuDefaults = {{{0.3907f, 0.7176f, 1.08f}, {0.2796f, 0.6574f, 1.21f}}};
+// 0.1.25 (permintaan pengguna 2026-12-19, screenshot kanan): D-pad lebih kecil (skala 1.08 -> 0.81, tengah sama), tombol A B X Y sedikit lebih besar
+// (skala 1.21 -> 1.466, tengah sama) tetapi jaraknya dirapatkan (kFeDiamondTight). Tempat lama di bawah ikut diganti saat file dibaca (kOldMenuDefaults)
+constexpr MenuLayout kMenuDefaults = {{{0.3907f, 0.7176f, 0.81f}, {0.2796f, 0.6574f, 1.466f}}};
+constexpr MenuLayout kOldMenuDefaults = {{{0.3907f, 0.7176f, 1.08f}, {0.2796f, 0.6574f, 1.21f}}};
 constexpr float kMenuMinScale = 0.6f, kMenuMaxScale = 2.5f;
 MenuLayout g_menu = kMenuDefaults, g_menu_before = kMenuDefaults;
 bool g_edit_menus = false;  // editor preview: front-end menu controls
 bool g_edit_xbox = false;  // editor preview: full Xbox controller
 bool MenuPreview() { return g_editing && g_edit_menus; }
 bool XboxPreview() { return g_editing && g_edit_xbox; }
+// tampil di menu depan dan submenu: bukan di match, bukan di editor, dan tidak disembunyikan
+bool MenuExtraOn(size_t i) { return !g_editing && !g_look_match && MenuExtra(i) && !g_layout[i].hidden; }
 
 // The HUD's speedometer, minimap, race information and EA Trax banner, moved in the editor too (src/game/hud_layout.cpp moves them): their offsets from
 // where the game puts them, FEng units (480 to the frame's height), in layout.toml's [hud]
@@ -681,7 +694,7 @@ constexpr int64_t kOldestLayout = 6;  // places saved with the racing layout are
 // the match look's places: a layout saved before the reference picture of 0.4.1 keeps its menus' places but gets kMatch's
 constexpr int64_t kXboxVersion = 2;  // 1: the XBOX look's places measured from the player's picture (0.2.0.devbug44)
 constexpr int64_t kOldestMatch = 14;  // places saved before this are dropped
-constexpr int64_t kMatchVersion = 14;  // 14: tata letak match dipulihkan, skin XBOX CLASSIC hanya di luar match (2026-12-18); 13: skin XBOX CLASSIC, bawaan hanya D-pad A X Y B START BACK (2026-12-18); 12: SELECT (back) shown beside START (2026-12-18), the other places kept; 11: tata letak bawaan dari screenshot pengguna; 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
+constexpr int64_t kMatchVersion = 15;  // 15: Turbo di bawah scoreboard (0.1.21, hanya bila masih di tempat lama); 14: tata letak match dipulihkan, skin XBOX CLASSIC hanya di luar match (2026-12-18); 13: skin XBOX CLASSIC, bawaan hanya D-pad A X Y B START BACK (2026-12-18); 12: SELECT (back) shown beside START (2026-12-18), the other places kept; 11: tata letak bawaan dari screenshot pengguna; 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
 
 void LoadLayout() {
     g_loaded = true;
@@ -705,6 +718,10 @@ void LoadLayout() {
                 // 0.6.20: a layout saved with the old default dpad place (never moved) gets the new, lower one
                 if (i == kMenuDpad && (std::fabs(m.y - kOldMenuDpadY) < 0.0005f || std::fabs(m.y - 0.80f) < 0.0005f))
                     m.y = kMenuDefaults[kMenuDpad].y;  // 0.6.46: 0.80 was the default before the B Back strip
+                // 0.1.25: a group still at the 0.1.19 default place and size (never moved or resized) gets the new default
+                if (std::fabs(m.x - kOldMenuDefaults[i].x) < 0.0005f && std::fabs(m.y - kOldMenuDefaults[i].y) < 0.0005f &&
+                    std::fabs(m.scale - kOldMenuDefaults[i].scale) < 0.0005f)
+                    m = kMenuDefaults[i];
             }
         g_opacity = std::clamp(float(t["opacity"].value_or(double(g_opacity))), 0.2f, 1.0f);
         g_scale = std::clamp(float(t["scale"].value_or(double(g_scale))), 0.5f, 1.5f);
@@ -742,6 +759,12 @@ void LoadLayout() {
             pl.hidden = (*p)["hidden"].value_or(false) && Hideable(int(i));
             pl.alpha = std::clamp(float((*p)["alpha"].value_or(1.0)), 0.2f, 1.0f);
         }
+        // 0.1.24: R2, R dan kedua stik menu pindah ke tempat baru; hanya yang masih hidden (belum pernah dipakai) ikut pindah
+        if (t["menu_extras_version"].value_or(int64_t(0)) < 1)
+            for (size_t i = 0; i < kPlaces; i++) {
+                const int press = i < kButtonCount ? kButtons[i].press : -99;
+                if ((IsStick(i) || press == kAnalogRT || press == kAnalogBlack) && g_layout[i].hidden) g_layout[i] = kRacing[i];
+            }
         // the match look's places, saved beside the menus' ones; a file with none (or from before kMatchVersion) keeps kMatch's
         const int64_t saved_match = t["match_version"].value_or(int64_t(1));
         for (size_t i = 0; i < kPlaces && saved_match >= kOldestMatch; i++) {
@@ -757,6 +780,15 @@ void LoadLayout() {
         if (saved_match < kMatchVersion)  // 12: SELECT was a hidden menu control before; it gets kMatch's place and shows
             for (size_t i = 0; i < kButtonCount; i++)
                 if (kButtons[i].press == kBit + 5) g_layout_alt[i] = kMatch[i];
+        // 15 (0.1.21): Turbo pindah ke bawah scoreboard; hanya yang masih di tempat bawaan lama (0.1392, 0.2148) ikut pindah,
+        // posisi yang diatur sendiri oleh pengguna dibiarkan
+        if (saved_match < 15)
+            for (size_t i = 0; i < kButtonCount; i++)
+                if (kButtons[i].press == kAnalogLT && std::fabs(g_layout_alt[i].x - 0.1392f) < 0.01f &&
+                    std::fabs(g_layout_alt[i].y - 0.2148f) < 0.01f) {
+                    g_layout_alt[i].x = kMatch[i].x;
+                    g_layout_alt[i].y = kMatch[i].y;
+                }
     } catch (...) {
     }
 }
@@ -785,7 +817,7 @@ void SaveLayout() {
                     toml::table{{"x", double(g_menu[i].x)}, {"y", double(g_menu[i].y)}, {"scale", double(g_menu[i].scale)}});
     toml::table t{{"version", kLayoutVersion}, {"preset", "racing"}, {"opacity", double(g_opacity)},
                   {"scale", double(g_scale)}, {"stick_mode", g_fixed_sticks ? "fixed" : "floating"}, {"stick_fixed_v", 1},
-                  {"match_look", kMatchIds[g_match_mode.load()]}, {"match_version", kMatchVersion}, {"xbox_version", kXboxVersion},
+                  {"match_look", kMatchIds[g_match_mode.load()]}, {"match_version", kMatchVersion}, {"menu_extras_version", 1}, {"xbox_version", kXboxVersion},
                   {"scene_buttons", g_scene_auto.load() ? "auto" : "all"}, {"my_team", int64_t(g_my_team.load())}, {"hud_aspect", double(g_hud_aspect.load())},
                   {"control_type", g_xbox.load() ? "xbox" : "modern"},
                   {"button_theme", kThemeIds[std::min<int>(g_theme.load(), kThemeCount - 1)]},
@@ -888,7 +920,7 @@ std::string FeLabel(size_t i) {
     const Button& b = kButtons[i];
     int prompt = FePrompt(b.press);
     if (MenuPreview()) {  // the editor's MENUS page: every face button and the triggers, as a menu labels them
-        if (prompt < 0) return {};
+        if (prompt < 0 || b.press == kAnalogLT || b.press == kAnalogRT) return {};  // 0.1.24: L2 dan R2 di halaman ini adalah tombol biasa
         if (b.press == kAnalogA || b.press == kAnalogB) return app::Ui(b.press == kAnalogA ? "ENTER" : "CLOSE");
         return b.label;
     }
@@ -940,6 +972,7 @@ bool FeDpad(size_t i) {
 // the diamond's buttons' steps from its middle and their radius; the triggers' pills a step and a half above it,
 // either side of its middle
 constexpr float kFeDiamondStep = 0.12f, kFeDiamondR = 0.05f;
+constexpr float kFeDiamondTight = 0.8f;  // 0.1.25: jarak A B X Y dirapatkan (ukuran tombol tidak berubah)
 constexpr float kFeTriggerR = 0.036f;
 constexpr float kFeTextSize = 0.8f;  // the label's height over the pill's half height
 // a pill's half width: its label's (ImGui's default font is monospaced, 7 of 13 pixels a letter) and some
@@ -989,8 +1022,8 @@ bool SceneShown(size_t i, game::Scene s) {
         case game::Scene::Start: return false;  // 0.6.8: touch anywhere (FingerDown/FingerUp), the gear stays (keep)
         // 0.6.20 (the player's request): the menus can be touched now, so A and B are gone from the screen; only the dpad
         // stays. A tap presses A, the hint bar's words press B/X/Y (HintAt)
-        case game::Scene::Menu: return FeDpad(i) || MenuFace(i);  // 0.2.3: the graffiti D-pad is back (the big A Select strip is drawn apart)
-        case game::Scene::Sub: return FeDpad(i) || MenuFace(i);
+        case game::Scene::Menu: return FeDpad(i) || MenuFace(i) || MenuExtraOn(i);  // 0.2.3: the graffiti D-pad is back (the big A Select strip is drawn apart)
+        case game::Scene::Sub: return FeDpad(i) || MenuFace(i) || MenuExtraOn(i);
         default: return true;
     }
 }
@@ -1000,11 +1033,12 @@ bool ButtonShown(size_t i) {
     // no car to reset
     if (b.press == kResetCar) return false;
     // BLACK and WHITE: the XBOX type's, and never in a match's look
-    if (XboxOnly(b.press) && !XboxPreview() && (!g_xbox || g_look_match)) return false;
+    // 0.1.24: L dan R (White, Black) ada di menu (bila di-unhide), tidak pernah di match
+    if (XboxOnly(b.press) && !XboxPreview() && g_look_match) return false;
     // 0.1.6: a match has no SPRINT (RT) or TRICK (LT) button: the left stick sprints, the SKILL pad is Dpad + L
     if (g_look_match && !XboxPreview() && MatchGone(b.press)) return false;
     if (g_editing) {
-        if (MenuPreview()) return FeDpad(i) || (b.press >= kAnalogA && b.press <= kAnalogY);  // MENU: D-pad dan A B X Y menu (0.1.10)
+        if (MenuPreview()) return FeDpad(i) || (b.press >= kAnalogA && b.press <= kAnalogY) || MenuExtra(i);  // MENU: D-pad, A B X Y menu (0.1.10), L R L2 R2 L3 R3 (0.1.24)
         // XBOX: the full controller, including BLACK and WHITE; the gear outside a match stands where kMatch puts it
         if (XboxPreview()) return b.press != kPanel;
         // MATCH (0.2.0, whatever CONTROL TYPE is): the match's controls only: A B X Y, START and the settings gear
@@ -1245,15 +1279,15 @@ Place PlaceOf(size_t i) {
         constexpr float kStep[game::kFePromptCount][2] = {{0, 1}, {1, 0}, {-1, 0}, {0, -1}, {-0.9f, -2.3f}, {0.9f, -2.3f}};
         const float* s = kStep[FePrompt(kButtons[i].press)];
         const MenuPlace& m = g_menu[kMenuDiamond];
-        float x = w - (m.x - s[0] * kFeDiamondStep * m.scale) * h;
-        return {x / w, m.y + s[1] * kFeDiamondStep * m.scale, (FeIcon(i) ? kFeDiamondR : kFeTriggerR) * m.scale};
+        float x = w - (m.x - s[0] * kFeDiamondStep * kFeDiamondTight * m.scale) * h;
+        return {x / w, m.y + s[1] * kFeDiamondStep * kFeDiamondTight * m.scale, (FeIcon(i) ? kFeDiamondR : kFeTriggerR) * m.scale};
     }
     if (MenuFace(i)) {  // A bottom, B right, X left, Y top, as on the pad
         constexpr float kStep[4][2] = {{0, 1}, {1, 0}, {-1, 0}, {0, -1}};
         const float* s = kStep[kButtons[i].press];
         const MenuPlace& m = g_menu[kMenuDiamond];
-        float x = w - (m.x - s[0] * kFeDiamondStep * m.scale) * h;
-        return {x / w, m.y + s[1] * kFeDiamondStep * m.scale, kFeDiamondR * m.scale};
+        float x = w - (m.x - s[0] * kFeDiamondStep * kFeDiamondTight * m.scale) * h;
+        return {x / w, m.y + s[1] * kFeDiamondStep * kFeDiamondTight * m.scale, kFeDiamondR * m.scale};
     }
     if (FeDpad(i)) {
         constexpr float kStep[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};  // up, down, left, right
@@ -1352,8 +1386,13 @@ bool PageButtonHit(float x, float y) {
 
 void ResetLayout() {
     // 0.2.0: RESET puts back only the page being edited
-    if (MenuPreview()) g_menu = kMenuDefaults;
-    else g_layout = Defaults();
+    if (MenuPreview()) {
+        g_menu = kMenuDefaults;
+        for (size_t i = 0; i < kPlaces; i++)  // 0.1.24: L R L2 R2 L3 R3 dan stik kembali ke tempat dan keadaan hidden bawaan
+            if (IsStick(i) || MenuExtra(i)) g_layout[i] = kRacing[i];
+    } else {
+        g_layout = Defaults();
+    }
     g_hud = {};
     PublishHud();
     g_selected = -1;
@@ -1922,6 +1961,7 @@ void ResizePicked(size_t i, float size) {
 void EditDown(Finger& f, float x, float y) {
     if (PageButtonHit(x, y)) {
         g_edit_menus = !g_edit_menus;
+        SetEditLook(!g_edit_menus);  // 0.1.24: halaman D-PAD mengedit tata letak menu (kRacing), ANALOG tata letak match
         g_selected = -1;
         g_hud_selected = -1;
         return;
@@ -1939,7 +1979,7 @@ void EditDown(Finger& f, float x, float y) {
             }
             return;
         case kBarHide:  // the menus' controls are their only way through some screens: never hidden
-            if (!MenuPreview() && Hideable(g_selected)) {
+            if ((!MenuPreview() || MenuExtraOrStick(g_selected)) && Hideable(g_selected)) {
                 bool hide = !g_layout[size_t(g_selected)].hidden;
                 if (LayoutDpad(size_t(g_selected))) ForDpad([&](size_t j) { g_layout[j].hidden = hide; });
                 else g_layout[size_t(g_selected)].hidden = hide;
@@ -1967,14 +2007,26 @@ void EditDown(Finger& f, float x, float y) {
     size_t b = HitButton(x, y);
     if (MenuPreview()) {  // the menus' dpad or diamond, held by any of its buttons; nothing else is on this page
         int g = MenuGroup(b);
-        g_selected = g >= 0 ? int(b) : -1;
-        if (g < 0) return;
-        ImVec2 c = MenuCentre(g);
-        f.role = Role::Drag;
-        f.button = b;
-        f.x0 = x - c.x;
-        f.y0 = y - c.y;
-        return;
+        if (g >= 0) {
+            g_selected = int(b);
+            ImVec2 c = MenuCentre(g);
+            f.role = Role::Drag;
+            f.button = b;
+            f.x0 = x - c.x;
+            f.y0 = y - c.y;
+            return;
+        }
+        // 0.1.24: L R L2 R2 L3 R3 dan kedua stik dipilih dan digeser seperti kontrol biasa (g_layout = tata letak menu di halaman ini)
+        bool extra = b < kButtonCount && MenuExtra(b);
+        if (!extra && b == kButtonCount)
+            for (size_t st : {kStick, kRStick}) {
+                const float sx = g_layout[st].x * Width(), sy = g_layout[st].y * Height(), sr = Radius(st);
+                if ((x - sx) * (x - sx) + (y - sy) * (y - sy) <= sr * sr) extra = true;
+            }
+        if (!extra) {
+            g_selected = -1;
+            return;
+        }
     }
     if (b == kButtonCount) {
         b = kPlaces;
@@ -2073,7 +2125,15 @@ void FingerDown(SDL_FingerID id, float x, float y) {
         // is a gesture: a swipe steps the dpad, a tap presses A (0.6.2; the game has no pointer here, so no tap on an item)
         const game::Scene sc = SceneNow();
         // 0.6.41 (the player's rule): no touch on the title until its TAP TO PLAY is up (TitleTouchReady)
-        if (sc == game::Scene::Menu || sc == game::Scene::Sub || (sc == game::Scene::Start && game::TitleTouchReady()))
+        // 0.1.24: stik menu yang di-unhide (Edit Layout halaman D-PAD) bekerja di menu depan dan submenu; hidden = bawaan, tidak ada stik
+        const size_t menu_stick = !g_look_match && (sc == game::Scene::Menu || sc == game::Scene::Sub) ? FixedStickAt(x, y) : kPlaces;
+        if (menu_stick != kPlaces) {
+            f.role = menu_stick == kStick ? Role::Stick : Role::Look;
+            f.x0 = g_layout[menu_stick].x * Width();
+            f.y0 = g_layout[menu_stick].y * Height();
+            if (menu_stick == kStick) UpdateStick(f);
+            else StickOf(f, g_rstick_x, g_rstick_y, kRStick);
+        } else if (sc == game::Scene::Menu || sc == game::Scene::Sub || (sc == game::Scene::Start && game::TitleTouchReady()))
             f.role = Role::SceneTap;
         // 0.1.2: the big A presses as the finger comes down, not at the lift (a finger that rolled past kSwipe lost the
         // press). Where the game may still be on the title (TitleMaybeStuck) Start goes first and A follows: A alone was
@@ -2127,7 +2187,7 @@ void FingerMove(SDL_FingerID id, float x, float y) {
             } else if (LayoutDpad(f.button)) {
                 const Place& p = g_layout[f.button];
                 MoveDpad((x - f.x0) / Width() - p.x, (y - f.y0) / Height() - p.y);
-            } else if (!MenuPreview()) {
+            } else if (!MenuPreview() || MenuExtraOrStick(int(f.button))) {  // 0.1.24: L R L2 R2 L3 R3 dan stik bisa digeser di halaman D-PAD
                 Place& p = g_layout[f.button];
                 p.x = std::clamp((x - f.x0) / Width(), 0.0f, 1.0f);
                 p.y = std::clamp((y - f.y0) / Height(), 0.0f, 1.0f);
@@ -2684,7 +2744,10 @@ void DrawStick(ImDrawList* dl, float th, size_t stick) {
         return;
     bool hidden = g_layout[stick].hidden && !cinematic;
     if (hidden && !g_editing) return;
-    if (NoPlayButtons() || SceneNow() != game::Scene::Off) return;
+    // 0.1.24: stik yang di-unhide dari Edit Layout (halaman D-PAD) juga tampil di menu depan dan submenu
+    const game::Scene sc_now = SceneNow();
+    const bool menu_stick = !g_look_match && (sc_now == game::Scene::Menu || sc_now == game::Scene::Sub);
+    if (NoPlayButtons() || (sc_now != game::Scene::Off && !menu_stick)) return;
     float opacity = g_opacity;
     g_opacity *= g_layout[stick].alpha;  // BUTTON OPACITY
     if (hidden) g_opacity *= 0.4f;
@@ -3085,7 +3148,7 @@ void DrawEditorBar(ImDrawList* dl, float th) {
         bool done = i == kBarDone, cancel_button = i == kBarCancel;
         bool size = i == kBarSmaller || i == kBarBigger;
         // - and + wait for a control to be picked, Hide for one that can be hidden (none of the menus')
-        bool hideable = !MenuPreview() && Hideable(g_selected);
+        bool hideable = (!MenuPreview() || MenuExtraOrStick(g_selected)) && Hideable(g_selected);
         int alpha = (size && g_selected < 0) || (i == kBarHide && !hideable) ? 90 : 240;
         const char* label = i == kBarHide && hideable && g_layout[size_t(g_selected)].hidden ? "SHOW" : kBarLabels[i];
         const float round = h * 0.022f;
@@ -3107,7 +3170,7 @@ void DrawEditorBar(ImDrawList* dl, float th) {
         CentredText(dl, ImVec2((r.x + r.z) / 2, (r.y + r.w) / 2), h * 0.042f, IM_COL32(244, 210, 130, 240),
                     MenuPreview() ? "ANALOG" : "D-PAD");  // nama halaman tujuan
     }
-    const std::string hint = app::Ui(MenuPreview() ? "MENU BUTTONS: DRAG D-PAD OR A B X Y TO MOVE, PINCH OR - + TO RESIZE"
+    const std::string hint = app::Ui(MenuPreview() ? "MENU BUTTONS: DRAG TO MOVE, PINCH OR - + TO RESIZE. L R L2 R2 L3 R3 AND STICKS: PICK, THEN SHOW"
                                      : XboxPreview() ? "XBOX: DRAG CONTROLS TO MOVE, PINCH OR - + TO RESIZE"
                                                      : "MATCH: DRAG CONTROLS TO MOVE, PINCH OR - + TO RESIZE");
     const float size = h * 0.034f;
@@ -3243,12 +3306,12 @@ void Draw() {
         float cx, cy;
         Centre(i, cx, cy);
         float r = Radius(i);
-        bool hidden = !MenuPreview() && g_layout[i].hidden;  // the menus' controls are never hidden
+        bool hidden = (!MenuPreview() || MenuExtra(i)) && g_layout[i].hidden;  // the menus' D-pad and A B X Y are never hidden; L R L2 R2 L3 R3 can be (0.1.24)
         bool on = !editing && (g_pressed[i] || (kButtons[i].press == kAnalogY && SkillNow().held) ||
                                (kButtons[i].press == kAnalogLT && MatchPlayTouch() && TurboLevel()));  // SKILL: lit while touched
         int fade = hidden ? 40 : 100;  // a hidden control shows faint in the editor
         float layout_opacity = g_opacity;
-        if (!MenuPreview() && !FeFace(i) && !FeDpad(i)) g_opacity *= g_layout[i].alpha;  // BUTTON OPACITY
+        if ((!MenuPreview() || MenuExtra(i)) && !FeFace(i) && !FeDpad(i)) g_opacity *= g_layout[i].alpha;  // BUTTON OPACITY
         DrawControl(dl, i, on, fade, th);
         // turbo: panah arah geser, atas = kuning, kanan = merah; yang sedang aktif diperbesar
         if (!editing && kButtons[i].press == kAnalogLT && MatchPlayTouch()) {
@@ -3328,7 +3391,7 @@ void Draw() {
     }
     // devbug34: the sticks follow `all` like the buttons: with a pad plugged in and no touch for kShownMs they went on
     // showing (only the gear was meant to stay)
-    if ((editing && !MenuPreview()) || (!editing && all && !FeMenu() && !app::MenuOpen()))
+    if (editing || (!editing && all && !FeMenu() && !app::MenuOpen()))  // 0.1.24: juga di halaman D-PAD editor
         for (size_t s : {kStick, kRStick}) DrawStick(dl, th, s);
     else if (!editing && !FeMenu())  // the settings panel is open: the stick its BUTTON rows adjust shows
         for (size_t s : {kStick, kRStick})
@@ -3389,7 +3452,7 @@ namespace {
 bool Adjustable(size_t i) {
     if (i >= kButtonCount) return true;
     int p = kButtons[i].press;
-    if (XboxOnly(p) && (!g_xbox || g_look_match)) return false;
+    if (XboxOnly(p) && g_look_match) return false;
     if (g_look_match && MatchGone(p)) return false;
     return p != kResetCar && p != kPanel;
 }

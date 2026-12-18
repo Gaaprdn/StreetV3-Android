@@ -129,15 +129,10 @@ void PushRed() {
 }
 void PopRed() { ImGui::PopStyleColor(3); }
 
-// 0.2.9 (the player's order): LOW, MEDIUM, HIGH, ULTRA, MAX, ORIGINAL, CUSTOM; the numbers saved are the levels' own
+// the player's order: LOW, MEDIUM, HIGH, ULTRA, MAX, ORIGINAL (CUSTOM dropped in 0.1.23); the numbers saved are the levels' own
 constexpr uint32_t kQualities[] = {game::kQualityLow, game::kQualityMedium, game::kQualityHigh, game::kQualityUltra,
-                                   game::kQualityMax, game::kQualityFull, game::kQualityCustom};
-const char* const kQualityNames[] = {"LOW", "MEDIUM", "HIGH", "ULTRA", "MAX", "ORIGINAL", "CUSTOM"};
-// the CUSTOM rows: textures' sharpest sizes left out, and the anisotropic filtering (game::Options::gfx_aniso)
-constexpr uint32_t kTexDetails[] = {0, 1, 2};
-const char* const kTexDetailNames[] = {"HIGH", "MEDIUM", "LOW"};
-constexpr uint32_t kAnisoModes[] = {0, 1, 2, 3, 4};
-const char* const kAnisoNames[] = {"OFF", "4X MAX", "AS GAME", "8X", "16X"};
+                                   game::kQualityMax, game::kQualityFull};
+const char* const kQualityNames[] = {"LOW", "MEDIUM", "HIGH", "ULTRA", "MAX", "ORIGINAL"};
 constexpr uint32_t kColorStyles[] = {0, 4, 5, 6};  // the numbers 1 to 3 (smooth, film, colorful) were dropped in 0.1.16
 constexpr uint32_t kFpsOverlays[] = {0, 1, 2};
 const char* const kFpsOverlayNames[] = {"NBA STREET", "SIMPLE", "OFF"};  // the picture panel, one coloured line, nothing
@@ -145,6 +140,8 @@ const char* const kColorStyleNames[] = {"ORIGINAL", "REALISTIC", "MODERN", "VIVI
 constexpr uint32_t kAudioOutputs[] = {audio::kOutputAuto, audio::kOutputMono, audio::kOutputStereo,
                                       audio::kOutputSurround};
 const char* const kAudioOutputNames[] = {"AUTOMATIC", "MONO", "2.0 STEREO", "5.1 SURROUND"};
+constexpr uint32_t kVibrations[] = {0, 1, 2, 3, 4};  // 0.1.22: game::Options::vibration
+const char* const kVibrationNames[] = {"OFF", "VERY LIGHT", "LIGHT", "MEDIUM", "STRONG"};
 const char* const kLanguageNames[] = {"ENGLISH", "FRENCH", "GERMAN", "ITALIAN", "SPANISH",
                                       "INDONESIAN"};  // as game::kLanguages
 constexpr uint32_t kFpsCaps[] = {30, 45, 60, 90, 120};
@@ -365,9 +362,8 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLan
              kTouchOpacity, kTouchSize, kTouchEdit, kCheckUpdates, kReportBug, kAspectRatio,
              kStickMode, kMatchLook, kSceneButtons, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
              kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kCheatUnlockAll,
-             kSkipMovies, kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
+             kVibration, kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
              kGraphicsQuality, kColorStyle,
-             kGfxBloom, kGfxShadows, kGfxReflections, kGfxWaterDrops, kGfxTexDetail, kGfxAniso, kGfxFxaa, kGfxEffectDetail, kGfxTexColor,
              kButtonSel, kButtonSize, kButtonX, kButtonY, kButtonOpacity, kButtonShown };
 
 using rows::Kind;
@@ -377,35 +373,6 @@ using rows::Row;
 constexpr Row kGraphicsRows[] = {
     {Kind::Heading, -1, "DISPLAY"},
     {Kind::Value, kGraphicsQuality, "GRAPHICS QUALITY"},
-    {Kind::Value, kRenderResolution, "RESOLUTION"},
-    {Kind::Value, kAspectRatio, "INTERFACE WIDTH"},
-    {Kind::Value, kColorStyle, "COLOR STYLE"},
-    {Kind::Heading, -1, "PERFORMANCE"},
-#ifndef __ANDROID__  // Android always presents FIFO (WantFifo), the switch would do nothing there
-    {Kind::Value, kVsync, "VERTICAL SYNC"},
-#endif
-#ifndef __ANDROID__  // Android runs at 60 only for now (app::Load)
-    {Kind::Value, kMaxFps, "GAME FPS"},
-#endif
-    // FIFA STREET: the panel shows the CPU's and GPU's load and temperatures (and the battery's) under the frame rate;
-    // SIMPLE: the same numbers in one line at top centre, coloured by how hard the phone works; OFF: none
-    {Kind::Value, kFpsOverlay, "FPS OVERLAY"},
-};
-
-// 0.2.9: the same page with the CUSTOM rows under GRAPHICS QUALITY, shown while GRAPHICS QUALITY is CUSTOM
-constexpr Row kGraphicsCustomRows[] = {
-    {Kind::Heading, -1, "DISPLAY"},
-    {Kind::Value, kGraphicsQuality, "GRAPHICS QUALITY"},
-    // 0.2.9: with GRAPHICS QUALITY = CUSTOM, each effect on its own, right under it
-    {Kind::Value, kGfxBloom, "BLOOM"},
-    {Kind::Value, kGfxShadows, "SHADOWS"},
-    {Kind::Value, kGfxReflections, "REFLECTIONS"},
-    {Kind::Value, kGfxWaterDrops, "WATER DROPS"},
-    {Kind::Value, kGfxEffectDetail, "EFFECT DETAIL"},
-    {Kind::Value, kGfxTexDetail, "TEXTURE DETAIL"},
-    {Kind::Value, kGfxTexColor, "TEXTURE COLOR"},
-    {Kind::Value, kGfxAniso, "ANISOTROPIC FILTER"},
-    {Kind::Value, kGfxFxaa, "ANTI-ALIASING"},
     {Kind::Value, kRenderResolution, "RESOLUTION"},
     {Kind::Value, kAspectRatio, "INTERFACE WIDTH"},
     {Kind::Value, kColorStyle, "COLOR STYLE"},
@@ -481,7 +448,7 @@ constexpr Row kTouchCustomRows[] = {
 constexpr Row kGeneralRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
-    {Kind::Value, kSkipMovies, "SKIP MOVIES"},
+    {Kind::Value, kVibration, "VIBRATION"},
     // 0.2.1: HUD LOG and GPU LOG rows are gone from the official build (the logs stay off, see hudlog.cpp/gpulog.cpp).
     // devbug40 (the player's request): update check and bug report in the settings (the report is put together automatically)
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
@@ -492,7 +459,7 @@ constexpr Row kGeneralRows[] = {
 constexpr Row kGeneralDevRows[] = {
     {Kind::Value, kLanguage, "LANGUAGE"},
     {Kind::Value, kAudioOutput, "AUDIO OUTPUT"},
-    {Kind::Value, kSkipMovies, "SKIP MOVIES"},
+    {Kind::Value, kVibration, "VIBRATION"},
     {Kind::Link, kCheckUpdates, "CHECK UPDATE"},
     {Kind::Link, kReportBug, "REPORT BUG"},
     {Kind::Heading, -1, "DEVELOPER"},
@@ -562,11 +529,6 @@ bool* ToggleFlag(Settings& s, int id) {
     game::Options& o = game::Opt();
     switch (id) {
         case kVsync: return &s.vsync;
-        case kGfxBloom: return &o.gfx_bloom;
-        case kGfxShadows: return &o.gfx_shadows;
-        case kGfxReflections: return &o.gfx_reflections;
-        case kGfxWaterDrops: return &o.gfx_waterdrops;
-        case kGfxFxaa: return &o.gfx_fxaa;
         case kCheatNos: return &o.cheat_nos;
         case kCheatSpeedbreaker: return &o.cheat_speedbreaker;
         case kCheatCash: return &o.cheat_cash;
@@ -574,7 +536,6 @@ bool* ToggleFlag(Settings& s, int id) {
         case kCheatUnlockAll: return &o.cheat_unlock_all;
         case kCheatDragShift: return &o.cheat_drag_shift;
         case kCheatNoTraffic: return &o.cheat_no_traffic;
-        case kSkipMovies: return &o.skip_movies;
         case kHudLog: return &o.hud_log;
         case kGpuLog: return &o.gpu_log;
         case kPerfLog: return &o.perf_log;
@@ -659,28 +620,13 @@ bool StepGraphicsRow(int id, int step, Settings& s, char (&text)[64]) {
     game::Options& o = game::Opt();
     switch (id) {
         case kGraphicsQuality: {
-            // 0.2.9: into CUSTOM from a level, the CUSTOM rows take that level's values first
-            uint32_t next = o.graphics_quality;
+            // a saved CUSTOM (6, dropped in 0.1.23) is shown and stepped from as ORIGINAL
+            uint32_t next = game::Quality();
             const int i = StepTable(kQualities, next, step);
-            if (step && next == game::kQualityCustom && o.graphics_quality < game::kQualityCustom) game::SeedCustom(o.graphics_quality);
             o.graphics_quality = next;
             std::snprintf(text, sizeof(text), "%s", kQualityNames[i]);
             return true;
         }
-        case kGfxTexDetail:
-            std::snprintf(text, sizeof(text), "%s", kTexDetailNames[StepTable(kTexDetails, o.gfx_tex_detail, step)]);
-            return true;
-        case kGfxAniso:
-            std::snprintf(text, sizeof(text), "%s", kAnisoNames[StepTable(kAnisoModes, o.gfx_aniso, step)]);
-            return true;
-        case kGfxEffectDetail:  // the shadow maps and reflections at the frame's scale (FULL) or two RESOLUTION steps lower
-            Flip(o.gfx_secondary_full, step);
-            std::snprintf(text, sizeof(text), "%s", o.gfx_secondary_full ? "FULL" : "LOWER");
-            return true;
-        case kGfxTexColor:  // DXT1 textures kept at 32 bit (FULL) or packed to 16 bit on a GPU without DXT
-            Flip(o.gfx_tex_full, step);
-            std::snprintf(text, sizeof(text), "%s", o.gfx_tex_full ? "32 BIT" : "16 BIT");
-            return true;
         case kColorStyle:
             if (o.color_style != 4 && o.color_style != 5 && o.color_style != 6) o.color_style = 0;  // a dropped style saved earlier
             std::snprintf(text, sizeof(text), "%s", kColorStyleNames[StepTable(kColorStyles, o.color_style, step)]);
@@ -699,6 +645,10 @@ void StepInputRow(int id, int step, char (&text)[64]) {
     switch (id) {
         case kAudioOutput:
             std::snprintf(text, sizeof(text), "%s", kAudioOutputNames[StepTable(kAudioOutputs, o.audio_output, step)]);
+            break;
+        case kVibration:  // 0.1.22: the phone's motor for the game's rumble; a value outside the table counts as VERY LIGHT
+            if (o.vibration > 4) o.vibration = 1;
+            std::snprintf(text, sizeof(text), "%s", kVibrationNames[StepTable(kVibrations, o.vibration, step)]);
             break;
         case kControlTheme:
             // MODERN's button theme: LIQUID ORANGE, WHITE LINE or CUSTOM (the player's own, from the gallery: not yet)
@@ -1354,10 +1304,6 @@ const rows::Row* rows::Page(int page, size_t* count) {
         *count = std::size(kCheatRows);
         return kCheatRows;
     }
-    if (page == kSettingsPage && game::Opt().graphics_quality >= game::kQualityCustom) {
-        *count = std::size(kGraphicsCustomRows);
-        return kGraphicsCustomRows;
-    }
     *count = std::size(kGraphicsRows);
     return kGraphicsRows;
 }
@@ -1627,7 +1573,7 @@ void DrawSimpleOverlay(double fps, float cpu, float gpu, float bat) {
     // the device pill, top left corner: the phone's name; "QHD . ULTRA"
     char res_text[16];
     const char* res = ResolutionName(game::TargetLines(std::max(Output().height, 1u)), res_text);
-    const char* quality = kQualityNames[NearestIndex(kQualities, int(std::size(kQualities)), game::Opt().graphics_quality)];
+    const char* quality = kQualityNames[NearestIndex(kQualities, int(std::size(kQualities)), game::Quality())];
     const char* name = host::DeviceName();
     const float dx = screen.y * 0.02f, dy = screen.y * 0.012f;
     const float max_w = screen.x * 0.178f - dx;  // the Brazil flag's bar starts near 18% of the width

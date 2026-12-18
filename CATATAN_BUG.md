@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat
 
 ## Status
-Versi 0.1.18 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+Versi 0.1.24 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
 - 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;
@@ -453,3 +453,41 @@ Versi 0.1.18 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat).
   Bila masih salah: kirim hud_diag.log baru, lihat baris `jeda: v3 menu_pause=..` dan `pad:` di sekitarnya.
   Ikon: app/src/main/res/drawable-nodpi/ic_launcher_art.png (latar buram), ic_launcher_fg.png (gambar 70% kanvas, tampak utuh di mask bulat/squircle), mipmap-*/ic_launcher.png (cadangan). Terukur: g++ -fsyntax-only lolos untuk possession_log.cpp, match_state.cpp, text_patch.cpp; input.cpp dan touch.cpp tidak bisa dikompilasi di sini (tanpa SDL3). Belum dibuild/diuji di HP.
 
+
+- 2026-12-19 (0.1.21, permintaan pengguna 1 dari 4: posisi Turbo): dari screenshot 2400x1080, tombol Turbo (lt, y 0.2148, r 0.0722)
+  menimpa angka skor dan bar turbo HUD (HUD sampai y ~0.24). Terukur dari screenshot: bawah angka skor sekitar y 258 px. Perubahan:
+  native/touch.cpp kMatch lt y 0.2148 -> 0.34 (tepi atas tombol ~289 px, jarak ~30 px dari scoreboard); kMatchVersion 15 dengan migrasi:
+  layout.toml lama yang lt-nya masih di (0.1392, 0.2148) ikut pindah, posisi buatan pengguna tidak disentuh. src/common/version.h 0.1.21, CHANGELOG.md.
+  Belum dikompilasi (tanpa SDL/NDK), belum diuji di HP. Tugas berikutnya: 2 (getar), 3 (hapus SKIP MOVIES dan GRAPHICS CUSTOM), 4 (tombol L R L2 R2 L3 R3 + 2 analog di menu).
+
+- 2026-12-19 (0.1.22, permintaan pengguna 2 dari 4: setelan getar): game mengirim getar lewat input::Rumble (native/input.cpp) ke motor HP
+  lewat NbaStreetV3Activity.vibrate bila tidak ada stik fisik di port 0. Terukur dari kode: amplitudo = max(kiri,kanan)/257 dikirim apa adanya.
+  Perubahan: Options::vibration (0 OFF, 1 VERY LIGHT = bawaan, 2 LIGHT, 3 MEDIUM, 4 STRONG; disimpan `vibration` di nbastreetv3.toml) dan
+  game::VibrationPercent() (0, 12, 30, 60, 100 persen). Rumble menskalakan amplitudo (minimal 1); OFF menghentikan getar. Baris VIBRATION
+  di GENERAL (menu.cpp, dua daftar baris), terjemahan Indonesia (translations.cpp). Stik fisik tidak diskalakan.
+  Terukur: options.h lolos g++ -fsyntax-only. Belum dikompilasi penuh (tanpa SDL/NDK), belum diuji di HP.
+  DUGAAN: HP tanpa kontrol amplitudo (hasAmplitudeControl false) memakai amplitudo bawaan, jadi tingkat tidak berpengaruh kecuali OFF.
+  DUGAAN: VIBRATION di menu kontrol game harus ON (game hanya mengirim getar saat itu ON); belum dicek nilai bawaannya di game.
+
+- 2026-12-19 (0.1.23, permintaan pengguna 3 dari 4: hapus SKIP MOVIES dan grafik CUSTOM): terukur dengan grep: `skip_movies` hanya dipakai
+  menu.cpp, game_info.cpp, options.h (tidak ada kode game yang membacanya, jadi baris itu memang tidak berefek); CUSTOM grafik dipakai
+  options.h (CustomQuality, SeedCustom, gfx_*), menu.cpp (baris kGfx*, kGraphicsCustomRows), game_info.cpp (9 binding gfx_*), translations.cpp.
+  Semuanya dihapus; fungsi BloomOn, ShadowsOn, ReflectionsOn, WaterDropsOn, TextureDetailSkip, AnisoMode, SecondaryFull, TextureFull,
+  QualityFxaa kini hanya membaca level lewat game::Quality(). Angka kualitas > 5 (6 = CUSTOM lama) dibaca ORIGINAL (2), yaitu nilai awal
+  CUSTOM. THEME CUSTOM (kontrol sentuh) sengaja tidak disentuh: dibaca sebagai "grafik Custom" = GRAPHICS QUALITY. Bila yang dimaksud juga theme, bilang.
+  Terukur: options.h lolos g++ -fsyntax-only; grep tidak menemukan sisa gfx_/skip_movies/CustomQuality/SeedCustom/kQualityCustom di src, native.
+  Belum dikompilasi penuh (tanpa SDL/NDK/ImGui), belum diuji di HP.
+
+- 2026-12-19 (0.1.24, permintaan pengguna 4 dari 4: L R L2 R2 L3 R3 dan 2 analog di tombol menu, hidden bawaan): terukur dari kode: tempat
+  lt, rt, white, black, l3, r3, stick, rstick sudah ada di kRacing (layout menu) dan hidden, tetapi tidak pernah tampil di menu
+  (XboxOnly menolak white/black bila g_xbox false; SceneShown Menu/Sub hanya D-pad dan A B X Y; DrawStick dan FingerDown menolak stik di adegan
+  menu; halaman D-PAD editor hanya menampilkan D-pad dan A B X Y). Perubahan native/touch.cpp: MenuExtra, MenuExtraOrStick, MenuExtraOn;
+  ButtonShown/SceneShown/Adjustable; DrawStick dan FingerDown memperbolehkan stik di adegan Menu/Sub (bila di-unhide, look menu); halaman D-PAD editor
+  kini memakai layout menu (EditDown: SetEditLook saat ganti halaman), menampilkan, memilih, menggeser, mengubah ukuran, HIDE/SHOW dan RESET tombol
+  ini; label LT/RT/BLACK/WHITE jadi L2/R2/R/L; FeLabel tidak membuat pil trigger di halaman D-PAD; kRacing: R2, R digeser ke x 0.74, stik ke
+  (0.36, 0.76) dan (0.64, 0.76) r 0.15; migrasi `menu_extras_version` memindahkan hanya yang masih hidden.
+  Pemetaan (DUGAAN dari catatan 6a, bukan diukur): L = White, R = Black, L2 = LT, R2 = RT, L3/R3 = klik stik.
+  Belum dikompilasi (tanpa SDL/NDK/ImGui; hanya cek keseimbangan kurung), belum diuji di HP. Perlu dicek di HP: halaman D-PAD tampil dan SHOW
+  bekerja, tombol muncul di menu depan/submenu/pause, stik menggerakkan menu, tombol match tidak berubah, layout.toml lama tidak rusak.
+
+- 2026-12-19 (0.1.25 Beta): tempat bawaan menu: D-pad skala 0.81, A B X Y skala 1.466 dengan jarak dirapatkan (kFeDiamondTight 0.8) di native/touch.cpp. Belum dikompilasi (butuh SDL3) dan belum diuji di HP.
