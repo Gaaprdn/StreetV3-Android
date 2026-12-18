@@ -229,7 +229,9 @@ void UpdateBall() {
     // Switch = lawan memegang bola = tombol bertahan.
     const int holder_tm = (r.holder >= 0 && r.holder < 6) ? r.holder / 3 : (r.holder_team == 0 || r.holder_team == 1) ? r.holder_team : -1;
     const int mine_tm = r.my_team >= 0 ? r.my_team : (r.mine >= 0 && r.mine < 6) ? r.mine / 3 : LearnedTeam() >= 0 ? LearnedTeam() : touch::MyTeam();
-    const int has = r.numhas >= 0 ? r.numhas : holder_tm >= 0 ? int(holder_tm == mine_tm) : r.game >= 0 ? r.game : known ? int(r.holder_team == r.my_team) : -1;
+    // 0.1.6: rumus game (game2 = tim pemegang != tabel[slot], 0x17BF10) jadi penentu utama; hud_diag.log 0.1.5 + screenshot membuktikan
+    // nomor/3 (numhas) terbalik: saat lawan memegang bola numhas=1 padahal tombol harus bertahan, sedangkan game2 benar.
+    const int has = r.game2 >= 0 ? r.game2 : r.numhas >= 0 ? (r.src == 1 ? 1 - r.numhas : r.numhas) : holder_tm >= 0 ? int(holder_tm == mine_tm) : r.game >= 0 ? r.game : known ? int(r.holder_team == r.my_team) : -1;
     if (has >= 0) {
         same = has == pending ? same + 1 : 1;
         pending = has;

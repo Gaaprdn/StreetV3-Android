@@ -994,7 +994,8 @@ bool ButtonShown(size_t i) {
                b.press == kBit + 4 || b.press == kBit + 5 || b.press == kPanel;
     }
     // START and SELECT stand beside the gear whatever the scene (2026-12-18)
-    if (TopPill(b.press)) return !(g_look_match ? g_layout : g_layout_alt)[i].hidden;
+    // 0.1.7 (permintaan pengguna 2026-12-18): di luar match hanya D-pad + A B X Y (dan roda gigi pengaturan); START dan SELECT hanya di match
+    if (TopPill(b.press)) return g_look_match && !g_layout[i].hidden;
     if (const game::Scene s = SceneNow(); s != game::Scene::Off) return SceneShown(i, s);
     if (FeFace(i) || FeDpad(i)) return true;
     // NBA: Y tidak punya fungsi saat menyerang; saat bertahan menggantikan B
@@ -1623,6 +1624,8 @@ bool MenuStripsShown() {
     // 0.2.4 (permintaan pengguna 2026-12-16): tombol A Select besar juga muncul di SEMUA layar menu (Scene::Sub) yang bar bawah
     // gamenya TIDAK punya tombol A (Game Modes, Creation Zone, Rewards, Options, Pick Sides, popup Radio, dst). Layar yang
     // bar-nya sudah punya A (Select Team, Starting Four, Select Venue, My Rules) tetap memakai petunjuk bawaan game.
+    // 0.1.7 (permintaan pengguna 2026-12-18): tombol besar A Select dibuang; di luar match hanya D-pad + A B X Y white line
+    if (true) return false;
     if (g_editing || app::MenuOpen()) return false;
     const game::Scene sc = SceneNow();
     return (sc == game::Scene::Menu || sc == game::Scene::Sub) && !game::FeBarHasA();

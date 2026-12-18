@@ -323,3 +323,20 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
   tinggi [+0x24]=480.0, ditulis 0x13DAB) atau di HudSqueeze (vulkan.cpp) yang sudah ada. Kirim baris `hudk:` dari hud_diag.log agar
   HudSqueeze bisa dinilai dengan data.
 
+- 2026-12-18 (0.1.6, tombol masih terbalik, hud_diag.log 0.1.5 + screenshot pengguna): Terukur dari log: tabel 0x45DC20 terbaca benar
+  (sumber=1 hum=01 kontroler=0 sisitabel=0, slot pemain 0). Terukur: saat pemegang=3..5 (timpemegang=1) numhas=0 tetapi game2=1,
+  saat pemegang=0..2 (timpemegang=0) numhas=1 tetapi game2=0; screenshot (lawan memegang bola, tombol serang tampil) cocok dengan
+  game2 sebagai kebenaran dan numhas terbalik. Kesimpulan: tim pemain pengguna menurut game = +0x28C pemain yang BERBEDA dari
+  tabel[slot] (tabel[slot] menyimpan sisi lawan), jadi nomor/3 tidak bisa dipakai langsung. Perubahan: possession_log.cpp memakai
+  game2 sebagai penentu utama; cadangan numhas dibalik bila sumber=1. DUGAAN, belum diuji di HP: berlaku di semua mode offline.
+- 2026-12-18 (scoreboard, hud_diag.log 0.1.5): hudk: k=0.600 aspek=2.222 hud=1.333 draw~30000 di4:3=draw tanpa_depth~340 surf=640x480.
+  Terukur: HudSqueeze aktif (k<1) tetapi di screenshot scoreboard masih melebar (kiri dan kanan terpisah jauh), jadi pemampatan tidak
+  menyentuh draw HUD. di4:3 = draw berarti semua draw (3D juga) menuju target 640x480, jadi penghitung itu tidak membedakan HUD.
+
+- 2026-12-18 (0.1.7, permintaan pengguna: di luar match hanya D-pad + A B X Y, skin white line sama dengan match): native/touch.cpp:
+  ButtonShown: START dan SELECT (TopPill) hanya tampil saat g_look_match (di editor tetap lewat cabang editor); MenuStripsShown() selalu false
+  (tombol besar A Select dan kodenya di DrawStrip/BigAHit tidak lagi aktif; tidak dihapus). Terukur dari kode: D-pad menu sudah memakai
+  wl_dpad lewat SkinArt("md_dpad") dan A B X Y menu memakai wl_a/wl_b/wl_x/wl_y lewat SkinArt (MenuFace), yaitu gambar white line yang sama
+  dengan tombol serang di match. Roda gigi pengaturan sengaja dipertahankan (satu-satunya jalan ke pengaturan). Belum dikompilasi
+  (tanpa header ImGui/SDL di sandbox), belum dilihat di HP. Bila masih ada tombol lain di luar match, kirim screenshot dan nama layarnya.
+
