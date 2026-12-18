@@ -552,6 +552,8 @@ std::atomic<uint8_t> g_match_mode{0};
 // src/game/possession_log.cpp: a pass, shot or skill move = ours, a tackle = theirs); ATTACK and DEFENSE force the words
 std::atomic<bool> g_defending{false};
 std::atomic<uint8_t> g_role_mode{0};  // 0 AUTO, 1 ATTACK, 2 DEFENSE
+std::atomic<float> g_hud_aspect{4.0f / 3.0f};  // 0.1.4: bentuk HUD pertandingan (lebar/tinggi) yang dijaga saat bingkai diregangkan (layout.toml hud_aspect; 1.3333 = 4:3)
+std::atomic<int> g_my_team{0};  // 0.1.2: the player's team when it cannot be read from the game (layout.toml my_team, 0 or 1)
 constexpr const char* kMatchIds[] = {"auto", "on", "off"};
 constexpr const char* kMatchNames[] = {"AUTO", "ON", "OFF"};
 // MENU BUTTONS (0.6.0): AUTO fits the controls to the front end's scene (game::FrontScene, src/game/scene_state.cpp): the
@@ -707,6 +709,8 @@ void LoadLayout() {
         for (size_t i = 0; i < std::size(kMatchIds); i++)
             if (match == kMatchIds[i]) g_match_mode = uint8_t(i);
         g_scene_auto = t["scene_buttons"].value_or(std::string("auto")) != "all";
+        g_my_team = int(t["my_team"].value_or(int64_t(0))) == 1 ? 1 : 0;
+        g_hud_aspect = std::clamp(float(t["hud_aspect"].value_or(4.0 / 3.0)), 1.0f, 2.5f);
         g_xbox = false;  // 2026-12-18: CONTROL TYPE dihapus, selalu MODERN (pilihan "xbox" lama diabaikan)
         {
             std::string theme = t["button_theme"].value_or(std::string(kThemeIds[kThemeWhiteLine]));
@@ -774,7 +778,7 @@ void SaveLayout() {
     toml::table t{{"version", kLayoutVersion}, {"preset", "racing"}, {"opacity", double(g_opacity)},
                   {"scale", double(g_scale)}, {"stick_mode", g_fixed_sticks ? "fixed" : "floating"}, {"stick_fixed_v", 1},
                   {"match_look", kMatchIds[g_match_mode.load()]}, {"match_version", kMatchVersion}, {"xbox_version", kXboxVersion},
-                  {"scene_buttons", g_scene_auto.load() ? "auto" : "all"},
+                  {"scene_buttons", g_scene_auto.load() ? "auto" : "all"}, {"my_team", int64_t(g_my_team.load())}, {"hud_aspect", double(g_hud_aspect.load())},
                   {"control_type", g_xbox.load() ? "xbox" : "modern"},
                   {"button_theme", kThemeIds[std::min<int>(g_theme.load(), kThemeCount - 1)]},
                   {"controls", controls}, {"match_controls", match_controls}, {"hud", hud}, {"menu", menu}};
@@ -3536,6 +3540,9 @@ void StepMatchRole(int step) {
 }
 
 bool RoleAuto() { return g_role_mode.load() == 0; }
+
+int MyTeam() { return g_my_team.load(); }  // no lock: read on the input thread every pad poll; set once by LoadLayout
+float HudAspect() { return g_hud_aspect.load(); }  // 0.1.4: any thread (the renderer reads it every draw); set once by LoadLayout
 
 void SetDefending(bool defending) {
     if (RoleAuto()) g_defending = defending;

@@ -47,6 +47,8 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
       - [x] 7a. InMatch() lewat nama file (Enviro.ast / ldscreen.viv). DUGAAN, belum diuji di HP.
       - [x] 7b. MarkDirty pada lock NOOVERWRITE untuk teks/font. DUGAAN, belum diuji di HP.
       - [ ] 7c. Konfirmasi teks/font muncul; cek tes alpha/blend dan palet P8 bila belum.
+      - [ ] 7e. Scoreboard/HUD tetap 4:3 saat gambar layar penuh (0.1.4): HudSqueeze kini menjangkau jalur fixed-function ortografis,
+            `hud_aspect` di layout.toml. Selesai: scoreboard terlihat 4:3 di HP. Kirim: screenshot, hud_diag.log (baris `hudk:`).
       - [ ] 7d. Hook HUD, kamera, Gamebreaker, jeda (butuh alamat XBE NBA).
 - [ ] **8. Save/load**: `Saved Game` terbaca di log, penulisan save belum terlihat.
 - [ ] **9. Kontrol sentuh khusus NBA** (shoot, pass, trick, turbo).

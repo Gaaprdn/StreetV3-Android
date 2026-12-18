@@ -634,11 +634,23 @@ std::string HudSqueeze(std::string src, bool always2d) {
     return src;
 }
 
-// the squeeze factor now: 4:3 over the frame's shape in a match, else 1. Menus and loading screens keep the whole frame.
+// 0.1.4 (HUD 4:3, jalur fixed-function): HUD yang digambar tanpa XYZRHW dan tanpa program vertex (matriks proyeksi ortografis, w = 1)
+// tidak tersentuh HudSqueeze (hanya program vertex dan XYZRHW). Di sini x klip dipampatkan ke tengah dengan alasan yang sama: hanya bila draw
+// tanpa depth test/write (ext.y), proyeksi ortografis (w = 1), target 4:3, dan titiknya tidak di tepi (|x| < 0,992 w) supaya fade dan latar tetap penuh.
+std::string HudSqueezeClip(std::string src) {
+    ReplaceOnce(src, "    o.pos = cp;\n",
+                "    if (ext.x > 0 && ext.x < 1 && ext.y > 0 && abs(cp.w - 1) < 1e-4 && abs(surf.x * 3 - surf.y * 4) < 1 && abs(cp.x) < 0.992 * cp.w) cp.x *= ext.x;\n"
+                "    o.pos = cp;\n");
+    return src;
+}
+
+// the squeeze factor now: the HUD's own shape (touch::HudAspect, bawaan 4:3; layout.toml hud_aspect) over the frame's shape in a match,
+// else 1. Menus and loading screens keep the whole frame.
 float HudSqueezeFactor() {
     if (!game::InMatch()) return 1.0f;
     const float a = game::Aspect();
-    return a > 1.34f ? (4.0f / 3.0f) / a : 1.0f;
+    const float h = touch::HudAspect();
+    return a > h * 1.005f ? h / a : 1.0f;
 }
 
 // the game's 2D layer leaves oPos.w at 0: screen space, drawn with w = 1 as XYZRHW is
@@ -807,7 +819,7 @@ void EnsureProgramHash(const State& s) {
 constexpr uint64_t kDeclarationSalt = 0x10000;
 constexpr uint64_t kPretransformedSalt = 0x5A5A;
 constexpr uint64_t kPointsSalt = 0x9017;
-constexpr uint64_t kHudSqueezeSalt = 0x4855443433ull;  // 2026-12-18: vertex shaders with the HUD squeeze
+constexpr uint64_t kHudSqueezeSalt = 0x4855443434ull;  // 0.1.4: vertex shaders with the HUD squeeze (now also the fixed function ortho path)
 constexpr uint64_t kPixelKeySalt = 0x9E3779B97F4A7C15ull;
 
 uint64_t VertexKey(const State& s, const Assembled& a, const DrawShaders& sh) {
@@ -822,7 +834,7 @@ uint64_t VertexKey(const State& s, const Assembled& a, const DrawShaders& sh) {
 std::string VertexHlsl(const State& s, const Assembled& a, const DrawShaders& sh) {
     if (sh.prog) return VertexProgram(*s.vs, a.regs, a.decode);
     std::string src = FixedVertexHlsl(a.regs, a.pretransformed, a.decode, sh.fk);
-    return a.pretransformed ? HudSqueeze(std::move(src), true) : src;
+    return a.pretransformed ? HudSqueeze(std::move(src), true) : HudSqueezeClip(std::move(src));
 }
 
 void KeyBlend(const State& s, PsoKey& k) {
@@ -4242,7 +4254,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         const auto now = std::chrono::steady_clock::now();
         if (now >= next) {
             if (next.time_since_epoch().count() && game::InMatch())
-                hudlog::Line("hudk: k=%.3f aspek=%.3f draw=%u di4:3=%u xrhw=%u tanpa_depth=%u surf=%ux%u", double(c.ext[0]), double(game::Aspect()),
+                hudlog::Line("hudk: k=%.3f aspek=%.3f hud=%.3f draw=%u di4:3=%u xrhw=%u tanpa_depth=%u surf=%ux%u", double(c.ext[0]), double(game::Aspect()), double(touch::HudAspect()),
                              n_all, n_43, n_xrhw, n_flag, size.w, size.h);
             n_all = n_43 = n_xrhw = n_flag = 0;
             next = now + std::chrono::seconds(2);

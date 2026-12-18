@@ -32,6 +32,7 @@ namespace game {
 bool InMatch();      // src/game/match_state.cpp
 bool MatchPaused();  // src/game/possession_log.cpp
 void PollPossession();  // src/game/possession_log.cpp: tim pengguna memegang bola atau tidak
+void NotePadA(bool a_down);  // src/game/possession_log.cpp (0.1.3): pelajari tim pengguna dari umpan A
 }
 
 namespace input {
@@ -602,6 +603,7 @@ Pad Poll(int port) {
     if (p.buttons || analog || pushed(p.lx) || pushed(p.ly) || pushed(p.rx) || pushed(p.ry)) touch::PadUsed();
     touch::Apply(port, p);
     if (app::kGame.pad) app::kGame.pad(port, p);
+    if (port == 0) game::NotePadA(p.analog[0] > 0x20);  // 0.1.3: A (Pass) mengajari tim pengguna
     // tahap 6: what the game is given, one line per change of the buttons (needs HUD LOG on)
     if (port == 0) {
         static uint32_t was = 0;

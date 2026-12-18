@@ -1,5 +1,6 @@
 // NBA Street V3, tahap 1: log penguasaan bola (hook) dan status jeda.
 // Kode FIFA Street 2 dibuang. Selain MatchPaused(), fungsinya kosong supaya pemanggilnya tetap bisa dikompilasi.
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <ctime>
@@ -142,10 +143,49 @@ BallRaw ReadBall() {
     return r;
 }
 
+// 0.1.3: tim pengguna dipelajari sendiri dari tombol A. A = Pass saat tim pengguna memegang bola: sesudah A ditekan, pemegang bola
+// berganti ke pemain LAIN di tim yang sama dalam 0,8 detik (umpan). Saat bertahan A = Switch, bola tidak berpindah ke rekan lawan
+// karena kita. Tiap umpan seperti itu menjadi satu suara untuk tim pemegang bola; tim dengan >= 3 suara dan unggul >= 2 dianggap tim
+// pengguna. (Umpan AI lawan kadang ikut terhitung, tetapi jauh lebih jarang daripada umpan kita.)
+bool g_a_edge = false;  // A baru ditekan (diisi NotePadA, dibaca UpdateBall; kedua-duanya dari utas pad port 0)
+struct Learn {
+    int votes[2] = {0, 0};
+    bool armed = false;
+    int num = -1, team = -1;
+    int64_t at_ms = 0;
+} g_learn;
+
+int64_t NowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+int LearnedTeam() {
+    for (int t = 0; t < 2; t++)
+        if (g_learn.votes[t] >= 3 && g_learn.votes[t] >= g_learn.votes[1 - t] + 2) return t;
+    return -1;
+}
+
+void LearnTick(const BallRaw& r) {
+    const bool known = r.holder >= 0 && r.holder < 6;
+    const int64_t now = NowMs();
+    if (g_a_edge) {
+        g_a_edge = false;
+        if (known) g_learn = Learn{{g_learn.votes[0], g_learn.votes[1]}, true, r.holder, r.holder / 3, now};
+    } else if (g_learn.armed) {
+        if (now - g_learn.at_ms > 800) {
+            g_learn.armed = false;
+        } else if (known && r.holder != g_learn.num) {
+            if (r.holder / 3 == g_learn.team) g_learn.votes[g_learn.team]++;  // umpan ke rekan
+            g_learn.armed = false;
+        }
+    }
+}
+
 // dipanggil tiap bacaan pad (native/input.cpp), tanpa bergantung pada InMatch(). Hanya berlaku bila MATCH BUTTONS = AUTO.
 // Perubahan baru dipakai setelah 4 bacaan berturut-turut sama (menahan kedipan saat bola berpindah).
 void UpdateBall() {
     const BallRaw r = ReadBall();
+    LearnTick(r);
     static std::mutex lock;
     static BallRaw last;
     static int pending = -1, same = 0, applied = -1;
@@ -154,7 +194,13 @@ void UpdateBall() {
     // utama: rumus game sendiri (r.game); cadangan: perbandingan tim lama (v2). Bola lepas (tanpa pemegang) = tidak berubah
     const bool known = (r.holder_team == 0 || r.holder_team == 1) && (r.my_team == 0 || r.my_team == 1);
     // v4: utama = nomor / 3 (terukur di XBE); cadangan = rumus game (v3), lalu perbandingan tim (v2)
-    const int has = r.numhas >= 0 ? r.numhas : r.game >= 0 ? r.game : known ? int(r.holder_team == r.my_team) : -1;
+    // 0.1.2 (hud_diag.log pengguna: pemainku=-1, manusia=0/0, jadi pegang=-1 terus dan tombol tidak pernah berganti): pemain pengguna
+    // tidak terbaca, tetapi pemegang bola terbaca (nomor 0..2 = tim 0, 3..5 = tim 1). Tim pengguna yang tak terbaca dianggap
+    // touch::MyTeam() (bawaan tim 0, "my_team" di layout.toml). Pass = tim pengguna memegang bola = tombol menyerang;
+    // Switch = lawan memegang bola = tombol bertahan.
+    const int holder_tm = (r.holder >= 0 && r.holder < 6) ? r.holder / 3 : (r.holder_team == 0 || r.holder_team == 1) ? r.holder_team : -1;
+    const int mine_tm = r.my_team >= 0 ? r.my_team : (r.mine >= 0 && r.mine < 6) ? r.mine / 3 : LearnedTeam() >= 0 ? LearnedTeam() : touch::MyTeam();
+    const int has = r.numhas >= 0 ? r.numhas : holder_tm >= 0 ? int(holder_tm == mine_tm) : r.game >= 0 ? r.game : known ? int(r.holder_team == r.my_team) : -1;
     if (has >= 0) {
         same = has == pending ? same + 1 : 1;
         pending = has;
@@ -167,9 +213,9 @@ void UpdateBall() {
     if (r == last && now - beat < 5) return;
     last = r;
     beat = now;
-    hudlog::Line("bola: v4 pegang=%d (dipakai=%d) nomor=%d game=%d tim=%d pemegang=%d timpemegang=%d slot=%d pemainku=%d timku=%d sisi=%d ci=%d mode=%d manusia=%d/%d tabel=%d",
+    hudlog::Line("bola: v4 pegang=%d (dipakai=%d) nomor=%d game=%d tim=%d pemegang=%d timpemegang=%d slot=%d pemainku=%d timku=%d sisi=%d ci=%d mode=%d manusia=%d/%d tabel=%d timku_dipakai=%d suara=%d/%d",
                  has, applied, r.numhas, r.game, known ? int(r.holder_team == r.my_team) : -1, r.holder, r.holder_team, r.slot, r.mine, r.my_team,
-                 r.side, r.ci, r.mode, r.h0, r.h1, r.table);
+                 r.side, r.ci, r.mode, r.h0, r.h1, r.table, mine_tm, g_learn.votes[0], g_learn.votes[1]);
 }
 }  // namespace
 
@@ -189,6 +235,11 @@ void PauseObservePad(bool, bool, bool, bool) {}
 int PauseDepth() { return 0; }
 void ResetPossessionRole() {}
 void PollPossession() { UpdateBall(); }
+void NotePadA(bool a_down) {  // native/input.cpp, utas pad port 0, tiap bacaan: A baru ditekan di dalam pertandingan
+    static bool was = false;
+    if (a_down && !was && InMatch() && !MatchPaused()) g_a_edge = true;
+    was = a_down;
+}
 }  // namespace game
 
 void PossMoveA(X86Context&, uint8_t*) {}

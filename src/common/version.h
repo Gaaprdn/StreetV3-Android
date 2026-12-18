@@ -3,9 +3,9 @@
 // Aturan (permintaan pengguna 2026-12-08): rilis final pertama = 0.1.0; update kecil naik patch (0.1.1, 0.1.2, ...);
 // update besar naik minor dan patch kembali 0 (0.2.0). Ubah angka di bawah HANYA di sini, lalu tulis bagian barunya di
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
-// 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.1; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
+// 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.1"
+#define APP_VERSION "0.1.4"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
 // 0.2.6 (2026-12-16, nomor tetap): THEME CUSTOM menyertakan D-pad (baris UPLOAD D-PAD IMAGE, tile cl_dpad; touch.cpp: SkinArt, LoadArt; NbaStreetV3Activity.importThemeDpad); tile cld_* kini dibaca dari custom_theme/.

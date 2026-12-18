@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat
 
 ## Status
-Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum diuji di HP.
+Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
 - 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;
@@ -19,7 +19,37 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
 - 2026-12-17 (tahap 2b): ci/default.xbe.enc dibuat. Terukur: hasil dekripsi SHA-1 d7676ac8... (cocok). Kunci hanya
   diberikan ke pengguna (secret XBE_KEY), tidak disimpan di repo.
 
-- 2026-12-17: zip diganti nama jadi StreetV3.zip; default.xbe.enc dan keystore di luar zip. Workflow mengekstrak zip\n  dan jalan otomatis saat zip diunggah. Belum pernah dijalankan.\n\n## Perlu diingat untuk tahap berikutnya
+- 2026-12-17: zip diganti nama jadi StreetV3.zip; default.xbe.enc dan keystore di luar zip. Workflow mengekstrak zip\n  dan jalan otomatis saat zip diunggah. Belum pernah dijalankan.
+
+- 2026-12-18 (0.1.1 Beta): panel TOUCH CONTROLS tanpa CONTROL TYPE, baris pertama diturunkan, tema LIQUID ORANGE dihapus; menu depan
+  memakai D-pad + ABXY skin white line; START selalu di samping gerigi (ikon Xbox di luar match), SELECT lingkaran baru.
+  Aturan 8-10 ditambah di ATURAN_AI.md.
+
+- 2026-12-18 (0.1.2 Beta): hud_diag.log (0.1.1) terukur: pemegang bola terbaca (0-5, tim 0/1) tetapi pemainku=-1 dan manusia=0/0
+  (daftar kontroler di list+0xDA0 tidak terbaca), jadi pegang=-1 terus dan tombol menyerang/bertahan tidak pernah berganti.
+  Perbaikan: tim pengguna cadangan = my_team (layout.toml, bawaan 0). DUGAAN: pengguna ada di tim 0; kalau terbalik set my_team = 1.
+  Belum diuji di HP. Langkah berikutnya: cari alamat daftar kontroler (offset 0x21C / 0x290) di XBE NBA agar tim pengguna terbaca.
+
+- 2026-12-18 (0.1.3 Beta): tim pengguna dipelajari otomatis (possession_log.cpp: LearnTick, NotePadA): A ditekan lalu pemegang bola berganti
+  ke rekan satu tim dalam 0,8 dtk = satu suara; >= 3 suara dan unggul 2 = tim pengguna. Log baris bola: kolom suara=t0/t1 dan timku_dipakai.
+  DUGAAN, belum diuji di HP. Sebelum cukup suara dipakai my_team (bawaan 0).
+
+- 2026-12-18 (0.1.4 Beta, scoreboard masih lebar, permintaan pengguna): pengguna melapor scoreboard belum berubah. Semua perubahan 0.1.1-0.1.3
+  (StreetV3.zip) digabung dengan repo yang memuat HUD squeeze; native/vulkan.cpp diubah di atas repo itu.
+  Terukur (default.xbe SHA-1 d7676ac8...): game mengisi struktur mode layarnya 640x480 (0x21B158: [+0x40]=0x280, [+0x44]=0x1E0), jadi
+  uji target 4:3 di HudSqueeze benar. Game membaca bendera video widescreen (0x212183, bit 0) dan meneruskannya ke tiap paket FNG
+  (0x122320, pesan tipe 3) serta kamera; isi skrip FNG tidak bisa dibaca dari XBE. Game memakai FVF XYZRHW di beberapa tempat
+  (0x211028 FVF 0x144, 0x4E55A, 0x15EC3F, ...), jalur mana yang menggambar scoreboard BELUM terukur.
+  Terukur dari kode: HudSqueeze hanya menyentuh program vertex (w == 0, atau w == 1 tanpa depth) dan XYZRHW; HUD fixed-function ortografis
+  (tanpa XYZRHW) tidak pernah dipampatkan. Perubahan: HudSqueezeClip (native/vulkan.cpp) memampatkan x klip untuk jalur itu
+  (tanpa depth, w = 1, target 4:3, bukan di tepi); kHudSqueezeSalt dinaikkan agar cache shader lama dibuang. Baru: `hud_aspect` di
+  layout.toml (native/touch.cpp, touch::HudAspect; bawaan 1.3333, batas 1.0-2.5): faktor = hud_aspect / aspek bingkai. Baris `hudk:` memuat hud=.
+  DUGAAN, belum dikompilasi (tanpa NDK/Vulkan/glslang) dan belum diuji di HP: apakah scoreboard NBA memakai salah satu jalur itu.
+  Bila masih lebar: kirim hud_diag.log (baris `hudk:` saat bertanding: k harus < 1, tanpa_depth > 0; k = 1.000 berarti InMatch() atau aspek
+  yang salah). Bila HUD justru terlalu sempit (game sudah menyesuaikan HUD untuk widescreen 16:9 lewat skrip FNG), naikkan hud_aspect
+  di layout.toml (coba 1.7778).
+
+## Perlu diingat untuk tahap berikutnya
 - Tahap 4: native/game_files.cpp mencari folder `NFS` di samping default.xbe (warisan basis). Ganti dengan folder
   data asli disc NBA Street V3, kalau tidak game hasil ekstrak tidak terdeteksi.
 - Kontrol sentuh: deteksi adegan/pertandingan mati, jadi yang tampil tata letak pad biasa.
