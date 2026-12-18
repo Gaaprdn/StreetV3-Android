@@ -440,9 +440,6 @@ constexpr Button kButtons[] = {
     // the sticks' clicks, buttons of their own on a touch screen
     {"l3", "L3", Icon::Text, kBit + 6, Shape::Round},
     {"r3", "R3", Icon::Text, kBit + 7, Shape::Round},
-    // 0.1.4: the console pad's BLACK and WHITE, shown only by CONTROL TYPE = XBOX (outside a match)
-    {"black", "BLACK", Icon::Text, kAnalogBlack, Shape::Pill},
-    {"white", "WHITE", Icon::Text, kAnalogWhite, Shape::Pill},
 };
 constexpr size_t kButtonCount = std::size(kButtons);
 constexpr size_t kStick = kButtonCount;  // the sticks' places, after the buttons'
@@ -473,7 +470,7 @@ using Layout = std::array<Place, kPlaces>;
 // lever (the right stick) low in the middle. No left stick, no other shoulders
 // fifa street 2: a whole pad (the name stays from the racing layout). the RESET place is unused
 constexpr Layout kRacing = {{
-    // 0.2.0.devbug44 (the player's picture, 1492x672): the XBOX look's places. A B X Y in a diamond on the right, LT and RT in the
+    // 0.2.0.devbug44 (the player's picture, 1492x672): the old menus' places (no longer shown: the menus use g_menu's). A B X Y in a diamond on the right, LT and RT in the
     // top corners with WHITE and BLACK under them, BACK and START small at the top middle, the dpad (the Xbox disc between) high
     // on the left, L3 and R3 in the middle, both sticks low
     {0.9169f, 0.5074f, 0.0506f}, {0.9598f, 0.4107f, 0.0506f}, {0.8727f, 0.4107f, 0.0506f}, {0.9169f, 0.3155f, 0.0506f},
@@ -482,7 +479,6 @@ constexpr Layout kRacing = {{
     {0.0791f, 0.3021f, 0.0446f}, {0.0791f, 0.4807f, 0.0446f}, {0.0389f, 0.3914f, 0.0446f}, {0.1193f, 0.3914f, 0.0446f},
     {0.33f, 0.075f, 0.036f},
     {0.2694f, 0.5610f, 0.0417f}, {0.7299f, 0.5610f, 0.0417f},
-    {0.9196f, 0.1994f, 0.0342f}, {0.0798f, 0.1994f, 0.0342f},  // BLACK under RT, WHITE under LT (CONTROL TYPE = XBOX)
     {0.1488f, 0.7411f, 0.17f}, {0.8505f, 0.7411f, 0.17f},
 }};
 
@@ -503,7 +499,6 @@ constexpr Layout kMatch = {{
     {0.075f, 0.28f, 0.045f, true}, {0.075f, 0.46f, 0.045f, true}, {0.035f, 0.37f, 0.045f, true}, {0.115f, 0.37f, 0.045f, true},
     {0.33f, 0.075f, 0.036f},
     {0.7750f, 0.5000f, 0.0750f}, {0.56f, 0.62f, 0.045f, true},  // l3 = turbo merah
-    {0.92f, 0.20f, 0.036f, true}, {0.08f, 0.20f, 0.036f, true},  // BLACK, WHITE: never part of the match look
     {0.1472f, 0.7391f, 0.1848f}, {0.9242f, 0.8333f, 0.1340f},
 }};
 
@@ -561,16 +556,8 @@ constexpr const char* kMatchNames[] = {"AUTO", "ON", "OFF"};
 // pad as before. SKIP and START are SPRINT's pill with another word, in the bottom right corner (kSceneCorner*, not
 // editable)
 std::atomic<bool> g_scene_auto{true};
-// CONTROL TYPE (0.2.1): TOUCHSCREEN (was MODERN) touches the menus themselves and plays a match with the look above; XBOX shows
-// the whole console pad (A B X Y, BLACK, WHITE, LT, RT, START, BACK, dpad, L3, R3, both sticks) in the menus, the front end
-// AND a match (the Xbox layout, not the match's round icons), and a touch on the menus does nothing
-std::atomic<bool> g_xbox{false};
-// 0.2.3 (permintaan pengguna 2026-12-16): CONTROL TYPE tiga pilihan XBOX / TOUCH (COMING SOON) / MODERN. MODERN = yang dulu
-// bernama TOUCHSCREEN. TOUCH belum punya kontrol sendiri: selama dipilih, perilakunya sama dengan MODERN, dan tidak disimpan.
-std::atomic<bool> g_touch_soon{false};
-// 0.2.7 (permintaan pengguna 2026-12-16): TEMA tombol MODERN, baris baru di bawah CONTROL TYPE yang hanya tampil bila MODERN
-// dipilih: LIQUID ORANGE (skin oranye 0.2.3), WHITE LINE (bulatan garis putih), CUSTOM (diunggah dari galeri: gambar menyerang,
-// bertahan, dan D-pad (0.2.7); bagian yang belum diunggah memakai WHITE LINE). XBOX tidak memakai tema.
+// 0.2.7 (permintaan pengguna 2026-12-16): TEMA tombol (satu-satunya tipe kontrol, MODERN): LIQUID ORANGE (skin oranye 0.2.3), WHITE LINE (bulatan garis putih), CUSTOM (diunggah dari galeri: gambar menyerang,
+// bertahan, dan D-pad (0.2.7); bagian yang belum diunggah memakai WHITE LINE).
 // 2026-12-18 (permintaan pengguna): tema LIQUID ORANGE dihapus; pilihan tersimpan "liquid_orange" dibaca sebagai WHITE LINE
 enum { kThemeWhiteLine, kThemeCustom, kThemeCount };
 constexpr const char* kThemeIds[kThemeCount] = {"white_line", "custom"};
@@ -578,8 +565,6 @@ constexpr const char* kThemeNames[kThemeCount] = {"WHITE LINE", "CUSTOM"};
 std::atomic<uint8_t> g_theme{kThemeWhiteLine};  // 0.2.7: WHITE LINE bawaan (dulu LIQUID ORANGE)
 // skin MODERN: pada OPACITY bawaan (85%) gambarnya tampil 75%; pengaturan OPACITY tetap berlaku
 constexpr float kSkinAlpha = 0.75f / 0.85f;
-// a control only the XBOX type has
-bool XboxOnly(int press) { return press == kAnalogBlack || press == kAnalogWhite; }
 // 0.1.6: the controls a match's look no longer has (SPRINT is the left stick's far reach, TRICK a SKILL swipe)
 bool MatchGone(int press) { return press == kAnalogRT || press == kBit + 6; }  // NBA: turbo satu tombol (tempat lt)
 constexpr float kSceneCornerX = 0.895f, kSceneCornerY = 0.885f, kSceneCornerR = 0.055f;
@@ -618,9 +603,7 @@ constexpr MenuLayout kMenuDefaults = {{{0.15f, 0.66f, 1}, {0.19f, 0.70f, 1}}};
 constexpr float kMenuMinScale = 0.6f, kMenuMaxScale = 2.5f;
 MenuLayout g_menu = kMenuDefaults, g_menu_before = kMenuDefaults;
 bool g_edit_menus = false;  // editor preview: front-end menu controls
-bool g_edit_xbox = false;  // editor preview: full Xbox controller
 bool MenuPreview() { return g_editing && g_edit_menus; }
-bool XboxPreview() { return g_editing && g_edit_xbox; }
 
 // The HUD's speedometer, minimap, race information and EA Trax banner, moved in the editor too (src/game/hud_layout.cpp moves them): their offsets from
 // where the game puts them, FEng units (480 to the frame's height), in layout.toml's [hud]
@@ -674,7 +657,6 @@ std::filesystem::path LayoutFile() { return app::ExeDir() / "layout.toml"; }
 constexpr int64_t kLayoutVersion = 6;
 constexpr int64_t kOldestLayout = 6;  // places saved with the racing layout are dropped
 // the match look's places: a layout saved before the reference picture of 0.4.1 keeps its menus' places but gets kMatch's
-constexpr int64_t kXboxVersion = 1;  // 1: the XBOX look's places measured from the player's picture (0.2.0.devbug44)
 constexpr int64_t kOldestMatch = 11;  // places saved before this are dropped
 constexpr int64_t kMatchVersion = 12;  // 12: SELECT (back) shown beside START (2026-12-18), the other places kept; 11: tata letak bawaan dari screenshot pengguna; 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
 
@@ -711,7 +693,6 @@ void LoadLayout() {
         g_scene_auto = t["scene_buttons"].value_or(std::string("auto")) != "all";
         g_my_team = int(t["my_team"].value_or(int64_t(0))) == 1 ? 1 : 0;
         g_hud_aspect = std::clamp(float(t["hud_aspect"].value_or(4.0 / 3.0)), 1.0f, 2.5f);
-        g_xbox = false;  // 2026-12-18: CONTROL TYPE dihapus, selalu MODERN (pilihan "xbox" lama diabaikan)
         {
             std::string theme = t["button_theme"].value_or(std::string(kThemeIds[kThemeWhiteLine]));
             g_theme = kThemeWhiteLine;  // 0.2.7: tanpa pilihan tersimpan = WHITE LINE; pilihan eksplisit tetap dihormati
@@ -721,7 +702,7 @@ void LoadLayout() {
         int64_t version = t["version"].value_or(int64_t(1));
         // the places of the presets there were besides RACING are not its
         if (version < kOldestLayout || t["preset"].value_or(std::string("racing")) != "racing") return;
-        for (size_t i = 0; i < kPlaces && t["xbox_version"].value_or(int64_t(0)) >= kXboxVersion; i++) {
+        for (size_t i = 0; i < kPlaces; i++) {
             // the gear lever was hidden before: kRacing's until saved again
             std::string_view id = PlaceId(i);
             if (version < kLayoutVersion && id == "rstick") continue;
@@ -777,9 +758,8 @@ void SaveLayout() {
                     toml::table{{"x", double(g_menu[i].x)}, {"y", double(g_menu[i].y)}, {"scale", double(g_menu[i].scale)}});
     toml::table t{{"version", kLayoutVersion}, {"preset", "racing"}, {"opacity", double(g_opacity)},
                   {"scale", double(g_scale)}, {"stick_mode", g_fixed_sticks ? "fixed" : "floating"}, {"stick_fixed_v", 1},
-                  {"match_look", kMatchIds[g_match_mode.load()]}, {"match_version", kMatchVersion}, {"xbox_version", kXboxVersion},
+                  {"match_look", kMatchIds[g_match_mode.load()]}, {"match_version", kMatchVersion},
                   {"scene_buttons", g_scene_auto.load() ? "auto" : "all"}, {"my_team", int64_t(g_my_team.load())}, {"hud_aspect", double(g_hud_aspect.load())},
-                  {"control_type", g_xbox.load() ? "xbox" : "modern"},
                   {"button_theme", kThemeIds[std::min<int>(g_theme.load(), kThemeCount - 1)]},
                   {"controls", controls}, {"match_controls", match_controls}, {"hud", hud}, {"menu", menu}};
     std::ofstream(LayoutFile()) << t << "\n";
@@ -792,18 +772,9 @@ bool WantMatch() {
     return mode == 1 || (mode == 0 && game::InMatch() && !game::MatchPaused());  // 0.6.23: the pause menu has the menus' look
 }
 
-// 0.1.8 (permintaan pengguna 2026-12-18): CONTROL TYPE = XBOX di luar match (menu, judul, jeda) hanya menampilkan D-pad, A B X Y,
-// START, SELECT (dan roda gigi pengaturan), semuanya skin white line seperti tombol match. Di dalam match XBOX tetap memakai pad
-// penuhnya (stik dan pemicu diperlukan untuk bermain). Halaman XBOX di editor mengikuti aturan yang sama.
-bool XboxLite() { return XboxPreview() || (g_xbox && !g_editing && !WantMatch()); }
-bool XboxLiteKeeps(int press) {
-    return (press >= kAnalogA && press <= kAnalogY) || (press >= kBit && press <= kBit + 5) || press == kPanel;
-}
-
 void SyncLook() {
     if (g_editing) return;
-    // 0.2.1: XBOX keeps its own layout in a match too (the whole console pad, not the match's round icons)
-    bool want = WantMatch() && !g_xbox;
+    bool want = WantMatch();
     if (want == g_look_match) return;
     std::swap(g_layout, g_layout_alt);
     g_look_match = want;
@@ -819,7 +790,7 @@ void EnsureLayout() {
 }
 
 // 0.2.0: the editor's pages edit three separate layouts: MATCH = the match look's places (kMatch, [match_controls]),
-// XBOX = the menus' look places (kRacing, [controls], what CONTROL TYPE = XBOX shows), MENU = g_menu's D-pad ([menu]).
+// MENU = g_menu's D-pad ([menu]).
 // While the editor is open SyncLook does nothing, so the page swaps g_layout and g_layout_alt itself
 void SetEditLook(bool match) {
     if (g_look_match == match) return;
@@ -834,11 +805,9 @@ void OpenEditor() {
     g_before_opacity = g_opacity;
     g_hud_before = g_hud;
     g_menu_before = g_menu;
-    // 0.2.0.devbug44 (the player's request): no page buttons; the editor opens on the panel in use now: a match's, the XBOX
-    // type's (0.2.1: no menu D-pad page any more)
-    const bool match = !g_xbox;  // 0.2.1: TOUCHSCREEN edits the match controls, XBOX the console pad
+    // 0.2.0.devbug44 (the player's request): no page buttons; the editor opens on the match controls
+    const bool match = true;  // the editor opens on the match controls
     g_edit_menus = false;
-    g_edit_xbox = g_xbox;
     SetEditLook(match);
     g_selected = -1;
     g_hud_selected = -1;
@@ -868,14 +837,14 @@ bool MenuFace(size_t i) {
     if (i >= kButtonCount || g_editing) return false;
     const int p = kButtons[i].press;
     if (p < kAnalogA || p > kAnalogY) return false;
+    // 0.1.8: di luar match A B X Y selalu ada (dulu hanya di adegan Menu/Sub, yang tidak pernah terdeteksi)
     const game::Scene s = SceneNow();
-    return s == game::Scene::Menu || s == game::Scene::Sub;
+    return !g_look_match && (s == game::Scene::Off || s == game::Scene::Menu || s == game::Scene::Sub);
 }
 // START and SELECT: beside the settings gear in every look and scene (the layout's hidden flag still hides them)
 bool TopPill(int press) { return press == kBit + 4 || press == kBit + 5; }
 std::string FeLabel(size_t i) {
     if (i >= kButtonCount || MenuFace(i)) return {};
-    if (g_xbox && !g_editing) return {};  // 0.2.1: XBOX shows the console pad as it is, no menu pills
     const Button& b = kButtons[i];
     int prompt = FePrompt(b.press);
     if (MenuPreview()) {  // the editor's MENUS page: every face button and the triggers, as a menu labels them
@@ -918,14 +887,15 @@ bool FeIcon(size_t i) { return FeFace(i) && kButtons[i].press >= kAnalogA && kBu
 constexpr float kFeDpadStep = 0.095f, kFeDpadR = 0.048f;  // 0.1.7: R is the pads' own half size (165 of 325 steps)
 game::Scene SceneNow();
 // 0.2.3 (permintaan pengguna 2026-12-16): D-pad grafiti kembali di menu depan dan submenu (TOUCHSCREEN). Sejak 0.2.3 sentuhan
-// langsung pada baris/panah dimatikan, jadi D-pad inilah yang memilih; XBOX tetap memakai pad penuhnya (SceneNow = Off di sana)
+// langsung pada baris/panah dimatikan, jadi D-pad inilah yang memilih
 bool FeDpad(size_t i) {
-    if (i >= kButtonCount || g_xbox) return false;
+    if (i >= kButtonCount) return false;
     const int p = kButtons[i].press;
     if (p < kBit || p > kBit + 3) return false;
     if (MenuPreview()) return true;  // halaman D-PAD editor: tampil walau editor dibuka dari pertandingan
+    // 0.1.8: di luar match (menu, judul, jeda) D-pad selalu ada; adegan logo/film (Clean, Skip, Start) tetap menyembunyikannya
     const game::Scene s = SceneNow();
-    return s == game::Scene::Menu || s == game::Scene::Sub;
+    return !g_look_match && !g_editing && (s == game::Scene::Off || s == game::Scene::Menu || s == game::Scene::Sub);
 }
 // the diamond's buttons' steps from its middle and their radius; the triggers' pills a step and a half above it,
 // either side of its middle
@@ -955,8 +925,6 @@ bool ReplayButtonsOnly() { return NoPlayButtons() && game::ReplayHudUp(); }
 game::Scene SceneNow() {
     if (g_editing || !g_scene_auto || g_match_mode.load() == 1) return game::Scene::Off;
     const game::Scene s = game::FrontScene();
-    // XBOX: the menus and submenus (and a match's pause menu) show the whole pad; the logos, films and the title keep theirs
-    if (g_xbox && (s == game::Scene::Menu || s == game::Scene::Sub)) return game::Scene::Off;
     return s;
 }
 
@@ -989,31 +957,26 @@ bool ButtonShown(size_t i) {
     const Button& b = kButtons[i];
     // no car to reset
     if (b.press == kResetCar) return false;
-    // 0.1.8: XBOX outside a match: only the d-pad, A B X Y, START, SELECT and the gear (no triggers, sticks' clicks, BLACK, WHITE)
-    if (XboxLite() && !XboxLiteKeeps(b.press)) return false;
-    // BLACK and WHITE: the XBOX type's, and never in a match's look
-    if (XboxOnly(b.press) && !XboxPreview() && (!g_xbox || g_look_match)) return false;
     // 0.1.6: a match has no SPRINT (RT) or TRICK (LT) button: the left stick sprints, the SKILL pad is Dpad + L
-    if (g_look_match && !XboxPreview() && MatchGone(b.press)) return false;
+    if (g_look_match && MatchGone(b.press)) return false;
     if (g_editing) {
         if (MenuPreview()) return FeDpad(i);  // MENU: only the four-way D-pad is editable
-        // XBOX: the full controller, including BLACK and WHITE; the gear outside a match stands where kMatch puts it
-        if (XboxPreview()) return b.press != kPanel;
-        // MATCH (0.2.0, whatever CONTROL TYPE is): the match's controls only: A B X Y, START and the settings gear
+        // MATCH (0.2.0): the match's controls only: A B X Y, START and the settings gear
         return (b.press >= kAnalogA && b.press < kAnalogY) || b.press == kAnalogLT || b.press == kAnalogRT || b.press == kBit + 6 ||
                b.press == kBit + 4 || b.press == kBit + 5 || b.press == kPanel;
     }
-    // START and SELECT stand beside the gear whatever the scene (2026-12-18)
-    // 0.1.8 (permintaan pengguna 2026-12-18): START dan SELECT tampil lagi di luar match (bersama D-pad dan A B X Y), skin white line
+    // START and SELECT stand beside the gear whatever the scene (2026-12-18); 0.1.8: di luar match juga
     if (TopPill(b.press)) return !(g_look_match ? g_layout : g_layout_alt)[i].hidden;
     if (const game::Scene s = SceneNow(); s != game::Scene::Off) return SceneShown(i, s);
     if (FeFace(i) || FeDpad(i)) return true;
+    // 0.1.8 (permintaan pengguna): di luar match hanya D-pad, A B X Y, START, SELECT dan roda gigi pengaturan
+    if (!g_look_match) return MenuFace(i) || b.keep;
     // NBA: Y tidak punya fungsi saat menyerang; saat bertahan menggantikan B
     if (g_look_match && b.press == kAnalogY) return g_defending.load() && !g_layout[1].hidden && !NoPlayButtons();
     if (g_layout[i].hidden && !b.keep) return false;  // the settings gear is never hidden
     // NBA bertahan: Block di Y, B tidak dipakai (skin pengguna)
     if (g_look_match && g_defending.load() && b.press == kAnalogB) return false;
-    if (FeMenu() && !g_xbox) return b.keep;  // the settings gear alone (0.2.1: XBOX keeps its whole pad)
+    if (FeMenu()) return b.keep;  // the settings gear alone
     if (NoPlayButtons() && !b.keep) {
         // SPRINT, TRICK, START, B, Y: all but the settings gear; in a replay A and X stay
         return false;  // 0.6.29: a replay is touched on the game's own X and A prompts (ReplayZoneAt), no buttons over them
@@ -1086,7 +1049,7 @@ const Art* FindArt(std::string_view name) {
 }
 
 // 0.2.7: the art of the chosen MODERN theme for a skin name (m_*, d_*): WHITE LINE swaps in its own picture where it has one,
-// every other theme (and XBOX) keeps the name's own
+// every other theme keeps the name's own
 const Art* SkinArt(std::string_view name) {
     if (g_theme.load() == kThemeCustom) {
         // the player's picture has the face buttons and the sticks (attack and defence use the same picture); the pills, the
@@ -1137,21 +1100,9 @@ const Art* ArtOf(size_t i) {
     if (id == "start" && !g_look_match)
         if (const Art* a = FindArt("wl_start_x")) return a;
     if (MenuFace(i)) return SkinArt(id == "a" ? "m_a" : id == "b" ? "m_b" : id == "x" ? "m_x" : "m_y");
-    if (XboxLite()) {  // 0.1.8: XBOX outside a match: the same white line art as a match's buttons
-        if (id == "a" || id == "b" || id == "x" || id == "y")
-            return SkinArt(id == "a" ? "m_a" : id == "b" ? "m_b" : id == "x" ? "m_x" : "m_y");
-        if (id.starts_with("dpad_")) return SkinArt("md_dpad");
-    }
-    if (id.starts_with("dpad_")) {
-        id.remove_prefix(5);
-        {  // 0.2.0 (the player's request): the graffiti pads (with the NBA Street V3 disc between) in every layout, XBOX too
-            static const std::pair<std::string_view, std::string_view> kPads[] = {
-                {"up", "dp_up"}, {"down", "dp_down"}, {"left", "dp_left"}, {"right", "dp_right"}};
-            for (const auto& [from, to] : kPads)
-                if (id == from) return FindArt(to);
-        }
-    }
-    if (g_look_match && !XboxPreview()) {  // a match's liquid art where there is one: the face buttons, SPRINT (RT), LT, Start
+    // 0.1.8: the menus' D-pad is the white line picture (FeDpad, drawn whole in DrawControl); the graffiti pads are no longer used
+    if (id.starts_with("dpad_")) return FeDpad(i) ? SkinArt("md_dpad") : nullptr;
+    if (g_look_match) {  // a match's liquid art where there is one: the face buttons, SPRINT (RT), LT, Start
         const bool def = g_defending.load();  // the buttons' words without the ball
         const uint8_t turbo = id == "lt" && !g_editing ? TurboLevel() : 0;  // level 0 = t_white (bawaan), 1 = kuning, 2 = merah
         std::string_view m = id == "lt" ? (turbo == 2 ? "t_red" : turbo == 1 ? "t_yellow" : "t_white") : id == "start" ? "m_start"
@@ -1315,7 +1266,7 @@ int BarAt(float x, float y, float rect[4] = nullptr, int which = -1) {
 }
 
 // 0.2.3 (permintaan pengguna 2026-12-16): tombol ganti halaman di bawah RESET, D-PAD (posisi D-pad menu) <-> ANALOG
-// (kontrol pertandingan). Hanya MODERN; XBOX sudah mengatur D-pad-nya di halaman XBOX.
+// (kontrol pertandingan).
 ImVec4 PageButtonRect() {
     float r[4];
     BarAt(0, 0, r, kBarReset);
@@ -1323,7 +1274,6 @@ ImVec4 PageButtonRect() {
     return ImVec4(r[0], y0, r[2], y0 + kBarH * Height());
 }
 bool PageButtonHit(float x, float y) {
-    if (g_edit_xbox) return false;
     const ImVec4 r = PageButtonRect();
     return x >= r.x && x <= r.z && y >= r.y && y <= r.w;
 }
@@ -1354,7 +1304,6 @@ void CloseEditor(bool keep) {
     g_selected = -1;
     g_hud_selected = -1;
     g_edit_menus = false;
-    g_edit_xbox = false;
     g_editing = false;
 }
 
@@ -1479,7 +1428,7 @@ bool InStickZone(float x) {
 // FIXED sticks: the one a touch came down near, its deflection from the centre; kPlaces for none
 size_t FixedStickAt(float x, float y) {
     for (size_t s : {kStick, kRStick}) {
-        if (g_layout[s].hidden || XboxLite()) continue;  // 0.1.8: XBOX outside a match has no sticks on the screen
+        if (g_layout[s].hidden) continue;
         float cx = g_layout[s].x * Width(), cy = g_layout[s].y * Height(), r = Radius(s) * kFixedReach;
         if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) return s;
     }
@@ -1955,7 +1904,6 @@ void EditDown(Finger& f, float x, float y) {
     if (b == kButtonCount) {
         b = kPlaces;
         for (size_t s : {kStick, kRStick}) {
-            if (XboxLite()) continue;  // 0.1.8
             float sx = g_layout[s].x * Width(), sy = g_layout[s].y * Height(), sr = Radius(s);
             if (b == kPlaces && (x - sx) * (x - sx) + (y - sy) * (y - sy) <= sr * sr) b = s;
         }
@@ -2067,13 +2015,12 @@ void FingerDown(SDL_FingerID id, float x, float y) {
         }
     } else if (Cinematic()) {
         f.role = x < Width() / 2 ? Role::Stick : Role::Look;
-    } else if (FeMenu() && !g_xbox && game::CurrentFePrompts().right_stick) {
+    } else if (FeMenu() && game::CurrentFePrompts().right_stick) {
         f.role = Role::FeTap;  // FEng's pointer would click whatever the drag began on (the map's GPS)
-    } else if (FeMenu() && !g_xbox) {
-        // 0.2.1: with CONTROL TYPE = XBOX a touch on the menus does nothing (the pad's buttons and sticks still work)
+    } else if (FeMenu()) {
         f.role = Role::FeMouse;
         FePointer(f, true);
-    } else if (g_fixed_sticks || g_xbox || g_layout[kStick].hidden) {
+    } else if (g_fixed_sticks || g_layout[kStick].hidden) {
         // with no left stick (RACING) the gear lever is taken where it sits: floating, a thumb off a pedal shifted
         size_t s = FixedStickAt(x, y);
         f.role = s == kStick ? Role::Stick : s == kRStick ? Role::Look : Role::None;
@@ -2410,7 +2357,7 @@ void Apply(int port, input::Pad& pad) {
         else pad.buttons |= uint16_t(1u << (p - kBit));
     }
     // turbo di pertandingan: hijau = LT (lewat tombolnya), kuning = LT+RT, merah = LT+RT+L3
-    if (const uint8_t turbo = MatchPlayTouch() && !XboxPreview() ? TurboLevel() : 0; turbo) {
+    if (const uint8_t turbo = MatchPlayTouch() ? TurboLevel() : 0; turbo) {
         used = true;
         pad.analog[kAnalogLT] = pad.analog[kAnalogRT] = 0xFF;
         if (turbo == 2) pad.buttons |= uint16_t(1u << 6);
@@ -2621,18 +2568,12 @@ Rgb ButtonColour(int press) {
         case kAnalogY: return {232, 190, 72};
         case kAnalogLT:
         case kAnalogRT: return kSaffron;
-        case kAnalogBlack:
-        case kAnalogWhite: return {200, 200, 205};
         default: return kEdge;
     }
 }
 
 // the art at the layout's opacity, a little darker while pressed
 ImU32 ArtTint(bool on, int fade) { return on ? Fade(205, 205, 205, 255) : Fade(255, 255, 255, 255 * fade / 100); }
-
-// 0.2.0.devbug44: the XBOX type's look (the player's picture), on the XBOX page of the editor and outside a match
-bool XboxLook() { return XboxPreview() || (g_xbox && !g_look_match); }
-void DrawXboxStick(ImDrawList* dl, float th, ImVec2 at, float r, float sx, float sy, bool held);
 
 // a stick with no art: glass, its edge, the four directions and its knob
 void DrawStickShapes(ImDrawList* dl, float th, ImVec2 at, float r, float sx, float sy, bool held) {
@@ -2661,7 +2602,6 @@ void DrawStick(ImDrawList* dl, float th, size_t stick) {
         return;
     bool hidden = g_layout[stick].hidden && !cinematic;
     if (hidden && !g_editing) return;
-    if (XboxLite()) return;  // 0.1.8
     if (NoPlayButtons() || SceneNow() != game::Scene::Off) return;
     float opacity = g_opacity;
     g_opacity *= g_layout[stick].alpha;  // BUTTON OPACITY
@@ -2681,12 +2621,10 @@ void DrawStick(ImDrawList* dl, float th, size_t stick) {
     const bool liquid = g_look_match && FindArt("m_stick_ring") && FindArt("m_rs_ring");
     const Art* ring = SkinArt(liquid ? (stick == kStick ? "m_stick_ring" : g_defending ? "d_rs_ring" : "m_rs_ring") : "stick_ring");
     const Art* knob_art = SkinArt(liquid ? (stick == kStick ? "m_stick_knob" : "m_rs_knob") : "stick_knob");
-    if (XboxLook()) {
-        DrawXboxStick(dl, th, at, r, sx, sy, held);
-    } else if (ring && knob_art) {
+    if (ring && knob_art) {
         // the left stick a ring with a knob; the right one, which shifts gears, the gear lever moved by the thumb
         ImVec2 knob(at.x + sx * r * 0.45f, at.y - sy * r * 0.45f);
-        if (liquid && !g_xbox) g_opacity *= kSkinAlpha;  // dipulihkan di akhir fungsi
+        if (liquid) g_opacity *= kSkinAlpha;  // dipulihkan di akhir fungsi
         DrawArt(dl, *ring, at, r, ArtTint(false, 100));
         DrawArt(dl, *knob_art, knob, r * 0.42f, ArtTint(held, 100));
     } else {
@@ -2704,141 +2642,6 @@ void DrawStick(ImDrawList* dl, float th, size_t stick) {
 void CentredText(ImDrawList* dl, ImVec2 at, float size, ImU32 colour, const char* text) {
     ImVec2 ts = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, text);
     dl->AddText(ImGui::GetFont(), size, ImVec2(at.x - ts.x / 2, at.y - ts.y / 2), colour, text);
-}
-
-// ---- 0.2.0.devbug44: the XBOX type's look, drawn from the player's picture: glossy A B X Y in the pad's colours, teal glass
-// triggers, round BACK/START/L3/R3, dark pills for WHITE and BLACK, red-arrowed dpad pads round the Xbox disc, sticks with a
-// teal glow and chevrons
-ImU32 XCol(int r, int g, int b, int a, int fade) { return Fade(r, g, b, a * fade / 100); }
-
-Rgb XFaceColour(int press) {
-    switch (press) {
-        case kAnalogA: return {52, 200, 84};
-        case kAnalogB: return {226, 58, 58};
-        case kAnalogX: return {46, 108, 232};
-        default: return {244, 198, 38};  // Y
-    }
-}
-
-void XArc(ImDrawList* dl, ImVec2 at, float r, float a0, float a1, ImU32 col, float th) {
-    ImVec2 pts[26];
-    for (int k = 0; k < 26; k++) {
-        float a = a0 + (a1 - a0) * float(k) / 25.0f;
-        pts[k] = ImVec2(at.x + std::cos(a) * r, at.y + std::sin(a) * r);
-    }
-    dl->AddPolyline(pts, 26, col, 0, th);
-}
-
-void XChevron(ImDrawList* dl, ImVec2 tip, float dx, float dy, float size, ImU32 col, float th) {
-    // the tip and two arms going back along (dx, dy)
-    ImVec2 n(-dy, dx);
-    ImVec2 a(tip.x + dx * size + n.x * size, tip.y + dy * size + n.y * size);
-    ImVec2 b(tip.x + dx * size - n.x * size, tip.y + dy * size - n.y * size);
-    dl->AddLine(a, tip, col, th);
-    dl->AddLine(tip, b, col, th);
-}
-
-void DrawXboxStick(ImDrawList* dl, float th, ImVec2 at, float r, float sx, float sy, bool held) {
-    const float ring = r * 0.9f;
-    dl->AddCircleFilled(at, ring, Fade(12, 18, 20, held ? 150 : 105), 64);
-    dl->AddCircle(at, ring, Fade(190, 205, 205, 120), 64, th * 0.8f);
-    dl->AddCircle(at, ring * 0.93f, Fade(190, 205, 205, 38), 64, th * 0.5f);
-    for (int k = 0; k < 2; k++) {  // the teal glow along the upper left and the lower right
-        const float a0 = kPi * (k == 0 ? 1.08f : 0.08f), a1 = a0 + kPi * 0.36f;
-        XArc(dl, at, ring, a0, a1, Fade(70, 235, 205, held ? 150 : 100), th * 3.2f);
-        XArc(dl, at, ring, a0, a1, Fade(160, 255, 238, 230), th * 1.3f);
-    }
-    const float cs = r * 0.05f;  // the chevrons outside, left and right
-    XChevron(dl, ImVec2(at.x - r * 1.06f, at.y), 1, 0, cs, Fade(90, 230, 210, 230), th * 1.3f);
-    XChevron(dl, ImVec2(at.x + r * 1.06f, at.y), -1, 0, cs, Fade(90, 230, 210, 230), th * 1.3f);
-    const float dirs[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};  // the four directions inside, faint
-    for (const auto& d : dirs)
-        XChevron(dl, ImVec2(at.x + d[0] * r * 0.74f, at.y + d[1] * r * 0.74f), -d[0], -d[1], r * 0.05f, Fade(200, 210, 210, 110), th * 0.9f);
-    const ImVec2 k(at.x + sx * r * 0.45f, at.y - sy * r * 0.45f);
-    const float kr = r * 0.46f;
-    dl->AddCircleFilled(k, kr, Fade(24, 32, 34, 235), 48);
-    dl->AddCircle(k, kr, Fade(185, 205, 205, held ? 220 : 150), 48, th * 0.9f);
-    dl->AddCircle(k, kr * 0.72f, Fade(185, 205, 205, 90), 48, th * 0.6f);
-    dl->AddCircleFilled(k, kr * 0.45f, Fade(46, 60, 62, 235), 40);
-    dl->AddCircle(k, kr * 0.45f, Fade(205, 225, 225, 130), 40, th * 0.6f);
-    dl->AddCircleFilled(ImVec2(k.x - kr * 0.2f, k.y - kr * 0.24f), kr * 0.3f, Fade(255, 255, 255, 24), 24);
-    if (held) dl->AddCircle(k, kr * 1.08f, Fade(70, 235, 205, 170), 48, th * 1.4f);
-}
-
-void DrawXboxFace(ImDrawList* dl, ImVec2 c, float r, Rgb col, bool on, int fade, float th, const char* letter) {
-    if (on) r *= 0.92f;
-    dl->AddCircleFilled(c, r * 1.16f, XCol(col.r, col.g, col.b, on ? 95 : 55, fade), 48);  // the glow
-    dl->AddCircleFilled(c, r * 1.02f, XCol(10, 10, 14, 235, fade), 48);
-    dl->AddCircleFilled(c, r * 0.94f, XCol(col.r * 45 / 100, col.g * 45 / 100, col.b * 45 / 100, 245, fade), 48);
-    dl->AddCircleFilled(ImVec2(c.x, c.y + r * 0.04f), r * 0.80f, XCol(col.r * (on ? 95 : 78) / 100, col.g * (on ? 95 : 78) / 100, col.b * (on ? 95 : 78) / 100, 245, fade), 48);
-    dl->AddCircleFilled(ImVec2(c.x, c.y - r * 0.42f), r * 0.46f, XCol(255, 255, 255, on ? 26 : 46, fade), 32);  // the gloss
-    dl->AddCircle(c, r * 1.02f, XCol(col.r, col.g, col.b, 200, fade), 48, th * 1.1f);
-    CentredText(dl, c, r * 1.0f, XCol(std::min(255, col.r + 70), std::min(255, col.g + 70), std::min(255, col.b + 70), 255, fade), letter);
-}
-
-void DrawXboxControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
-    const Button& b = kButtons[i];
-    float cx, cy, hw, hh;
-    Centre(i, cx, cy);
-    Extent(i, hw, hh);
-    const ImVec2 c(cx, cy);
-    const int p = b.press;
-    if (p >= kAnalogA && p <= kAnalogY) {
-        DrawXboxFace(dl, c, hh, XFaceColour(p), on, fade, th, b.label);
-    } else if (p == kAnalogLT || p == kAnalogRT) {  // teal glass triggers
-        if (on) hw *= 0.94f, hh *= 0.94f;
-        const ImVec2 p0(cx - hw, cy - hh), p1(cx + hw, cy + hh);
-        const float round = hh * 0.45f;
-        dl->AddRect(ImVec2(p0.x - th, p0.y - th), ImVec2(p1.x + th, p1.y + th), XCol(70, 235, 205, 40, fade), round, 0, th * 2.4f);
-        dl->AddRectFilled(p0, p1, on ? XCol(40, 96, 90, 238, fade) : XCol(26, 34, 36, 228, fade), round);
-        dl->AddRectFilled(ImVec2(p0.x + hw * 0.08f, p0.y + hh * 0.1f), ImVec2(p1.x - hw * 0.08f, cy), XCol(255, 255, 255, 18, fade), round * 0.8f);
-        dl->AddRect(p0, p1, XCol(120, 235, 215, on ? 235 : 150, fade), round, 0, th);
-        CentredText(dl, c, hh * 0.95f, XCol(225, 240, 238, 250, fade), b.label);
-    } else if (p == kAnalogBlack || p == kAnalogWhite) {  // dark pills
-        if (on) hw *= 0.94f, hh *= 0.94f;
-        const ImVec2 p0(cx - hw, cy - hh), p1(cx + hw, cy + hh);
-        dl->AddRectFilled(p0, p1, on ? XCol(60, 66, 70, 235, fade) : XCol(14, 16, 18, 215, fade), hh);
-        dl->AddRect(p0, p1, XCol(170, 175, 180, on ? 220 : 150, fade), hh, 0, th * 0.8f);
-        CentredText(dl, c, hh * 0.78f, XCol(190, 195, 198, 245, fade), b.label);
-    } else if (p >= kBit && p <= kBit + 3) {  // the dpad: dark pads with red arrows round the Xbox disc
-        static int disc_frame = -1;
-        if (disc_frame != ImGui::GetFrameCount()) {
-            disc_frame = ImGui::GetFrameCount();
-            float mx = 0, my = 0;
-            int n = 0;
-            ForDpad([&](size_t j) {
-                float jx, jy;
-                Centre(j, jx, jy);
-                mx += jx, my += jy, n++;
-            });
-            if (n > 0) {
-                const ImVec2 m(mx / float(n), my / float(n));
-                const float rd = hh * 0.92f;
-                dl->AddCircleFilled(m, rd, XCol(16, 18, 20, 240, fade), 48);
-                dl->AddCircle(m, rd, XCol(150, 155, 160, 140, fade), 48, th * 0.8f);
-                const float lr = rd * 0.62f;  // the Xbox sphere: a pale disc with a dark X
-                dl->AddCircleFilled(m, lr, XCol(232, 238, 238, 240, fade), 40);
-                dl->AddLine(ImVec2(m.x - lr * 0.52f, m.y - lr * 0.58f), ImVec2(m.x + lr * 0.52f, m.y + lr * 0.58f), XCol(18, 20, 22, 255, fade), lr * 0.2f);
-                dl->AddLine(ImVec2(m.x - lr * 0.52f, m.y + lr * 0.58f), ImVec2(m.x + lr * 0.52f, m.y - lr * 0.58f), XCol(18, 20, 22, 255, fade), lr * 0.2f);
-            }
-        }
-        const float k = on ? 0.93f : 1.0f;
-        const ImVec2 p0(cx - hw * k, cy - hh * k), p1(cx + hw * k, cy + hh * k);
-        const float round = hh * 0.3f;
-        dl->AddRectFilled(p0, p1, on ? XCol(58, 40, 42, 240, fade) : XCol(20, 22, 24, 238, fade), round);
-        dl->AddRectFilled(ImVec2(p0.x + hw * 0.1f, p0.y + hh * 0.08f), ImVec2(p1.x - hw * 0.1f, cy), XCol(255, 255, 255, 14, fade), round * 0.8f);
-        dl->AddRect(p0, p1, XCol(150, 155, 160, 150, fade), round, 0, th * 0.8f);
-        const ImU32 red = on ? XCol(255, 120, 110, 255, fade) : XCol(235, 58, 58, 245, fade);
-        DrawIcon({dl, c, hh * 0.85f, XCol(235, 58, 58, 70, fade), th * 3.0f}, b.icon);  // a soft red glow under the arrow
-        DrawIcon({dl, c, hh * 0.85f, red, th * 1.6f}, b.icon);
-    } else {  // BACK, START, L3, R3: round glass
-        const float r = on ? hh * 0.92f : hh;
-        dl->AddCircleFilled(c, r, on ? XCol(70, 78, 80, 235, fade) : XCol(22, 26, 28, 218, fade), 40);
-        dl->AddCircleFilled(ImVec2(c.x, c.y - r * 0.38f), r * 0.5f, XCol(255, 255, 255, 20, fade), 24);
-        dl->AddCircle(c, r, XCol(175, 195, 195, on ? 230 : 150, fade), 40, th * 0.8f);
-        const bool small = p == kBit + 4 || p == kBit + 5;
-        CentredText(dl, c, r * (small ? 0.44f : 0.86f), XCol(215, 225, 225, 245, fade), b.label);
-    }
 }
 
 // a control in its shape: glass, its edge, its icon or label, a face button's caption under it. fade is the share
@@ -2868,38 +2671,13 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
         CentredText(dl, ImVec2(cx, cy), hh * kFeTextSize, on ? Fade(255, 255, 255, 255) : Fade(kCream, 235), label.c_str());
         return;
     }
-    if (XboxLook() && !XboxLite() && !FeDpad(i) && b.press != kPanel && !SceneCorner(i)) {  // 0.2.0.devbug44: the XBOX type's own look (0.1.8: a match's only)
-        DrawXboxControl(dl, i, on, fade, th);
-        return;
-    }
     if (const Art* art = ArtOf(i)) {  // its look and its name are the art's: no caption but a menu's
         float cx, cy;
         Centre(i, cx, cy);
         float hh = Radius(i);
         // MODERN's dpad (0.1.7): the player's picture put back whole, every piece at its own place and size in it, the
         // disc once a frame under the first pad drawn
-        // 0.1.8: XBOX outside a match: the same picture, at the middle of the layout's four pads, sized by their spacing
-        if (XboxLite() && b.press >= kBit && b.press <= kBit + 3 && SkinArt("md_dpad")) {
-            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
-            ForDpad([&](size_t j) {
-                float jx, jy;
-                Centre(j, jx, jy);
-                x0 = std::min(x0, jx), x1 = std::max(x1, jx), y0 = std::min(y0, jy), y1 = std::max(y1, jy);
-            });
-            const float u = std::max(x1 - x0, y1 - y0) * 0.5f / 270.0f;  // the picture's arrows are 270 px from its middle
-            const ImVec2 c((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
-            static int xpad_frame = -1;
-            if (xpad_frame != ImGui::GetFrameCount()) {
-                xpad_frame = ImGui::GetFrameCount();
-                const float opacity = g_opacity;
-                g_opacity *= kSkinAlpha;
-                DrawArtBox(dl, *SkinArt("md_dpad"), c, 412.0f * u, 412.0f * u, ArtTint(false, fade));
-                g_opacity = opacity;
-            }
-            if (on) dl->AddCircleFilled(ImVec2(cx, cy), 105.0f * u, Fade(255, 240, 200, 90), 32);
-            return;
-        }
-        if (FeDpad(i) && !g_xbox && SkinArt("md_dpad")) {
+        if (FeDpad(i) && SkinArt("md_dpad")) {
             // 0.2.3: D-pad MODERN digambar utuh sekali per frame; panah yang ditekan diberi kilau. Jarak panah dari pusat
             // gambar asli 270 px (= kFeDpadStep di layar), setengah lebar potongan 412 px.
             const MenuPlace& m = g_menu[kMenuDpad];
@@ -2928,7 +2706,7 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
                 return;
             }
         } else if (b.press >= kBit && b.press <= kBit + 3) {
-            // 0.2.0: the layout's own D-pad (XBOX page and XBOX type): the disc once a frame under the four pads, at their
+            // 0.2.0: the layout's own D-pad: the disc once a frame under the four pads, at their
             // middle, its size the pads' (the picture's disc is 183 over the pads' 165)
             static int layout_disc_frame = -1;
             if (layout_disc_frame != ImGui::GetFrameCount()) {
@@ -2947,7 +2725,7 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
             }
         }
         const float opacity = g_opacity;
-        if ((((g_look_match || MenuFace(i)) && !g_xbox) || XboxLite()) && b.press >= kAnalogA && b.press <= kAnalogY) g_opacity *= kSkinAlpha;
+        if ((g_look_match || MenuFace(i)) && b.press >= kAnalogA && b.press <= kAnalogY) g_opacity *= kSkinAlpha;
         DrawArt(dl, *art, ImVec2(cx, cy), on ? hh * 0.92f : hh, ArtTint(on, fade));
         g_opacity = opacity;
         if (!menu_caption.empty()) DrawCaption(dl, i, cx, cy, fade, menu_caption.c_str());
@@ -3073,7 +2851,7 @@ void DrawEditorBar(ImDrawList* dl, float th) {
         dl->AddRect(ImVec2(r[0], r[1]), ImVec2(r[2], r[3]), edge, round, 0, th * 0.8f);
         CentredText(dl, ImVec2((r[0] + r[2]) / 2, (r[1] + r[3]) / 2), h * (size ? 0.06f : 0.042f), text, app::Ui(label).c_str());
     }
-    if (!g_edit_xbox) {  // tombol ganti halaman, di bawah RESET
+    {  // tombol ganti halaman, di bawah RESET
         const ImVec4 r = PageButtonRect();
         const float round = h * 0.022f;
         dl->AddRectFilled(ImVec2(r.x, r.y), ImVec2(r.z, r.w), IM_COL32(38, 32, 24, 235), round);
@@ -3082,8 +2860,7 @@ void DrawEditorBar(ImDrawList* dl, float th) {
                     MenuPreview() ? "ANALOG" : "D-PAD");  // nama halaman tujuan
     }
     const std::string hint = app::Ui(MenuPreview() ? "D-PAD: DRAG D-PAD TO MOVE, PINCH OR - + TO RESIZE"
-                                     : XboxPreview() ? "XBOX: DRAG CONTROLS TO MOVE, PINCH OR - + TO RESIZE"
-                                                     : "MATCH: DRAG CONTROLS TO MOVE, PINCH OR - + TO RESIZE");
+                                     : "MATCH: DRAG CONTROLS TO MOVE, PINCH OR - + TO RESIZE");
     const float size = h * 0.034f;
     const ImVec2 ts = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, hint.c_str());
     const ImVec2 mid(Width() / 2, (kBarY + kBarH + 0.047f) * h);
@@ -3204,8 +2981,6 @@ void Draw() {
     if (editing) {
         // 0.2.5 (the player's request): a black background, not the game and the settings panel dimmed behind the controls
         dl->AddRectFilled(ImVec2(0, 0), ImVec2(Width(), h), IM_COL32(0, 0, 0, 255));
-        // XBOX editing is for controller buttons only; do not show draggable HUD bounding boxes
-        // (speedometer, minimap, race info, EA Trax) over the pad layout.
         // HUD overlays are intentionally excluded from every Edit Layout mode.
     }
     // on the MENUS page the picked control's whole group is marked
@@ -3363,7 +3138,6 @@ namespace {
 bool Adjustable(size_t i) {
     if (i >= kButtonCount) return true;
     int p = kButtons[i].press;
-    if (XboxOnly(p) && (!g_xbox || g_look_match)) return false;
     if (g_look_match && MatchGone(p)) return false;
     return p != kResetCar && p != kPanel;
 }
@@ -3517,17 +3291,8 @@ const char* SceneButtonsName() {
     return g_scene_auto ? "AUTO" : "ALL";
 }
 
-// 2026-12-18: CONTROL TYPE dihapus dari panel; selalu MODERN (fungsi dipertahankan untuk host.h)
-const char* ControlTypeName() { return "MODERN"; }
-
-void StepControlType(int) {}
-
-// 0.2.7: the row THEME shows only while CONTROL TYPE is MODERN (not XBOX, not TOUCH (COMING SOON))
-bool ControlThemeShown() {
-    std::lock_guard lock(g_lock);
-    EnsureLayout();
-    return true;  // 2026-12-18: THEME selalu tampil (hanya MODERN)
-}
+// 0.1.8: tipe kontrol XBOX, TOUCH dan MODERN dihapus; hanya ada satu tipe (dulu MODERN), THEME selalu tampil
+bool ControlThemeShown() { return true; }
 
 bool ControlThemeCustom() {
     std::lock_guard lock(g_lock);

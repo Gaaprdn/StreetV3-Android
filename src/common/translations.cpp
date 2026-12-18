@@ -147,7 +147,6 @@ constexpr Entry kEntries[] = {
     {"DEVELOPER", {{}, {}, {}, {}, u"Pengembang"}},
     {"SKIP HUD DRAWS", {{}, {}, {}, {}, u"Lewati gambar HUD"}},
     {"CONTROLS OPACITY", {{}, {}, {}, {}, u"Transparansi kontrol"}},
-    {"CONTROL TYPE", {{}, {}, {}, {}, u"Jenis kontrol"}},
     {"THEME", {{}, {}, {}, {}, u"Tema"}},
     {"UPLOAD ATTACK IMAGE", {{}, {}, {}, {}, u"Unggah gambar menyerang"}},
     {"UPLOAD DEFENSE IMAGE", {{}, {}, {}, {}, u"Unggah gambar bertahan"}},

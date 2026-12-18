@@ -55,8 +55,6 @@ uint32_t AdjustOpacity();
 void StepAdjustOpacity(int step);
 bool AdjustShown();
 void StepAdjustShown();
-const char* ControlTypeName();
-void StepControlType(int step);
 bool ControlThemeShown();
 const char* ControlThemeName();
 void StepControlTheme(int step);
@@ -366,7 +364,7 @@ void Changed() {
 
 enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLanguage,
              kTouchOpacity, kTouchSize, kTouchEdit, kCheckUpdates, kReportBug, kAspectRatio,
-             kStickMode, kMatchLook, kSceneButtons, kControlType, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
+             kStickMode, kMatchLook, kSceneButtons, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
              kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kCheatUnlockAll,
              kSkipMovies, kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
              kGraphicsQuality, kColorStyle, kBrightness,
@@ -707,11 +705,6 @@ void StepInputRow(int id, int step, char (&text)[64]) {
     switch (id) {
         case kAudioOutput:
             std::snprintf(text, sizeof(text), "%s", kAudioOutputNames[StepTable(kAudioOutputs, o.audio_output, step)]);
-            break;
-        case kControlType:
-            // TOUCHSCREEN: the menus are touched, a match has its round icon buttons; XBOX: the whole console pad in the menus and in a match, menus not touchable
-            if (step) touch::StepControlType(step);
-            std::snprintf(text, sizeof(text), "%s", touch::ControlTypeName());
             break;
         case kControlTheme:
             // MODERN's button theme: LIQUID ORANGE, WHITE LINE or CUSTOM (the player's own, from the gallery: not yet)

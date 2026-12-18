@@ -62,9 +62,7 @@ uint32_t ControlsOpacity();  // percent
 void StepOpacity(int step);
 uint32_t ControlsSize();  // percent of each control's own size
 void StepSize(int step);
-const char* ControlTypeName();  // 2026-12-18: always MODERN (CONTROL TYPE is gone from the panel)
-void StepControlType(int step);
-bool ControlThemeShown();  // 0.2.7: true only while CONTROL TYPE is MODERN
+bool ControlThemeShown();  // 0.1.8: always true (there is one control type)
 const char* ControlThemeName();  // WHITE LINE or CUSTOM: MODERN's button theme
 void StepControlTheme(int step);
 bool ControlThemeCustom();  // 0.2.7: THEME = CUSTOM
