@@ -37,8 +37,10 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
 - 2026-12-18 (0.1.4 Beta, scoreboard masih lebar, permintaan pengguna): pengguna melapor scoreboard belum berubah. Semua perubahan 0.1.1-0.1.3
   (StreetV3.zip) digabung dengan repo yang memuat HUD squeeze; native/vulkan.cpp diubah di atas repo itu.
   Terukur (default.xbe SHA-1 d7676ac8...): game mengisi struktur mode layarnya 640x480 (0x21B158: [+0x40]=0x280, [+0x44]=0x1E0), jadi
-  uji target 4:3 di HudSqueeze benar. Game membaca bendera video widescreen (0x212183, bit 0) dan meneruskannya ke tiap paket FNG
-  (0x122320, pesan tipe 3) serta kamera; isi skrip FNG tidak bisa dibaca dari XBE. Game memakai FVF XYZRHW di beberapa tempat
+  uji target 4:3 di HudSqueeze benar. Terukur: 0x212183 dipanggil di 0xDC2FA, 0x12EF06, 0x13B524, 0x1DDC2F, 0x21A6A3 dan hasilnya dites bit 0;
+  string "widescreen" 0x3CC4B4 dipakai 0x12EF1F. DUGAAN (belum dibuktikan): 0x212183 = pembaca bendera video (bit 0 = widescreen);
+  0x122320 memanggil virtual [+0x40] tiap objek di daftar dengan argumen (3, bendera, 0), mungkin mengabari tiap paket FNG;
+  isi skrip FNG tidak bisa dibaca dari XBE. Game memakai FVF XYZRHW di beberapa tempat
   (0x211028 FVF 0x144, 0x4E55A, 0x15EC3F, ...), jalur mana yang menggambar scoreboard BELUM terukur.
   Terukur dari kode: HudSqueeze hanya menyentuh program vertex (w == 0, atau w == 1 tanpa depth) dan XYZRHW; HUD fixed-function ortografis
   (tanpa XYZRHW) tidak pernah dipampatkan. Perubahan: HudSqueezeClip (native/vulkan.cpp) memampatkan x klip untuk jalur itu
@@ -48,6 +50,12 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
   Bila masih lebar: kirim hud_diag.log (baris `hudk:` saat bertanding: k harus < 1, tanpa_depth > 0; k = 1.000 berarti InMatch() atau aspek
   yang salah). Bila HUD justru terlalu sempit (game sudah menyesuaikan HUD untuk widescreen 16:9 lewat skrip FNG), naikkan hud_aspect
   di layout.toml (coba 1.7778).
+
+- 2026-12-18 (0.1.4, build GitHub gagal, dari log pengguna): `possession_log.cpp:240: use of undeclared identifier 'InMatch'`. Penyebab terukur:
+  NotePadA (0.1.3, belum pernah dikompilasi) memanggil InMatch() di namespace game, tetapi file itu tidak meng-include common/options.h.
+  Perbaikan: deklarasi `bool InMatch();` di namespace game dalam possession_log.cpp. Terukur: g++ -std=c++20 -fsyntax-only src/game/possession_log.cpp
+  lolos. Log hanya memuat error itu; build berhenti di sana, jadi file yang dikompilasi sesudahnya belum tentu bersih. Nomor versi tetap 0.1.4
+  (build 0.1.4 pertama tidak menghasilkan APK).
 
 ## Perlu diingat untuk tahap berikutnya
 - Tahap 4: native/game_files.cpp mencari folder `NFS` di samping default.xbe (warisan basis). Ganti dengan folder

@@ -235,6 +235,7 @@ void PauseObservePad(bool, bool, bool, bool) {}
 int PauseDepth() { return 0; }
 void ResetPossessionRole() {}
 void PollPossession() { UpdateBall(); }
+bool InMatch();  // src/game/match_state.cpp (common/options.h): tidak ikut di-include di sini; error build 0.1.3 "undeclared identifier InMatch"
 void NotePadA(bool a_down) {  // native/input.cpp, utas pad port 0, tiap bacaan: A baru ditekan di dalam pertandingan
     static bool was = false;
     if (a_down && !was && InMatch() && !MatchPaused()) g_a_edge = true;
