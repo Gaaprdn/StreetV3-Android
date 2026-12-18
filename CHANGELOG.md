@@ -1,3 +1,11 @@
+## 0.1.13 (Beta, belum dirilis)
+
+- Koreksi: di layar tanpa adegan khusus di luar match (mis. logo NBA) D-pad dan A B X Y muncul di tempat layout bawaan yang tidak bisa diatur di mana pun. Kini semua layar di luar match memakai tempat menu yang diatur di Edit Layout halaman D-PAD.
+
+## 0.1.12 (Beta, belum dirilis)
+
+- Koreksi 0.1.11: D-pad grafiti lama dan A B X Y berwarna masih tampil di layar logo dan layar lain di luar match. Kini D-pad dan A B X Y memakai gambar Xbox Classic di semua layar di luar match (logo, menu, submenu, pause, Edit Layout). Gerigi, START, SELECT tetap white line. Match tetap white line attack/defense.
+
 ## 0.1.11 (Beta, belum dirilis)
 
 - Tema WHITE LINE kini punya 3 jenis gambar: match attack, match defense, dan menu. Gambar menu = Xbox Classic (D-pad utuh dan A B X Y) di menu, submenu, dan pause. Gerigi, START, SELECT tetap white line. CUSTOM tetap memakai gambar pengguna.

@@ -377,3 +377,15 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
 - 2026-12-18 (0.1.11, konfirmasi pengguna: gambar MENU = gambar Xbox Classic): ArtOf: MenuFace memakai xc_a/b/x/y, D-pad menu satu gambar xc_dpad (setengah lebar 619*u = 0.157
   tinggi layar x skala; dugaan, lengan salib sejajar bantalan, belum dilihat di HP). Hanya xc_a, xc_b, xc_x, xc_y, xc_dpad dipakai; xc_back/start/logo/lt/rt/black/white/ls_*/rs_* boleh dihapus.
   Rencana skin: WHITE LINE = match attack (wl_*), match defense (wld_*), menu (xc_*). Belum dikompilasi.
+
+- 2026-12-18 (0.1.12, screenshot layar NBA logo: D-pad grafiti FIFA Street 2 dan A B X Y kaca berwarna masih tampil; permintaan: ubah semua kecuali gerigi, START, SELECT):
+  MenuSkin() = (bukan match, atau halaman D-PAD editor) dan tema bukan CUSTOM. ArtOf: A B X Y -> xc_*, dpad_* -> xc_dpad (FeIcon juga boleh pakai gambar); digambar satu cakram
+  tengah empat bantalan, setengah lebar 3.3 x jari-jari bantalan (dugaan; belum dilihat di HP). Belum dikompilasi. Gambar graffiti dp_* dan a/b/x/y.png lama tidak dipakai lagi di luar CUSTOM.
+
+- 2026-12-18 (0.1.12, screenshot halaman D-PAD di Edit Layout: A B X Y masih lingkaran polos berwarna dengan keterangan X/Y/ENTER/CLOSE): halaman itu mengatur tombol MENU (D-pad
+  dan berlian A B X Y, g_menu[kMenuDpad]/[kMenuDiamond]), bukan tombol match; tombol ANALOG kembali ke halaman match. Gambar A B X Y di halaman itu Xbox Classic sejak 0.1.12 (ArtOf FeIcon +
+  MenuSkin); screenshot kemungkinan dari build 0.1.11. Teks petunjuk diganti: "MENU BUTTONS: DRAG D-PAD OR A B X Y ...". Belum dikompilasi.
+
+- 2026-12-18 (0.1.13, screenshot layar logo NBA: D-pad grafiti dan A B X Y di tempat kRacing (0.079,0.39) dan (0.917,0.507), padahal Edit Layout halaman D-PAD mengatur g_menu): SceneNow()==Off di luar match
+  memakai tempat g_layout (kRacing), tidak bisa diedit. FeDpad dan MenuFace sekarang juga benar bila SceneNow()==Off dan !g_look_match, jadi PlaceOf memakai g_menu. DUGAAN: layar logo itu
+  Scene::Off (bukan Clean/Skip); bila tombol masih di tempat lama, FrontScene() memberi adegan lain. Belum dikompilasi.

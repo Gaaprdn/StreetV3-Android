@@ -866,7 +866,8 @@ bool MenuFace(size_t i) {
     const int p = kButtons[i].press;
     if (p < kAnalogA || p > kAnalogY) return false;
     const game::Scene s = SceneNow();
-    return s == game::Scene::Menu || s == game::Scene::Sub;
+    // 0.1.13: di luar match, layar tanpa adegan khusus (logo NBA, dll.) juga memakai D-pad dan A B X Y MENU (yang diatur di halaman D-PAD Edit Layout)
+    return s == game::Scene::Menu || s == game::Scene::Sub || (s == game::Scene::Off && !g_look_match);
 }
 // START and SELECT: beside the settings gear in every look and scene (the layout's hidden flag still hides them)
 bool TopPill(int press) { return press == kBit + 4 || press == kBit + 5; }
@@ -922,7 +923,8 @@ bool FeDpad(size_t i) {
     if (p < kBit || p > kBit + 3) return false;
     if (MenuPreview()) return true;  // halaman D-PAD editor: tampil walau editor dibuka dari pertandingan
     const game::Scene s = SceneNow();
-    return s == game::Scene::Menu || s == game::Scene::Sub;
+    // 0.1.13: di luar match, layar tanpa adegan khusus (logo NBA, dll.) juga memakai D-pad dan A B X Y MENU (yang diatur di halaman D-PAD Edit Layout)
+    return s == game::Scene::Menu || s == game::Scene::Sub || (s == game::Scene::Off && !g_look_match);
 }
 // the diamond's buttons' steps from its middle and their radius; the triggers' pills a step and a half above it,
 // either side of its middle
@@ -1126,9 +1128,13 @@ uint8_t TurboLevel() {
     return NowMs() < g_turbo_until ? g_turbo_latch : 0;
 }
 
+// 0.1.12 (permintaan pengguna): di luar match (menu, pause, layar logo, Edit Layout halaman D-PAD) D-pad dan A B X Y memakai gambar Xbox Classic,
+// di layar mana pun; hanya gerigi, START dan SELECT tetap white line. CUSTOM memakai gambar pengguna. Match memakai white line attack/defense.
+bool MenuSkin() { return (!g_look_match || MenuPreview()) && g_theme.load() != kThemeCustom; }
+
 const Art* ArtOf(size_t i) {
     // the menus' own controls (a prompt's A B X Y, LT, RT) stay the plain buttons with their labels
-    if (i >= kButtonCount || FeFace(i)) return nullptr;
+    if (i >= kButtonCount || (FeFace(i) && !(FeIcon(i) && MenuSkin() && FindArt("xc_a")))) return nullptr;
     if (SceneCorner(i)) return SkinArt(SceneNow() == game::Scene::Skip ? "m_skip" : "m_press");
     std::string_view id = kButtons[i].id;
     // the settings gear is the liquid glass sphere everywhere (0.6.2), not only in a match
@@ -1138,6 +1144,10 @@ const Art* ArtOf(size_t i) {
         if (const Art* a = FindArt("wl_select")) return a;
     if (id == "start" && !g_look_match)
         if (const Art* a = FindArt("wl_start_x")) return a;
+    if (MenuSkin() && (id == "a" || id == "b" || id == "x" || id == "y"))
+        if (const Art* a = FindArt(id == "a" ? "xc_a" : id == "b" ? "xc_b" : id == "x" ? "xc_x" : "xc_y")) return a;
+    if (id.starts_with("dpad_") && MenuSkin())
+        if (const Art* a = FindArt("xc_dpad")) return a;  // satu gambar untuk keempat bantalan (digambar sekali per frame)
     if (MenuFace(i)) {
         if (g_theme.load() != kThemeCustom)  // gambar menu: Xbox Classic (CUSTOM memakai gambar pengguna)
             if (const Art* a = FindArt(id == "a" ? "xc_a" : id == "b" ? "xc_b" : id == "x" ? "xc_x" : "xc_y")) return a;
@@ -2901,6 +2911,26 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
             if (!menu_caption.empty()) DrawCaption(dl, i, cx, cy, fade, menu_caption.c_str());
             return;
         }
+        if (!FeDpad(i) && b.press >= kBit && b.press <= kBit + 3 && art->name == std::string_view("xc_dpad")) {
+            // D-pad tata letak (layar logo, dll.) dalam gambar Xbox Classic: satu cakram di tengah empat bantalan, sekali per frame
+            static int xc_frame = -1;
+            if (xc_frame != ImGui::GetFrameCount()) {
+                xc_frame = ImGui::GetFrameCount();
+                float mx = 0, my = 0;
+                int n = 0;
+                ForDpad([&](size_t j) {
+                    float jx, jy;
+                    Centre(j, jx, jy);
+                    mx += jx, my += jy, n++;
+                });
+                const float opacity_xc = g_opacity;
+                g_opacity *= kSkinAlpha;
+                if (n > 0) DrawArtBox(dl, *art, ImVec2(mx / float(n), my / float(n)), hh * 3.3f, hh * 3.3f, ArtTint(false, fade));
+                g_opacity = opacity_xc;
+            }
+            if (on) dl->AddCircleFilled(ImVec2(cx, cy), hh * 0.9f, Fade(255, 240, 200, 90), 32);
+            return;
+        }
         if (FeDpad(i)) {
             static int disc_frame = -1;
             if (disc_frame != ImGui::GetFrameCount()) {
@@ -3066,7 +3096,7 @@ void DrawEditorBar(ImDrawList* dl, float th) {
         CentredText(dl, ImVec2((r.x + r.z) / 2, (r.y + r.w) / 2), h * 0.042f, IM_COL32(244, 210, 130, 240),
                     MenuPreview() ? "ANALOG" : "D-PAD");  // nama halaman tujuan
     }
-    const std::string hint = app::Ui(MenuPreview() ? "D-PAD: DRAG D-PAD TO MOVE, PINCH OR - + TO RESIZE"
+    const std::string hint = app::Ui(MenuPreview() ? "MENU BUTTONS: DRAG D-PAD OR A B X Y TO MOVE, PINCH OR - + TO RESIZE"
                                      : XboxPreview() ? "XBOX: DRAG CONTROLS TO MOVE, PINCH OR - + TO RESIZE"
                                                      : "MATCH: DRAG CONTROLS TO MOVE, PINCH OR - + TO RESIZE");
     const float size = h * 0.034f;

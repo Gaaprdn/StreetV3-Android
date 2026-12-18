@@ -5,9 +5,11 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.11"
+#define APP_VERSION "0.1.13"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.1.13 (2026-12-18): D-pad dan A B X Y di luar match (logo NBA, dll.) memakai tempat MENU (halaman D-PAD Edit Layout), bukan tempat layout bawaan.
+// 0.1.12 (2026-12-18): D-pad dan A B X Y Xbox Classic di SEMUA layar di luar match (logo, menu, pause, Edit Layout); gerigi, START, SELECT tetap white line.
 // 0.1.11 (2026-12-18): gambar MENU tema WHITE LINE = Xbox Classic (D-pad, A B X Y di menu dan pause); match tetap white line attack/defense.
 // 0.1.10 (2026-12-18): tema XBOX CLASSIC dihapus (sisa WHITE LINE dan CUSTOM); menu pause dan submenunya memakai tampilan menu (D-pad); Edit Layout halaman D-PAD mengatur D-pad dan A B X Y menu (native/touch.cpp).
 // 0.1.9 (2026-12-18): tata letak dan skin MATCH dikembalikan seperti sebelum 0.1.8; skin XBOX CLASSIC dan bawaan D-pad/A X Y B/START/BACK hanya di luar match (menu, pause, dll.) (native/touch.cpp).
