@@ -428,8 +428,8 @@ constexpr Button kButtons[] = {
     {"y", "Y", Icon::Text, kAnalogY, Shape::Round},
     {"lt", "LT", Icon::Text, kAnalogLT, Shape::Tab},
     {"rt", "RT", Icon::Text, kAnalogRT, Shape::Tab},
-    {"start", "START", Icon::Text, kBit + 4, Shape::Pill},
-    {"back", "BACK", Icon::Text, kBit + 5, Shape::Pill},
+    {"start", "START", Icon::Text, kBit + 4, Shape::Round},
+    {"back", "SELECT", Icon::Text, kBit + 5, Shape::Round},  // 2026-12-18: a circle beside START (Xbox view icon)
     {"panel", "Settings", Icon::Gear, kPanel, Shape::Round, nullptr, true},
     {"dpad_up", "Up", Icon::Up, kBit + 0, Shape::Square},
     {"dpad_down", "Down", Icon::Down, kBit + 1, Shape::Square},
@@ -499,7 +499,7 @@ constexpr Layout kRacing = {{
 constexpr Layout kMatch = {{
     {0.8121f, 0.8843f, 0.0870f}, {0.9233f, 0.5796f, 0.0870f}, {0.8300f, 0.6685f, 0.0870f}, {0.9233f, 0.5796f, 0.0870f},
     {0.1392f, 0.2148f, 0.0750f}, {0.7280f, 0.6900f, 0.0750f},  // turbo hijau, kuning
-    {0.9050f, 0.0750f, 0.0500f}, {0.415f, 0.075f, 0.036f, true}, {0.9630f, 0.0750f, 0.0500f},
+    {0.9050f, 0.0750f, 0.0500f}, {0.8470f, 0.0750f, 0.0500f}, {0.9630f, 0.0750f, 0.0500f},  // START, SELECT (2026-12-18), the gear
     {0.075f, 0.28f, 0.045f, true}, {0.075f, 0.46f, 0.045f, true}, {0.035f, 0.37f, 0.045f, true}, {0.115f, 0.37f, 0.045f, true},
     {0.33f, 0.075f, 0.036f},
     {0.7750f, 0.5000f, 0.0750f}, {0.56f, 0.62f, 0.045f, true},  // l3 = turbo merah
@@ -569,9 +569,10 @@ std::atomic<bool> g_touch_soon{false};
 // 0.2.7 (permintaan pengguna 2026-12-16): TEMA tombol MODERN, baris baru di bawah CONTROL TYPE yang hanya tampil bila MODERN
 // dipilih: LIQUID ORANGE (skin oranye 0.2.3), WHITE LINE (bulatan garis putih), CUSTOM (diunggah dari galeri: gambar menyerang,
 // bertahan, dan D-pad (0.2.7); bagian yang belum diunggah memakai WHITE LINE). XBOX tidak memakai tema.
-enum { kThemeLiquidOrange, kThemeWhiteLine, kThemeCustom, kThemeCount };
-constexpr const char* kThemeIds[kThemeCount] = {"liquid_orange", "white_line", "custom"};
-constexpr const char* kThemeNames[kThemeCount] = {"LIQUID ORANGE", "WHITE LINE", "CUSTOM"};
+// 2026-12-18 (permintaan pengguna): tema LIQUID ORANGE dihapus; pilihan tersimpan "liquid_orange" dibaca sebagai WHITE LINE
+enum { kThemeWhiteLine, kThemeCustom, kThemeCount };
+constexpr const char* kThemeIds[kThemeCount] = {"white_line", "custom"};
+constexpr const char* kThemeNames[kThemeCount] = {"WHITE LINE", "CUSTOM"};
 std::atomic<uint8_t> g_theme{kThemeWhiteLine};  // 0.2.7: WHITE LINE bawaan (dulu LIQUID ORANGE)
 // skin MODERN: pada OPACITY bawaan (85%) gambarnya tampil 75%; pengaturan OPACITY tetap berlaku
 constexpr float kSkinAlpha = 0.75f / 0.85f;
@@ -672,7 +673,8 @@ constexpr int64_t kLayoutVersion = 6;
 constexpr int64_t kOldestLayout = 6;  // places saved with the racing layout are dropped
 // the match look's places: a layout saved before the reference picture of 0.4.1 keeps its menus' places but gets kMatch's
 constexpr int64_t kXboxVersion = 1;  // 1: the XBOX look's places measured from the player's picture (0.2.0.devbug44)
-constexpr int64_t kMatchVersion = 11;  // 11: tata letak bawaan dari screenshot pengguna; 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
+constexpr int64_t kOldestMatch = 11;  // places saved before this are dropped
+constexpr int64_t kMatchVersion = 12;  // 12: SELECT (back) shown beside START (2026-12-18), the other places kept; 11: tata letak bawaan dari screenshot pengguna; 10: turbo satu tombol geser; 9: tiga tombol turbo NBA; 3: START beside the gear (0.4.2); 4: the clear glass picture's places (0.4.3); 5: LT shown, the gear and START in the top right corner (0.4.5); 6: LT in the top left corner (0.4.6); 7: the gear in the far corner, START left of it (0.6.25); 8: A, B, X, Y and the SKILL stick moved to the right edge so they leave the HUD's name plates clear (0.2.0.devbug18)
 
 void LoadLayout() {
     g_loaded = true;
@@ -705,7 +707,7 @@ void LoadLayout() {
         for (size_t i = 0; i < std::size(kMatchIds); i++)
             if (match == kMatchIds[i]) g_match_mode = uint8_t(i);
         g_scene_auto = t["scene_buttons"].value_or(std::string("auto")) != "all";
-        g_xbox = t["control_type"].value_or(std::string("modern")) == "xbox";
+        g_xbox = false;  // 2026-12-18: CONTROL TYPE dihapus, selalu MODERN (pilihan "xbox" lama diabaikan)
         {
             std::string theme = t["button_theme"].value_or(std::string(kThemeIds[kThemeWhiteLine]));
             g_theme = kThemeWhiteLine;  // 0.2.7: tanpa pilihan tersimpan = WHITE LINE; pilihan eksplisit tetap dihormati
@@ -729,7 +731,8 @@ void LoadLayout() {
             pl.alpha = std::clamp(float((*p)["alpha"].value_or(1.0)), 0.2f, 1.0f);
         }
         // the match look's places, saved beside the menus' ones; a file with none (or from before kMatchVersion) keeps kMatch's
-        for (size_t i = 0; i < kPlaces && t["match_version"].value_or(int64_t(1)) >= kMatchVersion; i++) {
+        const int64_t saved_match = t["match_version"].value_or(int64_t(1));
+        for (size_t i = 0; i < kPlaces && saved_match >= kOldestMatch; i++) {
             const toml::table* p = t["match_controls"][PlaceId(i)].as_table();
             if (!p) continue;
             Place& pl = g_layout_alt[i];
@@ -739,6 +742,9 @@ void LoadLayout() {
             pl.hidden = (*p)["hidden"].value_or(pl.hidden) && Hideable(int(i));
             pl.alpha = std::clamp(float((*p)["alpha"].value_or(1.0)), 0.2f, 1.0f);
         }
+        if (saved_match < kMatchVersion)  // 12: SELECT was a hidden menu control before; it gets kMatch's place and shows
+            for (size_t i = 0; i < kButtonCount; i++)
+                if (kButtons[i].press == kBit + 5) g_layout_alt[i] = kMatch[i];
     } catch (...) {
     }
 }
@@ -843,8 +849,20 @@ int FePrompt(int press) {
     if (press == kAnalogRT) return game::kFePromptRT;
     return -1;
 }
+game::Scene SceneNow();
+// 2026-12-18 (permintaan pengguna): in the front end's menus and submenus A, B, X and Y are on the screen again, in the
+// line skin of a match, as a diamond low on the right (the D-pad stays low on the left)
+bool MenuFace(size_t i) {
+    if (i >= kButtonCount || g_editing) return false;
+    const int p = kButtons[i].press;
+    if (p < kAnalogA || p > kAnalogY) return false;
+    const game::Scene s = SceneNow();
+    return s == game::Scene::Menu || s == game::Scene::Sub;
+}
+// START and SELECT: beside the settings gear in every look and scene (the layout's hidden flag still hides them)
+bool TopPill(int press) { return press == kBit + 4 || press == kBit + 5; }
 std::string FeLabel(size_t i) {
-    if (i >= kButtonCount) return {};
+    if (i >= kButtonCount || MenuFace(i)) return {};
     if (g_xbox && !g_editing) return {};  // 0.2.1: XBOX shows the console pad as it is, no menu pills
     const Button& b = kButtons[i];
     int prompt = FePrompt(b.press);
@@ -949,8 +967,8 @@ bool SceneShown(size_t i, game::Scene s) {
         case game::Scene::Start: return false;  // 0.6.8: touch anywhere (FingerDown/FingerUp), the gear stays (keep)
         // 0.6.20 (the player's request): the menus can be touched now, so A and B are gone from the screen; only the dpad
         // stays. A tap presses A, the hint bar's words press B/X/Y (HintAt)
-        case game::Scene::Menu: return FeDpad(i);  // 0.2.3: the graffiti D-pad is back (the big A Select strip is drawn apart)
-        case game::Scene::Sub: return FeDpad(i);
+        case game::Scene::Menu: return FeDpad(i) || MenuFace(i);  // 0.2.3: the graffiti D-pad is back (the big A Select strip is drawn apart)
+        case game::Scene::Sub: return FeDpad(i) || MenuFace(i);
         default: return true;
     }
 }
@@ -969,8 +987,10 @@ bool ButtonShown(size_t i) {
         if (XboxPreview()) return b.press != kPanel;
         // MATCH (0.2.0, whatever CONTROL TYPE is): the match's controls only: A B X Y, START and the settings gear
         return (b.press >= kAnalogA && b.press < kAnalogY) || b.press == kAnalogLT || b.press == kAnalogRT || b.press == kBit + 6 ||
-               b.press == kBit + 4 || b.press == kPanel;
+               b.press == kBit + 4 || b.press == kBit + 5 || b.press == kPanel;
     }
+    // START and SELECT stand beside the gear whatever the scene (2026-12-18)
+    if (TopPill(b.press)) return !(g_look_match ? g_layout : g_layout_alt)[i].hidden;
     if (const game::Scene s = SceneNow(); s != game::Scene::Off) return SceneShown(i, s);
     if (FeFace(i) || FeDpad(i)) return true;
     // NBA: Y tidak punya fungsi saat menyerang; saat bertahan menggantikan B
@@ -1033,6 +1053,8 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                {"wl_stick_ring", 1.0f}, {"wl_stick_knob", 1.0f}, {"wl_rs_ring", 1.0f}, {"wld_rs_ring", 1.0f}, {"wl_rs_knob", 1.0f},
                {"wl_sprint", 0.4030f}, {"wl_lt", 0.4030f}, {"wl_skip", 0.4030f}, {"wl_press", 0.4030f},
                {"wl_start", 1.0f}, {"wl_gear", 1.0f}, {"wl_dpad", 1.0f},
+               // 2026-12-18: START outside a match (the Xbox menu icon) and SELECT (the Xbox view icon), tools/whiteline_pad_icons.py
+               {"wl_start_x", 1.0f}, {"wl_select", 1.0f},
                // 0.2.7: THEME CUSTOM, cut from the player's one picture by the activity (importTheme); read from custom_theme/ in the
                // settings folder, not the APK (LoadArt). Missing files simply leave these unloaded
                {"cl_a", 1.0f}, {"cl_b", 1.0f}, {"cl_x", 1.0f}, {"cl_y", 1.0f},
@@ -1051,7 +1073,7 @@ const Art* FindArt(std::string_view name) {
 // 0.2.7: the art of the chosen MODERN theme for a skin name (m_*, d_*): WHITE LINE swaps in its own picture where it has one,
 // every other theme (and XBOX) keeps the name's own
 const Art* SkinArt(std::string_view name) {
-    if (g_theme.load() == kThemeCustom && !g_xbox) {
+    if (g_theme.load() == kThemeCustom) {
         // the player's picture has the face buttons and the sticks (attack and defence use the same picture); the pills, the
         // pause sphere and the gear are WHITE LINE's, so a custom theme still has a whole set
         static const std::pair<std::string_view, std::string_view> kCustom[] = {
@@ -1060,26 +1082,22 @@ const Art* SkinArt(std::string_view name) {
             {"d_a", "cl_a"}, {"d_b", "cl_b"}, {"d_x", "cl_x"}, {"d_y", "cl_y"},
             {"m_stick_ring", "cl_stick_ring"}, {"m_stick_knob", "cl_stick_knob"}, {"m_rs_ring", "cl_rs_ring"},
             {"d_rs_ring", "cld_rs_ring"}, {"d_rs_ring", "cl_rs_ring"}, {"m_rs_knob", "cl_rs_knob"},
-            {"m_sprint", "wl_sprint"}, {"m_lt", "wl_lt"}, {"m_skip", "wl_skip"}, {"m_press", "wl_press"},
-            {"m_start", "wl_start"}, {"m_gear", "wl_gear"},
-            {"md_dpad", "cl_dpad"}, {"md_dpad", "wl_dpad"}};  // 0.2.7: the player's D-pad picture, else WHITE LINE's
+            {"md_dpad", "cl_dpad"}};  // 0.2.7: the player's D-pad picture, else WHITE LINE's (below)
         for (const auto& [from, to] : kCustom)
             if (name == from)
                 if (const Art* a = FindArt(to)) return a;
-        return FindArt(name);  // no picture picked yet: LIQUID ORANGE
     }
-    if (g_theme.load() == kThemeWhiteLine && !g_xbox) {
-        static const std::pair<std::string_view, std::string_view> kWhiteLine[] = {
-            {"m_a", "wl_a"}, {"m_b", "wl_b"}, {"m_x", "wl_x"}, {"m_y", "wl_y"},
-            {"d_a", "wld_a"}, {"d_b", "wld_b"}, {"d_x", "wld_x"}, {"d_y", "wld_y"},
-            {"m_stick_ring", "wl_stick_ring"}, {"m_stick_knob", "wl_stick_knob"}, {"m_rs_ring", "wl_rs_ring"},
-            {"d_rs_ring", "wld_rs_ring"}, {"m_rs_knob", "wl_rs_knob"},
-            {"m_sprint", "wl_sprint"}, {"m_lt", "wl_lt"}, {"m_skip", "wl_skip"}, {"m_press", "wl_press"},
-            {"m_start", "wl_start"}, {"m_gear", "wl_gear"}, {"md_dpad", "wl_dpad"}};
-        for (const auto& [from, to] : kWhiteLine)
-            if (name == from)
-                if (const Art* a = FindArt(to)) return a;
-    }
+    // WHITE LINE (2026-12-18: the only built-in look, also what a CUSTOM theme falls back to for what it has no picture of)
+    static const std::pair<std::string_view, std::string_view> kWhiteLine[] = {
+        {"m_a", "wl_a"}, {"m_b", "wl_b"}, {"m_x", "wl_x"}, {"m_y", "wl_y"},
+        {"d_a", "wld_a"}, {"d_b", "wld_b"}, {"d_x", "wld_x"}, {"d_y", "wld_y"},
+        {"m_stick_ring", "wl_stick_ring"}, {"m_stick_knob", "wl_stick_knob"}, {"m_rs_ring", "wl_rs_ring"},
+        {"d_rs_ring", "wld_rs_ring"}, {"m_rs_knob", "wl_rs_knob"},
+        {"m_sprint", "wl_sprint"}, {"m_lt", "wl_lt"}, {"m_skip", "wl_skip"}, {"m_press", "wl_press"},
+        {"m_start", "wl_start"}, {"m_gear", "wl_gear"}, {"md_dpad", "wl_dpad"}};
+    for (const auto& [from, to] : kWhiteLine)
+        if (name == from)
+            if (const Art* a = FindArt(to)) return a;
     return FindArt(name);
 }
 
@@ -1098,6 +1116,12 @@ const Art* ArtOf(size_t i) {
     std::string_view id = kButtons[i].id;
     // the settings gear is the liquid glass sphere everywhere (0.6.2), not only in a match
     if (id == "panel" && !g_editing) return SkinArt("m_gear");
+    // 2026-12-18: SELECT is the Xbox view icon in a circle; START outside a match the Xbox menu icon (in a match, the pause sphere below)
+    if (id == "back")
+        if (const Art* a = FindArt("wl_select")) return a;
+    if (id == "start" && !g_look_match)
+        if (const Art* a = FindArt("wl_start_x")) return a;
+    if (MenuFace(i)) return SkinArt(id == "a" ? "m_a" : id == "b" ? "m_b" : id == "x" ? "m_x" : "m_y");
     if (id.starts_with("dpad_")) {
         id.remove_prefix(5);
         {  // 0.2.0 (the player's request): the graffiti pads (with the NBA Street V3 disc between) in every layout, XBOX too
@@ -1182,6 +1206,13 @@ Place PlaceOf(size_t i) {
         float x = w - (m.x - s[0] * kFeDiamondStep * m.scale) * h;
         return {x / w, m.y + s[1] * kFeDiamondStep * m.scale, (FeIcon(i) ? kFeDiamondR : kFeTriggerR) * m.scale};
     }
+    if (MenuFace(i)) {  // A bottom, B right, X left, Y top, as on the pad
+        constexpr float kStep[4][2] = {{0, 1}, {1, 0}, {-1, 0}, {0, -1}};
+        const float* s = kStep[kButtons[i].press];
+        const MenuPlace& m = g_menu[kMenuDiamond];
+        float x = w - (m.x - s[0] * kFeDiamondStep * m.scale) * h;
+        return {x / w, m.y + s[1] * kFeDiamondStep * m.scale, kFeDiamondR * m.scale};
+    }
     if (FeDpad(i)) {
         constexpr float kStep[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};  // up, down, left, right
         const float* s = kStep[kButtons[i].press - kBit];
@@ -1190,7 +1221,9 @@ Place PlaceOf(size_t i) {
     }
     if (SceneCorner(i)) return {kSceneCornerX, kSceneCornerY, kSceneCornerR};  // SKIP and START: the bottom right corner
     // outside a match the gear stands where the match look puts it, in the top right corner (0.6.2)
-    if (i < kButtonCount && kButtons[i].press == kPanel && !g_look_match && !g_editing) return kMatch[i];
+    // 2026-12-18: and so do START and SELECT beside it, at the match layout's places (the player's, once edited)
+    if (i < kButtonCount && (kButtons[i].press == kPanel || TopPill(kButtons[i].press)) && !g_look_match && !g_editing)
+        return g_layout_alt[i];
     return g_layout[i];
 }
 
@@ -2869,7 +2902,7 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
             }
         }
         const float opacity = g_opacity;
-        if (g_look_match && !g_xbox && b.press >= kAnalogA && b.press <= kAnalogY) g_opacity *= kSkinAlpha;
+        if ((g_look_match || MenuFace(i)) && !g_xbox && b.press >= kAnalogA && b.press <= kAnalogY) g_opacity *= kSkinAlpha;
         DrawArt(dl, *art, ImVec2(cx, cy), on ? hh * 0.92f : hh, ArtTint(on, fade));
         g_opacity = opacity;
         if (!menu_caption.empty()) DrawCaption(dl, i, cx, cy, fade, menu_caption.c_str());
@@ -3439,32 +3472,16 @@ const char* SceneButtonsName() {
     return g_scene_auto ? "AUTO" : "ALL";
 }
 
-// XBOX, TOUCH (COMING SOON) or MODERN: the type of the controls (CONTROL TYPE); XBOX = the whole console pad in menus and matches, menus not touchable
-const char* ControlTypeName() {
-    std::lock_guard lock(g_lock);
-    EnsureLayout();
-    return g_xbox ? "XBOX" : g_touch_soon ? "TOUCH (COMING SOON)" : "MODERN";
-}
+// 2026-12-18: CONTROL TYPE dihapus dari panel; selalu MODERN (fungsi dipertahankan untuk host.h)
+const char* ControlTypeName() { return "MODERN"; }
 
-void StepControlType(int step) {
-    std::lock_guard lock(g_lock);
-    EnsureLayout();
-    // urutan: XBOX, TOUCH (COMING SOON), MODERN
-    const int now = g_xbox ? 0 : g_touch_soon ? 1 : 2;
-    const int next = (now + (step < 0 ? 2 : 1)) % 3;
-    g_xbox = next == 0;
-    g_touch_soon = next == 1;
-    g_selected = -1;
-    g_fingers.clear();
-    Recount();
-    SaveLayout();
-}
+void StepControlType(int) {}
 
 // 0.2.7: the row THEME shows only while CONTROL TYPE is MODERN (not XBOX, not TOUCH (COMING SOON))
 bool ControlThemeShown() {
     std::lock_guard lock(g_lock);
     EnsureLayout();
-    return !g_xbox && !g_touch_soon;
+    return true;  // 2026-12-18: THEME selalu tampil (hanya MODERN)
 }
 
 bool ControlThemeCustom() {

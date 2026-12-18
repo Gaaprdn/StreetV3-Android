@@ -13,3 +13,6 @@ Baca urut: file ini, `ROADMAP.md`, `CATATAN_BUG.md`. Jangan baca seluruh repo; b
 5. Jangan masukkan `default.xbe` ke repo atau zip. Jangan ubah `.github/` tanpa diminta.
 6. Package: `Recomp.PrdnID.NbaStreetV3`.
 7. Jangan ubah resolusi (`render_percent`, `RenderScale`) kecuali diminta.
+8. Setiap update menaikkan versi di `src/common/version.h` (0.1.0 Beta, lalu 0.1.1, 0.1.2, ...; update besar naik minor) dan ditulis di `CHANGELOG.md`.
+9. Zip hasil kerja: nama wajib `StreetV3.zip`, isi HANYA file yang diubah/ditambah (path relatif root repo, tanpa folder induk). Perubahan sesi sebelumnya yang belum dipasang pengguna ikut digabung.
+10. Setiap log (hud_diag.log, gpu_diag.log, crash.log, log baru apa pun) WAJIB memuat versi game (`APP_VERSION_FULL`, di Java `versionName`) pada baris pertamanya, supaya log bisa dicocokkan dengan build. Log baru tanpa versi tidak boleh ditambahkan.

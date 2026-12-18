@@ -428,7 +428,6 @@ constexpr Row kGraphicsCustomRows[] = {
 
 constexpr Row kTouchRows[] = {
     {Kind::Heading, -1, "TOUCH"},
-    {Kind::Value, kControlType, "CONTROL TYPE"},
     // .devbug39 (permintaan pengguna): MATCH LAYOUT, MATCH BUTTONS, MENU BUTTONS tidak ditampilkan (nilainya tetap AUTO);
     // STICK MODE berganti nama ANALOG MODE
     {Kind::Value, kStickMode, "ANALOG MODE"},
@@ -448,7 +447,6 @@ constexpr Row kTouchRows[] = {
 // 0.2.7: the same page with THEME under CONTROL TYPE, shown while CONTROL TYPE is MODERN
 constexpr Row kTouchModernRows[] = {
     {Kind::Heading, -1, "TOUCH"},
-    {Kind::Value, kControlType, "CONTROL TYPE"},
     {Kind::Value, kControlTheme, "THEME"},
     {Kind::Value, kStickMode, "ANALOG MODE"},
     {Kind::Value, kTouchOpacity, "CONTROLS OPACITY"},
@@ -466,7 +464,6 @@ constexpr Row kTouchModernRows[] = {
 // 0.2.7: and with THEME = CUSTOM, the row that picks the picture
 constexpr Row kTouchCustomRows[] = {
     {Kind::Heading, -1, "TOUCH"},
-    {Kind::Value, kControlType, "CONTROL TYPE"},
     {Kind::Value, kControlTheme, "THEME"},
     {Kind::Link, kThemeExample, "DOWNLOAD EXAMPLE IMAGES"},
     {Kind::Link, kThemeUploadAttack, "UPLOAD ATTACK IMAGE"},
@@ -1205,7 +1202,7 @@ void DrawFooter() {
     {
         // the version in a dark red chip, after the credit
         const float cx0 = 114 + TextWidth("Port by PrdnID", kCreditText) / g_art_s + 22;
-        const char* vt = "v" APP_VERSION_FULL;
+        const char* vt = "v" APP_VERSION_FULL " (" APP_VERSION_STAGE ")";  // 2026-12-18: "v0.1.0 (Beta)"
         float vs = kVersionText;
         const float vw = TextWidth(vt, vs) / g_art_s, chip_w = std::max(117.0f, vw + 34);
         ImGui::GetWindowDrawList()->AddRectFilled(At(cx0, 556), At(cx0 + chip_w, 600), IM_COL32(82, 36, 44, 255), 22 * g_art_s);
@@ -1280,7 +1277,7 @@ void DrawPanel() {
         dl->AddRect(At(80, 55), At(1260, 640), kGlassEdge, 30 * u, 0, std::max(1.5f, 2 * u));
         ImGui::SetWindowFontScale(em / base);
         DrawTitle();
-        ImGui::SetCursorScreenPos(At(kRowLeft, 127));
+        ImGui::SetCursorScreenPos(At(kRowLeft, 140));  // 2026-12-18: lowered from 127, the first row touched the tab pill (ends at 128)
         ImGui::BeginChild("##rows", ImVec2(1132 * u, (kRowH * 9 + kRowGap * 8) * u), ImGuiChildFlags_NavFlattened);
         g_hovered_box = -1;
         if (g_music_tab) DrawMusic(em);
