@@ -5,9 +5,10 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.19"
+#define APP_VERSION "0.1.20"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.1.20 (2026-12-19): ikon aplikasi diganti (gambar STREET V3 pengguna); menu pause dikenali dari pembacaan ovl.viv@8889088 sehingga memakai tombol menu, bukan tombol match.
 // 0.1.19 (2026-12-19): tata letak bawaan match dan menu disamakan dengan screenshot pengguna (ukuran dan posisi).
 // 0.1.18 (2026-12-18): perampingan proyek: 11 gambar sentuh xc_* tak terpakai dibuang dari aset (APK lebih kecil); tidak ada perubahan perilaku.
 // 0.1.17 (2026-12-18): ikon match hanya saat pertandingan: InMatch() butuh status pertandingan hidup di memori game, bukan hanya nama file; MATCH LAYOUT ON dibuang.

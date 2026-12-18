@@ -174,7 +174,9 @@ void PollPossession();  // src/game/possession_log.cpp, any thread: baca siapa p
 bool MatchPaused();  // src/game/possession_log.cpp, any thread (0.6.23): the pause menu is taken to be up (Start in play, movement state silent since)
 void PauseObservePad(bool a_down, bool b_down, bool up_down, bool down_down);  // src/game/possession_log.cpp (0.6.29)
 int PauseDepth();  // src/game/possession_log.cpp (0.6.30)
-void PauseNoteStart();  // src/game/scene_state.cpp: a Start edge in a match
+void PauseNoteStart();  // native/input.cpp (0.1.20): a Start edge, closes the pause menu when it is up
+void PauseOff(const char* why);  // src/game/possession_log.cpp (0.1.20): the pause menu is taken to be closed
+bool InMatchFile();  // src/game/match_state.cpp (0.1.20): the match file flag alone
 bool PlayActive();  // src/game/possession_log.cpp, any thread: the player's movement state ran a moment ago (play, not a trick scene or a replay)
 // the front end's scene (src/game/scene_state.cpp), what the touch controls fit: Off = none of them (a match, where MATCH
 // BUTTONS rules); Clean = EA logo, FIFA licence screen, boot (the gear alone); Skip = a film plays (A); Start = PRESS START

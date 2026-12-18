@@ -1,3 +1,9 @@
+## 0.1.20 (Beta, belum dirilis)
+
+- Ikon aplikasi diganti dengan gambar STREET V3 dari pengguna (adaptive icon: gambar utuh di zona aman, latar buram dari gambar yang sama; PNG lama di mipmap-* ikut diganti).
+- Koreksi: menu PAUSE di dalam pertandingan (Resume Game, Trick Book, Options, dst.) kini memakai tombol menu (D-pad, A B X Y), bukan tombol match. Pause dikenali dari game membuka overlay pause (ovl.viv), karena flag pause lama tidak pernah berubah. Start menutup menu pause.
+- hud_diag.log mencatat baris `jeda: v3 menu_pause=.. sebab=..` tiap pause dibuka atau ditutup.
+
 ## 0.1.19 (Beta, belum dirilis)
 
 - Tata letak bawaan disamakan dengan screenshot pengguna (2400x1080): match (stik kiri, Turbo di kiri atas stik, Steal/Block/Switch, stik SKILL, tiga tombol atas) dan menu (D-pad, berlian A B X Y). Pengguna yang sudah punya layout.toml perlu menekan RESET di Edit Layout.

@@ -41,16 +41,22 @@ void LogChange(bool now, bool file, int64_t age) {
 }
 }  // namespace
 
+namespace game {
+void PauseOff(const char* why);  // src/game/possession_log.cpp (0.1.20)
+}
+
 namespace kernel {
 void NoteFileOpen(const std::string& name) {
     if (Has(name, "enviro.ast")) {
         g_alive_ms.store(0, std::memory_order_relaxed);  // pertandingan baru harus terbaca hidup dulu
         g_why.store(1, std::memory_order_relaxed);
         g_match.store(true, std::memory_order_relaxed);
+        game::PauseOff("Enviro.ast baru");  // 0.1.20: pertandingan baru tidak mewarisi menu pause lama
     } else if (Has(name, "ldscreen.viv")) {
         g_why.store(2, std::memory_order_relaxed);
         g_match.store(false, std::memory_order_relaxed);
         g_alive_ms.store(0, std::memory_order_relaxed);
+        game::PauseOff("ldscreen.viv");
     }
 }
 }  // namespace kernel
@@ -60,6 +66,9 @@ namespace game {
 void NoteMatchLive(bool alive) {
     if (alive) g_alive_ms.store(NowMs(), std::memory_order_relaxed);
 }
+
+// 0.1.20: bendera file saja (pertandingan dimuat); dipakai pendeteksi menu pause, yang tidak boleh menunggu bacaan "hidup"
+bool InMatchFile() { return g_match.load(std::memory_order_relaxed); }
 
 bool InMatch() {
     const bool file = g_match.load(std::memory_order_relaxed);

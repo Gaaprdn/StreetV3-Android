@@ -1,5 +1,6 @@
 // NBA Street V3, tahap 1: log penguasaan bola (hook) dan status jeda.
 // Kode FIFA Street 2 dibuang. Selain MatchPaused(), fungsinya kosong supaya pemanggilnya tetap bisa dikompilasi.
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -13,6 +14,7 @@
 
 namespace game {
 void NoteMatchLive(bool alive);  // src/game/match_state.cpp (0.1.17)
+bool InMatchFile();              // src/game/match_state.cpp (0.1.20): bendera file saja, tanpa syarat "hidup"
 }
 
 namespace {
@@ -255,6 +257,34 @@ void UpdateBall() {
                  has, applied, r.numhas, r.game, r.game2, known ? int(r.holder_team == r.my_team) : -1, r.holder, r.holder_team, r.slot, r.mine, r.my_team,
                  r.side, r.ci, r.mode, r.h0, r.h1, r.table, mine_tm, g_learn.votes[0], g_learn.votes[1], r.src, unsigned(r.hum), r.hctl, r.tside);
 }
+
+// 0.1.20 (permintaan pengguna: di menu PAUSE tombol yang tampil harus tombol menu, bukan tombol match).
+// TERUKUR dari hud_diag.log 0.1.19: u8[m+0x169] tetap 0 sepanjang pertandingan (satu baris `jeda:` saja, paused=0) walau Start
+// ditekan tiga kali (319,35 dtk, 320,28, 324,19). Pada tiap Start yang MEMBUKA menu pause game membaca D:\fe\ovl.viv di posisi 8889088
+// (152 byte, lalu 61471 byte) dan anims.viv; Start yang menutup (320,28) tidak membaca file apa pun. Jadi:
+//   buka  = pembacaan ovl.viv@8889088 saat pertandingan (NotePauseOverlay, dipanggil PatchRead di text_patch.cpp)   [TERUKUR 2 kali]
+//   tutup = Start (TERUKUR 1 kali), A pada baris pertama "Resume Game" tanpa kursor digeser, ldscreen.viv/Enviro.ast baru   [DUGAAN]
+//   submenu: A pada baris lain naik satu tingkat, B turun satu tingkat; B di tingkat atas TIDAK menutup (DUGAAN, aman: Start selalu menutup)
+// Setiap perubahan ditulis ke hud_diag.log (baris `jeda: v3`).
+std::atomic<bool> g_pause_open{false};
+std::atomic<int> g_pause_depth{0};
+std::atomic<int> g_pause_net{0};         // geseran kursor atas/bawah di tingkat atas sejak dibuka (0 = baris Resume)
+std::atomic<int64_t> g_pause_since{0};   // ms, kapan terbuka
+int64_t PauseNowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+void PauseSet(bool open, const char* why) {
+    const bool was = g_pause_open.exchange(open);
+    if (open) {
+        g_pause_since.store(PauseNowMs());
+        g_pause_depth.store(0);
+        g_pause_net.store(0);
+    } else {
+        g_pause_depth.store(0);
+        g_pause_net.store(0);
+    }
+    if (was != open) hudlog::Line("jeda: v3 menu_pause=%d sebab=%s", open ? 1 : 0, why);
+}
 }  // namespace
 
 namespace game {
@@ -262,15 +292,43 @@ bool ReplayHudUp() { return false; }
 void SilentMeansAttack(int64_t) {}
 bool PlayActive() { return true; }
 bool HighlightUp(int64_t) { return false; }
-void PauseOff(const char*) {}
+void PauseOff(const char* why) { PauseSet(false, why ? why : "reset"); }
+// dipanggil dari kernel::PatchRead (text_patch.cpp) pada tiap pembacaan file; hanya ovl.viv@8889088 di dalam pertandingan membuka pause
+void NotePauseOverlay() {
+    if (InMatchFile()) PauseSet(true, "ovl.viv@8889088");
+}
 bool MatchPaused() {
     const PauseRaw r = ReadPause();
     LogPause(r);
-    return r.paused == 1;
+    return r.paused == 1 || g_pause_open.load(std::memory_order_relaxed);
 }
-void PauseNoteStart() {}
-void PauseObservePad(bool, bool, bool, bool) {}
-int PauseDepth() { return 0; }
+// tepi Start (native/input.cpp, port 0): menutup menu pause. Start yang MEMBUKA datang sebelum pembacaan ovl.viv (319,35 lalu 319,42), jadi
+// bila menu baru terbuka (<250 ms) tepi itu diabaikan.
+void PauseNoteStart() {
+    if (!g_pause_open.load()) return;
+    if (PauseNowMs() - g_pause_since.load() < 250) return;
+    PauseSet(false, "start");
+}
+void PauseObservePad(bool a_down, bool b_down, bool up_down, bool down_down) {
+    static bool a_was = false, b_was = false, up_was = false, down_was = false;
+    const bool a = a_down && !a_was, b = b_down && !b_was, up = up_down && !up_was, down = down_down && !down_was;
+    a_was = a_down; b_was = b_down; up_was = up_down; down_was = down_down;
+    if (!g_pause_open.load()) return;
+    if (PauseNowMs() - g_pause_since.load() < 250) return;
+    const int depth = g_pause_depth.load();
+    if (depth == 0) {
+        if (up) g_pause_net.fetch_sub(1);
+        if (down) g_pause_net.fetch_add(1);
+        if (a) {
+            if (g_pause_net.load() == 0) PauseSet(false, "A pada Resume");
+            else g_pause_depth.store(1);
+        }
+    } else {
+        if (a) g_pause_depth.store(depth + 1);
+        if (b) g_pause_depth.store(depth - 1);
+    }
+}
+int PauseDepth() { return g_pause_open.load() ? g_pause_depth.load() : 0; }
 void ResetPossessionRole() {}
 void PollPossession() { UpdateBall(); }
 bool InMatch();  // src/game/match_state.cpp (common/options.h): tidak ikut di-include di sini; error build 0.1.3 "undeclared identifier InMatch"

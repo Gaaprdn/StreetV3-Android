@@ -33,6 +33,8 @@ bool InMatch();      // src/game/match_state.cpp
 bool MatchPaused();  // src/game/possession_log.cpp
 void PollPossession();  // src/game/possession_log.cpp: tim pengguna memegang bola atau tidak
 void NotePadA(bool a_down);  // src/game/possession_log.cpp (0.1.3): pelajari tim pengguna dari umpan A
+void PauseNoteStart();  // src/game/possession_log.cpp (0.1.20)
+void PauseObservePad(bool a_down, bool b_down, bool up_down, bool down_down);  // src/game/possession_log.cpp (0.1.20)
 }
 
 namespace input {
@@ -604,6 +606,15 @@ Pad Poll(int port) {
     touch::Apply(port, p);
     if (app::kGame.pad) app::kGame.pad(port, p);
     if (port == 0) game::NotePadA(p.analog[0] > 0x20);  // 0.1.3: A (Pass) mengajari tim pengguna
+    // 0.1.20: menu pause terbuka/tertutup dilacak dari tombol yang diberikan ke game (Start menutup; A/B/atas/bawah menelusuri baris)
+    if (port == 0) {
+        constexpr uint16_t kStart = 1u << 4;
+        static bool start_was = false;
+        const bool start = (p.buttons & kStart) != 0;
+        if (start && !start_was) game::PauseNoteStart();
+        start_was = start;
+        game::PauseObservePad(p.analog[0] > 0x20, p.analog[1] > 0x20, (p.buttons & 1u) != 0, (p.buttons & 2u) != 0);
+    }
     // tahap 6: what the game is given, one line per change of the buttons (needs HUD LOG on)
     if (port == 0) {
         static uint32_t was = 0;

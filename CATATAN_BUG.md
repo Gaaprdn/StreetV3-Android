@@ -443,3 +443,13 @@ Versi 0.1.18 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat).
   layout.toml lama tetap menang: tekan RESET di Edit Layout. Belum dikompilasi, belum diuji di HP.
   BELUM SELESAI: Options di menu PAUSE dalam match masih memakai tampilan match. FrontScene() stub Off, PauseDepth() 0, FeMenuShown() false, dan u8[m+0x169] (MatchPaused) belum pernah terbukti true.
   Options dari menu utama sudah memakai D-pad (bukan match). Perlu log `jeda:` / `match:` dari hud_diag.log saat di pause->Options, atau analisis XBE untuk flag pause yang benar.
+
+- 2026-12-19 (0.1.20, permintaan pengguna: ganti ikon; cek posisi pause supaya tombol menu, bukan tombol match). TERUKUR dari hud_diag.log 0.1.19 (357 dtk, m=1 sejak 107 dtk):
+  (1) `jeda: v2 paused=0` hanya satu baris, tidak pernah berubah, walau Start ditekan di 319,35, 320,28, 324,19 dtk. Jadi u8[[[0x46701C]+8]+0x169] BUKAN flag pause lokal (terbukti salah, bukan lagi dugaan).
+  (2) Tiap Start yang membuka pause diikuti `read ovl.viv pos=8889088 len=152` lalu `len=61471` (319,42 dan 324,25 dtk) dan bacaan anims.viv; Start kedua (320,28, menutup) tidak membaca file. Enviro.ast tetap dibaca selama pause, `bola:` pemegang=0 dan audio game turun ke 0.023 (mulai 333 dtk) sepanjang pause kedua.
+  Perbaikan: text_patch.cpp (kernel::PatchRead dipanggil SDK pada tiap pembacaan, tanpa syarat HUD LOG) memanggil game::NotePauseOverlay bila nama berakhir ovl.viv dan pos == 8889088; possession_log.cpp menyimpan g_pause_open (buka = itu; tutup = Start, A pada baris Resume tanpa kursor digeser, ldscreen.viv/Enviro.ast baru).
+  A/B/atas/bawah dilacak lewat PauseObservePad (input.cpp, port 0): A pada baris lain = submenu (PauseDepth 1+), B turun satu tingkat. MatchPaused() kini true saat g_pause_open, jadi touch.cpp WantMatch() memilih tampilan menu (g_menu: D-pad, A B X Y).
+  DUGAAN, belum diuji di HP: (a) B di tingkat atas TIDAK menutup pause (bila ternyata menutup, tampilan menu bertahan sampai Start); (b) "baris Resume = baris pertama dan kursor awal" (bila A pada Resume tidak menutup tampilan, tekan Start); (c) ovl.viv@8889088 hanya dibaca untuk menu pause (Trick Book/Options memakai halaman lain, mungkin membaca ovl.viv di posisi lain; tidak mempengaruhi karena submenu tetap dalam keadaan pause).
+  Bila masih salah: kirim hud_diag.log baru, lihat baris `jeda: v3 menu_pause=..` dan `pad:` di sekitarnya.
+  Ikon: app/src/main/res/drawable-nodpi/ic_launcher_art.png (latar buram), ic_launcher_fg.png (gambar 70% kanvas, tampak utuh di mask bulat/squircle), mipmap-*/ic_launcher.png (cadangan). Terukur: g++ -fsyntax-only lolos untuk possession_log.cpp, match_state.cpp, text_patch.cpp; input.cpp dan touch.cpp tidak bisa dikompilasi di sini (tanpa SDL3). Belum dibuild/diuji di HP.
+
