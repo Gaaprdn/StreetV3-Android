@@ -1,3 +1,7 @@
+## 0.1.19 (Beta, belum dirilis)
+
+- Tata letak bawaan disamakan dengan screenshot pengguna (2400x1080): match (stik kiri, Turbo di kiri atas stik, Steal/Block/Switch, stik SKILL, tiga tombol atas) dan menu (D-pad, berlian A B X Y). Pengguna yang sudah punya layout.toml perlu menekan RESET di Edit Layout.
+
 ## 0.1.18 (Beta, belum dirilis)
 
 - Perampingan: 11 gambar sentuh yang tidak dipakai (xc_back, xc_start, xc_logo, xc_lt, xc_rt, xc_black, xc_white, xc_ls_ring, xc_ls_knob, xc_rs_ring, xc_rs_knob) dibuang dari aset APK. Tidak ada perubahan perilaku.

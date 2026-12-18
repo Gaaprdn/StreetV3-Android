@@ -499,14 +499,14 @@ constexpr Layout kRacing = {{
 // 0.1.9 (permintaan pengguna 2026-12-18): tata letak match KEMBALI ke yang lama (dipulihkan dari APK sebelum 0.1.8): stik kiri, stik SKILL,
 // A B X Y busur, turbo, START, BACK dan gerigi. D-pad, BLACK, WHITE dan R3 tersembunyi. Skin match tetap white line.
 constexpr Layout kMatch = {{
-    {0.8121f, 0.8843f, 0.0870f}, {0.9233f, 0.5796f, 0.0870f}, {0.8300f, 0.6685f, 0.0870f}, {0.9233f, 0.5796f, 0.0870f},
-    {0.1392f, 0.2148f, 0.0750f}, {0.7280f, 0.6900f, 0.0750f},
-    {0.9050f, 0.0750f, 0.0500f}, {0.8470f, 0.0750f, 0.0500f}, {0.9630f, 0.0750f, 0.0500f},
+    {0.8117f, 0.8843f, 0.0815f}, {0.9229f, 0.5787f, 0.0815f}, {0.8300f, 0.6685f, 0.0815f}, {0.9229f, 0.5787f, 0.0815f},
+    {0.1392f, 0.2148f, 0.0722f}, {0.7280f, 0.6900f, 0.0722f},
+    {0.9050f, 0.0741f, 0.0463f}, {0.8467f, 0.0741f, 0.0463f}, {0.9630f, 0.0741f, 0.0463f},  // 0.1.19: jari-jari terukur dari screenshot pengguna
     {0.0750f, 0.2800f, 0.0450f, true}, {0.0750f, 0.4600f, 0.0450f, true}, {0.0350f, 0.3700f, 0.0450f, true}, {0.1150f, 0.3700f, 0.0450f, true},
     {0.33f, 0.075f, 0.036f},
-    {0.7750f, 0.5000f, 0.0750f}, {0.5600f, 0.6200f, 0.0450f, true},  // L3 (tempat turbo), R3
+    {0.2250f, 0.4074f, 0.0722f}, {0.5600f, 0.6200f, 0.0450f, true},  // L3 (tempat turbo, 0.1.19: kiri atas stik sesuai screenshot), R3
     {0.9150f, 0.4000f, 0.0400f, true}, {0.0850f, 0.4000f, 0.0400f, true},  // BLACK, WHITE: tidak ada di match
-    {0.1472f, 0.7391f, 0.1848f}, {0.9242f, 0.8333f, 0.1340f},  // stik kiri, stik SKILL
+    {0.1458f, 0.7343f, 0.1806f}, {0.9242f, 0.8333f, 0.1315f},  // stik kiri, stik SKILL (0.1.19: terukur dari screenshot)
 }};
 
 constexpr float kStickZone = 0.42f;    // share of the width from the left a touch takes the stick in
@@ -617,7 +617,9 @@ constexpr const char* kMenuIds[kMenuGroups] = {"dpad", "buttons"};
 using MenuLayout = std::array<MenuPlace, kMenuGroups>;
 // 0.6.20: the dpad lower (y 0.74 -> 0.80; its lowest button's edge at 0.94 of the height)
 constexpr float kOldMenuDpadY = 0.74f;
-constexpr MenuLayout kMenuDefaults = {{{0.15f, 0.66f, 1}, {0.19f, 0.70f, 1}}};
+// 0.1.19 (screenshot pengguna 2400x1080, 1000159161.png): D-pad tengah (422, 775) px, cakram jari-jari 185 px; berlian A B X Y tengah (2098, 710) px,
+// jarak 157 px. x dalam tinggi layar (D-pad dari kiri, berlian dari kanan), skala = ukuran terukur / ukuran skala 1
+constexpr MenuLayout kMenuDefaults = {{{0.3907f, 0.7176f, 1.08f}, {0.2796f, 0.6574f, 1.21f}}};
 constexpr float kMenuMinScale = 0.6f, kMenuMaxScale = 2.5f;
 MenuLayout g_menu = kMenuDefaults, g_menu_before = kMenuDefaults;
 bool g_edit_menus = false;  // editor preview: front-end menu controls

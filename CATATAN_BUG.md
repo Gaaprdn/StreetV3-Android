@@ -436,3 +436,10 @@ Versi 0.1.18 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat).
   lewat GitHub: .github/workflows/ekstrak.yml, ikon pensil). Setelah `unzip` ia membaca HAPUS.txt dan menghapus baris berformat `HAPUS: <path>`; path dilindungi/tidak valid dilewati (kosong, `.`, `/...`, memuat `..`, `.git*`, .github,
   src, native, app, sdk, tools, config, gradle*, build.gradle, settings.gradle, CMakeLists.txt, default.xbe.enc). Terukur di sandbox (git repo tiruan): 13 path terhapus, isi 37,0 MB menjadi 11,8 MB; path terlarang dilewati; YAML terbaca.
   Belum pernah dijalankan di GitHub Actions. Format HAPUS.txt berubah: hanya baris `HAPUS: ` yang diproses; tulis ulang HAPUS.txt tiap perampingan berikutnya.
+
+- 2026-12-19 (0.1.19, permintaan pengguna: tombol bawaan sama dengan screenshot, ukuran dan posisi): TERUKUR dari 3 screenshot 2400x1080 (perkiraan piksel dari gambar, bukan dari layout.toml):
+  match: stik kiri (350,793) r195 -> 0.1458/0.7343/0.1806; Turbo (540,440) r78 -> 0.225/0.4074/0.0722 (sebelumnya kanan, 0.775/0.5); A/X/Y(B)/stik SKILL sudah sama, hanya jari-jari A B X Y 0.087 -> 0.0815;
+  tombol atas r 0.05 -> 0.0463. menu: D-pad (422,775) -> g_menu x 0.3907 y 0.7176 skala 1.08; berlian tengah (2098,710) langkah 157 px -> x 0.2796 y 0.6574 skala 1.21 (skala dari kFeDpadStep/kFeDiamondStep, DUGAAN +-5%).
+  layout.toml lama tetap menang: tekan RESET di Edit Layout. Belum dikompilasi, belum diuji di HP.
+  BELUM SELESAI: Options di menu PAUSE dalam match masih memakai tampilan match. FrontScene() stub Off, PauseDepth() 0, FeMenuShown() false, dan u8[m+0x169] (MatchPaused) belum pernah terbukti true.
+  Options dari menu utama sudah memakai D-pad (bukan match). Perlu log `jeda:` / `match:` dari hud_diag.log saat di pause->Options, atau analisis XBE untuk flag pause yang benar.
