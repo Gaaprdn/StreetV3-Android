@@ -1,0 +1,1 @@
+Boleh dihapus (tidak dipakai): app/src/main/assets/touch/xc_back.png xc_start.png xc_logo.png xc_lt.png xc_rt.png xc_black.png xc_white.png xc_ls_ring.png xc_ls_knob.png xc_rs_ring.png xc_rs_knob.png

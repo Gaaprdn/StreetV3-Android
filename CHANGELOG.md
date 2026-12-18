@@ -1,3 +1,13 @@
+## 0.1.11 (Beta, belum dirilis)
+
+- Tema WHITE LINE kini punya 3 jenis gambar: match attack, match defense, dan menu. Gambar menu = Xbox Classic (D-pad utuh dan A B X Y) di menu, submenu, dan pause. Gerigi, START, SELECT tetap white line. CUSTOM tetap memakai gambar pengguna.
+
+## 0.1.10 (Beta, belum dirilis)
+
+- Tema XBOX CLASSIC dihapus. Pilihan tema tinggal WHITE LINE (yang dipakai sekarang) dan CUSTOM; START, BACK, dan gerigi memakai skin white line. Pilihan tersimpan lama "xbox_classic" dibaca sebagai WHITE LINE.
+- Menu pause dan semua submenunya (Controller Layout, Options, dst.) kini memakai tampilan menu: D-pad dan A B X Y, bukan kontrol match.
+- Edit Layout, halaman D-PAD: mengatur posisi dan ukuran D-pad serta A B X Y yang tampil di menu dan pause.
+
 ## 0.1.9 (Beta, belum dirilis)
 
 - Koreksi 0.1.8: skin XBOX CLASSIC dan tombol bawaan (D-pad, A X Y B, START, BACK, logo Xbox) hanya berlaku di luar match: menu, pause, submenu, dll. Saat match, tata letak dan skin match yang lama dipakai lagi (stik kiri, stik SKILL, A B X Y busur, turbo, START, BACK, gerigi; tanpa D-pad).

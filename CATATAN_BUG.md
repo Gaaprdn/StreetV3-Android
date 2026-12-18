@@ -362,3 +362,18 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
   dan stik SKILL tampil; D-pad dan R3 tersembunyi; BLACK/WHITE (baru) tersembunyi. Classic() sekarang false saat g_look_match, jadi match memakai
   skin match/white line seperti sebelum 0.1.8 dan Edit Layout match kembali ke daftar lamanya. kMatchVersion/kOldestMatch 14: layout match tersimpan
   (termasuk bawaan 0.1.8 yang salah) diganti sekali. Nilai hidden LT/RT dari tabel lama diambil apa adanya. Belum dikompilasi, belum diuji di HP.
+
+- 2026-12-18 (0.1.10, permintaan pengguna: hapus tema XBOX CLASSIC, sisa WHITE LINE + CUSTOM; menu pause pakai D-pad; Edit Layout D-pad mengatur tombol menu): native/touch.cpp:
+  semua kode xc_* (SkinArt, ClassicArt, DrawClassicDpad, stik, tint turbo, kSkinVersion) dihapus; kThemeCount 2. WantMatch() sekarang juga false bila
+  game::PauseDepth() > 0 atau game::FeMenuShown() (screenshot Controller Layout dari menu pause masih menampilkan stik dan Turbo karena MatchPaused()
+  tidak melihat submenu pause). DUGAAN: FeMenuShown()/PauseDepth() benar untuk layar itu; belum diuji. MenuGroup/ButtonShown halaman D-PAD memuat A B X Y menu
+  (kMenuDiamond) selain D-pad. File xc_*.png, tools/xbox_classic_art.py, tools/ref/xbox_classic_set.jpg tidak dipakai lagi dan boleh dihapus. Belum dikompilasi.
+
+- 2026-12-18 (CATATAN pengguna, struktur skin): tema kontrol WHITE LINE punya 3 jenis gambar: (1) MATCH ATTACK (wl_*), (2) MATCH DEFENSE (wld_*),
+  (3) MENU (gambar yang dikirim pengguna). BELUM JELAS: apakah "gambar menu" = gambar Xbox Classic (tools/ref/xbox_classic_set.jpg, xc_*.png) atau screenshot
+  Controller Layout; sampai dikonfirmasi, JANGAN hapus xc_*.png dan tools/xbox_classic_art.py (HAPUS.txt 0.1.10 ditunda). Kode saat ini: menu memakai md_dpad dan d_*
+  (wl_dpad, wld_*); belum ada set gambar menu terpisah.
+
+- 2026-12-18 (0.1.11, konfirmasi pengguna: gambar MENU = gambar Xbox Classic): ArtOf: MenuFace memakai xc_a/b/x/y, D-pad menu satu gambar xc_dpad (setengah lebar 619*u = 0.157
+  tinggi layar x skala; dugaan, lengan salib sejajar bantalan, belum dilihat di HP). Hanya xc_a, xc_b, xc_x, xc_y, xc_dpad dipakai; xc_back/start/logo/lt/rt/black/white/ls_*/rs_* boleh dihapus.
+  Rencana skin: WHITE LINE = match attack (wl_*), match defense (wld_*), menu (xc_*). Belum dikompilasi.
