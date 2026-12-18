@@ -39,7 +39,6 @@ PauseRaw ReadPause() {
 
 // baris "jeda:" pertama dan setiap perubahan (perlu HUD LOG aktif). Tanpa baris ini di log = APK belum memuat kode ini.
 void LogPause(const PauseRaw& r) {
-    if (!hudlog::On()) return;
     static std::mutex lock;
     static PauseRaw last;
     static bool first = true;
@@ -163,10 +162,6 @@ void UpdateBall() {
             applied = has;
             touch::SetDefending(has == 0);  // tim tanpa bola = tombol "tanpa bola"
         }
-    }
-    if (!hudlog::On()) {
-        last = r;
-        return;
     }
     const int64_t now = int64_t(std::time(nullptr));
     if (r == last && now - beat < 5) return;

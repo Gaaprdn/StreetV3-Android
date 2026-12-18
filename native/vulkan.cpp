@@ -627,7 +627,7 @@ void ReplaceOnce(std::string& src, const std::string& from, const std::string& t
 // Not for targets that are not 4:3 (shadow maps, cubes). always2d: the draw is XYZRHW (every vertex is screen space).
 std::string HudSqueeze(std::string src, bool always2d) {
     ReplaceOnce(src, "    precise float4 p = oPos;\n",
-                std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "oPos.w == 0") + ";\n");
+                std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "(oPos.w == 0 || (ext.y > 0 && oPos.w == 1))") + ";\n");
     ReplaceOnce(src, "    q.y = 1 - p.y * 2 / surf.y;\n",
                 "    q.y = 1 - p.y * 2 / surf.y;\n"
                 "    if (ext.x > 0 && ext.x < 1 && scr2d && abs(surf.x * 3 - surf.y * 4) < 1 && p.x > surf.x * 0.004 && p.x < surf.x * 0.996) q.x *= ext.x;\n");
@@ -4230,6 +4230,24 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     DrawConstants c{};
     FillSurfaceConstants(s, size, c);
     c.ext[0] = HudSqueezeFactor();
+    // an orthographic 2D program (w = 1) counts as HUD only without depth test and write: the 3D never draws so
+    c.ext[1] = c.ext[0] < 1.0f && !k.zen && !k.zwrite ? 1.0f : 0.0f;
+    {   // hud_diag.log, every 2 s in a match: how many draws the squeeze could touch (hudlog::On() is off in this build; Line still writes)
+        static uint32_t n_all = 0, n_43 = 0, n_xrhw = 0, n_flag = 0;
+        static std::chrono::steady_clock::time_point next{};
+        n_all++;
+        if (std::abs(size.w * 3.0f - size.h * 4.0f) < 1) n_43++;
+        if (a.pretransformed) n_xrhw++;
+        if (c.ext[1] > 0) n_flag++;
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= next) {
+            if (next.time_since_epoch().count() && game::InMatch())
+                hudlog::Line("hudk: k=%.3f aspek=%.3f draw=%u di4:3=%u xrhw=%u tanpa_depth=%u surf=%ux%u", double(c.ext[0]), double(game::Aspect()),
+                             n_all, n_43, n_xrhw, n_flag, size.w, size.h);
+            n_all = n_43 = n_xrhw = n_flag = 0;
+            next = now + std::chrono::seconds(2);
+        }
+    }
     FillFogConstants(s, c);
     FillCombinerConstants(s, c);
     FillTextureConstants(s, stages, c);

@@ -249,3 +249,12 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   DEFAULTS merah, "Port by PrdnID" dengan chip versi merah tua. Baris INSPIRATION dihapus dari CREDITS (nama "Rangga Casper" masih
   ada di kCreditNames tetapi tidak tampil). Belum dikompilasi (tanpa header ImGui di sandbox) dan belum dilihat di HP; ukuran dan
   posisi memakai koordinat gambar lama (1344x756), jadi mungkin perlu penyesuaian halus dari screenshot hasilnya.
+
+- 2026-12-18 (hud_diag.log pengguna: scoreboard dan tombol tidak berubah): Terukur dari log: m=1 benar saat bertanding (22753 baris),
+  tetapi TIDAK ada satu pun baris `bola:` atau `jeda:`. Penyebab: hudlog::On() selalu false di build resmi (src/common/hudlog.cpp:140),
+  dan kode 6b/6h mengecek On() sebelum menulis, jadi lognya tidak pernah muncul (hudlog::Line sendiri tetap menulis, seperti baris
+  `pad:`). Deteksinya sendiri mungkin sudah jalan; tidak bisa diketahui dari log itu. Perbaikan: possession_log.cpp menulis baris
+  `bola: v4` dan `jeda:` tanpa cek On(). Belum diketahui apakah APK yang diuji sudah memuat HUD squeeze/v4 (log tidak mencatat versi build).
+  HUD squeeze: scr2d sekarang juga true untuk program vertex dengan oPos.w == 1 bila draw tanpa depth test/write (ext.y), karena belum
+  terbukti HUD NBA memakai w=0. Baris baru `hudk:` tiap 2 s saat bertanding: k, aspek, jumlah draw, draw di target 4:3, xrhw, tanpa_depth,
+  ukuran surf. Kirim log baru: `hudk:` menunjukkan apakah squeeze aktif (k < 1) dan menyentuh draw; `bola:` menunjukkan deteksi bola.
