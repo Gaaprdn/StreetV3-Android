@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat
 
 ## Status
-Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+Versi 0.1.17 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
 - 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;
@@ -403,3 +403,24 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
   native/vulkan.cpp: Style() kasus 1-3 dibuang, kasus 6 VIVID = MODERN + saturasi/vibrance dan kontras sedikit lebih tinggi; nilai selain 0/4/5/6 dianggap 0. menu.cpp: kColorStyles {0,4,5,6}, nama 4 pilihan, nilai lama dinormalkan ke 0.
   translations.cpp: SMOOTH/COLORFUL dibuang, VIVID "Cerah" ditambah (REALISTIC tetap). options.h: komentar. Nilai VIVID perkiraan (DUGAAN selera), mudah disetel di Style() kasus 6.
   Belum dikompilasi (tanpa NDK), belum diuji di HP. Terjemahan FILM tidak ada di translations.cpp (tidak perlu dibuang).
+
+- 2026-12-18 (konfirmasi pengguna, tanpa perubahan kode): semua item roadmap selesai: 2b-2 (secrets GitHub), 3 dan 3d, tahap 6 (6b-6h), tahap 7 (7c, 7d), 9, 10.
+  Tahap 8 (save/load) tidak dipakai (dibatalkan). 7e (scoreboard 4:3) dibuang dari roadmap. Kode `hud_aspect`/HudSqueezeClip (0.1.4) tidak diubah; bila ingin dibuang juga, minta sesi terpisah.
+  Terukur: hanya ROADMAP.md dan CATATAN_BUG.md yang berubah; versi tetap 0.1.16. Status hasil uji berasal dari pengguna, belum diperiksa log.
+
+- 2026-12-18 (0.1.17, permintaan pengguna WAJIB: ikon match hanya muncul saat pertandingan; sebelumnya muncul di berbagai tempat kecuali match):
+  AKAR MASALAH (terukur dari kode): InMatch() (src/game/match_state.cpp) hanya bendera dari nama file: true saat D:\sfx\Enviro.ast dibuka, false
+  HANYA saat D:\fe\ldscreen.viv dibuka. Tidak ada jalur lain yang menurunkannya, dan FrontScene() (scene_state.cpp), PauseDepth() dan FeMenuShown() adalah stub
+  (selalu Off/0/false), jadi touch.cpp WantMatch() tidak punya penyeimbang. Bila bendera tetap true di luar pertandingan (keluar dari match tanpa membuka
+  ldscreen.viv, atau Enviro.ast dibuka adegan 3D non-match; log boot 73 dtk menunjukkan adegan 3D tanpa pertandingan), SyncLook() memakai tampilan match
+  di menu. Penyebab kedua: layout.toml `match_look = "on"` (MATCH LAYOUT ON) memaksa tampilan match di semua layar.
+  Perbaikan: (1) InMatch() = bendera file DAN status pertandingan hidup: possession_log.cpp UpdateBall (tiap bacaan pad port 0) memanggil
+  game::NoteMatchLive(slot >= 0, pemegang 0..5, tim 0/1 terbaca); bila tak terbaca > 4000 ms InMatch() = false. Enviro.ast mengosongkan bukti hidup
+  (match baru harus terbaca hidup dulu), ldscreen.viv tetap mematikan. (2) MATCH LAYOUT: ON dibuang (tinggal AUTO dan OFF); nilai tersimpan "on" dibaca AUTO
+  (native/touch.cpp: muat layout dan StepMatchLook). (3) Baris `match: InMatch=.. file=.. umur_bacaan_ms=.. sebab_file=..` di hud_diag.log tiap
+  InMatch() berubah (sebab_file 1 = Enviro.ast, 2 = ldscreen.viv).
+  Terukur: g++ -std=c++20 -fsyntax-only lolos untuk match_state.cpp dan possession_log.cpp. touch.cpp TIDAK bisa dikompilasi di sini (tanpa SDL3/imgui/toml++);
+  perubahannya dua blok kecil. DUGAAN, belum diuji di HP: (a) bacaan pemegang bola ([0x44CE50]) benar-benar tidak valid/nol di menu dan setelah match
+  (bila memori lama tetap terbaca, ikon masih bisa bertahan <= sampai ldscreen.viv); (b) pemegang bola valid sepanjang match sehingga tampilan match tidak
+  putus (toleransi 4 dtk). Bila ikon match masih muncul di menu: kirim hud_diag.log, lihat baris `match:` (InMatch=1 saat di menu dan umur_bacaan_ms kecil = memori
+  lama masih terbaca, perlu bukti hidup lain). Bila ikon match TIDAK muncul saat bertanding: lihat `match:` (file=1 tetapi InMatch=0 = bacaan pemegang bola gagal).

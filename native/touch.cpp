@@ -711,6 +711,9 @@ void LoadLayout() {
         std::string match = t["match_look"].value_or(std::string(kMatchIds[0]));
         for (size_t i = 0; i < std::size(kMatchIds); i++)
             if (match == kMatchIds[i]) g_match_mode = uint8_t(i);
+        // 0.1.17 (permintaan pengguna: ikon match HANYA saat pertandingan): "on" memaksa tampilan match di semua layar, jadi pilihan
+        // tersimpan "on" dibaca sebagai AUTO (mengikuti game::InMatch)
+        if (g_match_mode.load() == 1) g_match_mode = 0;
         g_scene_auto = t["scene_buttons"].value_or(std::string("auto")) != "all";
         g_my_team = int(t["my_team"].value_or(int64_t(0))) == 1 ? 1 : 0;
         g_hud_aspect = std::clamp(float(t["hud_aspect"].value_or(4.0 / 3.0)), 1.0f, 2.5f);
@@ -3581,8 +3584,9 @@ void StepSceneButtons(int) {
 void StepMatchLook(int step) {
     std::lock_guard lock(g_lock);
     EnsureLayout();
-    int n = int(std::size(kMatchIds));
-    g_match_mode = uint8_t((int(g_match_mode.load()) + (step < 0 ? n - 1 : 1)) % n);
+    // 0.1.17: hanya AUTO (0) dan OFF (2); ON (1) dibuang karena menampilkan ikon match di luar pertandingan
+    (void)step;
+    g_match_mode = uint8_t(g_match_mode.load() == 0 ? 2 : 0);
     SyncLook();
     SaveLayout();
 }

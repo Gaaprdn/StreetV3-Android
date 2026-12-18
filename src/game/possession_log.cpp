@@ -11,6 +11,10 @@
 #include "host.h"
 #include "kernel/memory.h"
 
+namespace game {
+void NoteMatchLive(bool alive);  // src/game/match_state.cpp (0.1.17)
+}
+
 namespace {
 // tahap 6b: status jeda dari XBE NBA (analisis statis, belum diuji di HP).
 // g = u32[0x46701C]; m = u32[g+8]; dijeda lokal = u8[m+0x169] (dikirim game ke menunya sebagai "isLocallyPaused").
@@ -214,6 +218,9 @@ void LearnTick(const BallRaw& r) {
 // Perubahan baru dipakai setelah 4 bacaan berturut-turut sama (menahan kedipan saat bola berpindah).
 void UpdateBall() {
     const BallRaw r = ReadBall();
+    // 0.1.17: InMatch() butuh bukti "hidup" dari memori game, bukan hanya nama file: pemain dan pemegang bola pertandingan terbaca
+    // (terukur di hud_diag.log 0.1.1: pemegang 0..5, tim 0/1 saat bertanding)
+    game::NoteMatchLive(r.slot >= 0 && r.holder >= 0 && r.holder < 6 && (r.holder_team == 0 || r.holder_team == 1));
     LearnTick(r);
     static std::mutex lock;
     static BallRaw last;

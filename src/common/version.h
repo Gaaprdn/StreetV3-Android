@@ -5,9 +5,10 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.16"
+#define APP_VERSION "0.1.17"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.1.17 (2026-12-18): ikon match hanya saat pertandingan: InMatch() butuh status pertandingan hidup di memori game, bukan hanya nama file; MATCH LAYOUT ON dibuang.
 // 0.1.16 (2026-12-18): COLOR STYLE tinggal ORIGINAL, REALISTIC, MODERN, VIVID (SMOOTH, FILM, COLORFUL dihapus; VIVID baru).
 // 0.1.15 (2026-12-18): baris BRIGHTNESS dihapus dari menu GRAPHICS (COLOR STYLE tetap).
 // 0.1.14 (2026-12-18): menu pause dikenali lewat adegan Sub/Menu, jadi memakai D-pad menu, bukan kontrol match.

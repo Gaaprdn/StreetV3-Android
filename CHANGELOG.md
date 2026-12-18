@@ -1,3 +1,9 @@
+## 0.1.17 (Beta, belum dirilis)
+
+- Koreksi: ikon dan tombol tampilan match (stik, Turbo, Block, Steal, Switch, dll.) muncul di menu dan layar lain di luar pertandingan. Kini tampilan match hanya dipakai saat pertandingan benar-benar berjalan (status pertandingan di game terbaca), bukan hanya karena file pertandingan pernah dibuka.
+- Pilihan MATCH LAYOUT ON dibuang (memaksa tampilan match di semua layar); hanya AUTO dan OFF. Pilihan tersimpan ON dibaca sebagai AUTO.
+- hud_diag.log mencatat baris `match:` setiap InMatch() berubah (untuk diagnosis).
+
 ## 0.1.16 (Beta, belum dirilis)
 
 - COLOR STYLE tinggal empat pilihan: ORIGINAL, REALISTIC, MODERN, VIVID. SMOOTH, FILM, dan COLORFUL dihapus. VIVID baru: MODERN dengan saturasi dan vibrance lebih tinggi. Pilihan lama SMOOTH, FILM, atau COLORFUL yang tersimpan dibaca sebagai ORIGINAL; REALISTIC dan MODERN tetap sama.

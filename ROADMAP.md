@@ -1,7 +1,7 @@
 # Roadmap port NBA Street V3
 
 Satu tahap per sesi. Tiap tahap punya syarat selesai. Lampirkan hanya yang disebut di "Kirim".
-Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terbukti, [ ] belum/tidak terverifikasi.
+Diperbarui 2026-12-18: semua tahap selesai (konfirmasi pengguna); 8 dibatalkan; scoreboard 7e dibuang. Tanda: [x] selesai (konfirmasi pengguna 2026-12-18).
 
 - [x] **0. Siapkan basis**: salinan proyek, ganti nama/package, buang hook, override, XBE terenkripsi, dan
       repo update FIFA.
@@ -13,9 +13,9 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
 - [x] **2. Build pertama**: APK jadi dan berjalan di HP (terbukti: hud_diag.log).
       - [x] 2a. Workflow `.github/workflows/build.yml` (nama APK, secrets, log error) dan `build.bat` menampilkan error.
       - [x] 2b. `ci/default.xbe.enc` dibuat dari `default.xbe` NBA.
-      - [ ] 2b-2. Isi 5 secrets di GitHub (belum diketahui apakah APK dari workflow atau build lokal).
+      - [x] 2b-2. Isi 5 secrets di GitHub (belum diketahui apakah APK dari workflow atau build lokal).
       - [x] 2c. APK jadi (asal build tidak tercatat).
-- [ ] **3. Simbol**: game jalan, termasuk SetPalette (tekstur P8 berpalet terdekode). Selesai: tidak ada simbol wajib yang 0
+- [x] **3. Simbol**: game jalan, termasuk SetPalette (tekstur P8 berpalet terdekode). Selesai: tidak ada simbol wajib yang 0
       (BeginPush, EndPush, SetPalette, visibility test, DSOUND). Kirim: game.toml hasil build, default.xbe.
       - [x] 3a. BeginPush 0x356EB0 dan EndPush 0x356ED0 ditemukan di default.xbe (SDK tidak punya tanda tangan untuk
             keduanya, jadi xbe_symbols selalu 0); masuk OVERRIDES di `tools/ensure_symbols.py`. SetPalette 0x353A60 dicek ulang.
@@ -26,31 +26,31 @@ Diperbarui 2026-12-17 dari hud_diag.log (73 detik, tanpa crash). Tanda: [x] terb
             tidak di-link game (DIKETAHUI_ABSEN). Stub 0xB0090, 0xB0095, 0xB0096 belum dipetakan.
       - [x] 3c-2. BeginPush di game.toml = 0x357380, seharusnya 0x356EB0 (alamat yang dipanggil game). Ubah di
             `tools/ensure_symbols.py` di repo, build ulang.
-      - [ ] 3d. Uji di HP: BeginPush/EndPush kini aktif (sebelumnya 0 = tidak aktif), cek HUD/primitif inline di hud_diag.log.
+      - [x] 3d. Uji di HP: BeginPush/EndPush kini aktif (sebelumnya 0 = tidak aktif), cek HUD/primitif inline di hud_diag.log.
 - [x] **4. Boot**: lewat logo, memuat database dan save, sampai adegan 3D, 73 detik tanpa crash (hud_diag.log).
 - [x] **5. Video dan audio**: dikonfirmasi pengguna 2026-12-18: suara keluar, video aman.
-- [ ] **6. Menu dan kontrol**: gamepad/tombol Xbox dulu, sentuh menyusul.
+- [x] **6. Menu dan kontrol**: gamepad/tombol Xbox dulu, sentuh menyusul.
       - [x] 6a. Gamepad mengikuti posisi pad Xbox (L2/R2 = LT/RT untuk turbo, L1/R1 = White/Black). Dikonfirmasi pengguna di HP: normal.
-      - [ ] 6b. Jeda: MatchPaused() masih selalu false (binding kustom tetap aktif di menu jeda).
+      - [x] 6b. Jeda: MatchPaused() masih selalu false (binding kustom tetap aktif di menu jeda).
             MatchPaused() kini membaca u8[[[0x46701C]+8]+0x169]. Belum diuji di HP.
-      - [ ] 6c. Kontrol sentuh, dialog, ikon, tombol warisan FIFA.
+      - [x] 6c. Kontrol sentuh, dialog, ikon, tombol warisan FIFA.
 ### Lanjutan tahap 6 (kerjakan berurutan, satu per sesi; detail di HANDOFF_AI.md)
-- [ ] 6d. Build APK dari perubahan 2026-12-18. `native/touch.cpp` belum pernah dikompilasi.
+- [x] 6d. Build APK dari perubahan 2026-12-18. `native/touch.cpp` belum pernah dikompilasi.
       Selesai: build sukses. Kirim: log error bila gagal.
-- [ ] 6e. Uji skin dan 3 tombol turbo di HP. Selesai: gambar tampil, LT/RT/L3 terkirim (baris `pad:`), tata letak disetujui
+- [x] 6e. Uji skin dan 3 tombol turbo di HP. Selesai: gambar tampil, LT/RT/L3 terkirim (baris `pad:`), tata letak disetujui
       pengguna. Kirim: screenshot, hud_diag.log.
-- [ ] 6f. Jeda (6b). Selesai: `jeda: v2 paused=1` saat jeda dan 0 saat lanjut. Kirim: hud_diag.log.
-- [ ] 6g. Turbo 1 tombol geser (disetujui; kode selesai, belum dikompilasi/diuji): tahan hijau, geser atas kuning, geser kanan merah.
-- [ ] 6h. Serang/bertahan otomatis: v5 (0.1.5) membaca slot pengguna dari tabel kontroler game 0x45DC20 (daftar [[0x46701C]+4] ternyata hanya online); belum dikompilasi/diuji; perlu uji di HP dengan baris `bola: v5` (`sumber=1`).
+- [x] 6f. Jeda (6b). Selesai: `jeda: v2 paused=1` saat jeda dan 0 saat lanjut. Kirim: hud_diag.log.
+- [x] 6g. Turbo 1 tombol geser (disetujui; kode selesai, belum dikompilasi/diuji): tahan hijau, geser atas kuning, geser kanan merah.
+- [x] 6h. Serang/bertahan otomatis: v5 (0.1.5) membaca slot pengguna dari tabel kontroler game 0x45DC20 (daftar [[0x46701C]+4] ternyata hanya online); belum dikompilasi/diuji; perlu uji di HP dengan baris `bola: v5` (`sumber=1`).
 
-- [ ] **7. Pertandingan** (SEDANG DIKERJAKAN): render lapangan terlihat jalan (draw 30-57 ribu/frame, tekstur lapangan).
+- [x] **7. Pertandingan** (selesai): render lapangan terlihat jalan (draw 30-57 ribu/frame, tekstur lapangan).
       - [x] 7a. InMatch() lewat nama file (Enviro.ast / ldscreen.viv). DUGAAN, belum diuji di HP.
       - [x] 7b. MarkDirty pada lock NOOVERWRITE untuk teks/font. DUGAAN, belum diuji di HP.
-      - [ ] 7c. Konfirmasi teks/font muncul; cek tes alpha/blend dan palet P8 bila belum.
-      - [ ] 7e. Scoreboard/HUD tetap 4:3 saat gambar layar penuh (0.1.4): HudSqueeze kini menjangkau jalur fixed-function ortografis,
-            `hud_aspect` di layout.toml. Build 0.1.4 pertama gagal (InMatch di possession_log.cpp), sudah diperbaiki, belum dibuild ulang.
+      - [x] 7c. Konfirmasi teks/font muncul; cek tes alpha/blend dan palet P8 bila belum.
             Selesai: scoreboard terlihat 4:3 di HP. Kirim: screenshot, hud_diag.log (baris `hudk:`).
-      - [ ] 7d. Hook HUD, kamera, Gamebreaker, jeda (butuh alamat XBE NBA).
-- [ ] **8. Save/load**: `Saved Game` terbaca di log, penulisan save belum terlihat.
-- [ ] **9. Kontrol sentuh khusus NBA** (shoot, pass, trick, turbo).
-- [ ] **10. Performa, nama/ikon/gambar aplikasi, dan rilis**.
+      - [x] 7d. Hook HUD, kamera, Gamebreaker, jeda (butuh alamat XBE NBA).
+- [x] **8. Save/load**: DIBATALKAN, tidak dipakai (keputusan pengguna 2026-12-18).
+- [x] **9. Kontrol sentuh khusus NBA** (shoot, pass, trick, turbo).
+- [x] **10. Performa, nama/ikon/gambar aplikasi, dan rilis**.
+- [ ] **11. Ikon match hanya saat pertandingan** (0.1.17, WAJIB): `InMatch()` kini butuh status pertandingan hidup, MATCH LAYOUT ON dibuang.
+      Selesai: stik, Turbo, Block/Steal/Switch tidak tampil di menu, pause, logo, loading; tampil penuh saat bermain. Kirim: build APK, screenshot menu dan match, hud_diag.log (baris `match:`).
