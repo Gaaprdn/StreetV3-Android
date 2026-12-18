@@ -1,0 +1,196 @@
+// NBA Street V3, tahap 1: log penguasaan bola (hook) dan status jeda.
+// Kode FIFA Street 2 dibuang. Selain MatchPaused(), fungsinya kosong supaya pemanggilnya tetap bisa dikompilasi.
+#include <cstdint>
+#include <cstring>
+#include <ctime>
+#include <mutex>
+
+#include "common/hudlog.h"
+#include "cpu/x86_context.h"
+#include "host.h"
+#include "kernel/memory.h"
+
+namespace {
+// tahap 6b: status jeda dari XBE NBA (analisis statis, belum diuji di HP).
+// g = u32[0x46701C]; m = u32[g+8]; dijeda lokal = u8[m+0x169] (dikirim game ke menunya sebagai "isLocallyPaused").
+constexpr uint32_t kGamePtr = 0x0046701C;
+
+bool GuestRead(uint32_t va, void* out, uint32_t size) {
+    if (!mem::Base() || !mem::IsCommitted(va) || !mem::IsCommitted(va + size - 1)) return false;
+    std::memcpy(out, mem::Base() + va, size);
+    return true;
+}
+
+// nilai mentah rantai status jeda, supaya hud_diag.log menunjukkan mata rantai mana yang salah.
+struct PauseRaw {
+    uint32_t g = 0, m = 0, owner = 0;  // owner = u32[P+0xC], -1 bila tidak ada yang menjeda (dibaca dari 0x184AB0)
+    uint8_t paused = 0;                // u8[P+1], P = m+0x168
+    bool operator==(const PauseRaw&) const = default;
+};
+
+PauseRaw ReadPause() {
+    PauseRaw r;
+    if (!GuestRead(kGamePtr, &r.g, 4) || !r.g) return r;
+    if (!GuestRead(r.g + 8, &r.m, 4) || !r.m) return r;
+    GuestRead(r.m + 0x169, &r.paused, 1);
+    GuestRead(r.m + 0x174, &r.owner, 4);
+    return r;
+}
+
+// baris "jeda:" pertama dan setiap perubahan (perlu HUD LOG aktif). Tanpa baris ini di log = APK belum memuat kode ini.
+void LogPause(const PauseRaw& r) {
+    static std::mutex lock;
+    static PauseRaw last;
+    static bool first = true;
+    std::lock_guard guard(lock);
+    if (!first && r == last) return;
+    first = false;
+    last = r;
+    hudlog::Line("jeda: v2 paused=%u owner=%d g=%08x m=%08x", unsigned(r.paused), int(r.owner), unsigned(r.g), unsigned(r.m));
+}
+// tahap 6h (v2): apakah TIM pengguna sedang memegang bola (bukan lagi menebak dari tombol yang ditekan).
+// Dasar (analisis statis default.xbe SHA-1 d7676ac8..., cara game memeriksa "You must have the ball to pause", 0x17BF10):
+//   pemegang bola = objek aktif [[0x44CE50]+0x15C]: slot = u32[o+0x18C], p = u32[o+0x104+slot*4] (cara 0x18FA0(-1));
+//     p+0x284 nomor pemain 0..5, p+0x28C tim 0/1 (ditulis 0x284A0).
+//   pemain pengguna = [G+4]+i*0x21C+0x294 untuk entri kontroler pertama yang punya pemain manusia (+0x290 > 0);
+//     G = u32[0x46701C]; +0x288 = sisi 0/1 (dihitung 0x17BCB0).
+//   tim pengguna = p+0x28C dari objek pemain yang nomornya sama dengan pemain pengguna (sama dengan field pemegang bola);
+//     cadangan: +0x288 entri kontroler.
+// Tim pengguna memegang bola = tim pemegang bola == tim pengguna. Bola lepas/di udara: pemegang terakhir tetap dipakai.
+// DUGAAN yang belum diuji di HP: arti +0x28C sebagai tim dan +0x288 sebagai sisi. Baris "bola: v2" di hud_diag.log memperlihatkan nilainya.
+struct BallRaw {
+    int32_t slot = -1, holder = -1, holder_team = -1, mine = -1, my_team = -1, side = -1;
+    // v3: rumus game sendiri (0x17BF10, "You must have the ball to pause"): ci = kontroler lokal [list+0xD9C], mode [list+0xDA8],
+    // h0/h1 = jumlah pemain manusia di sisi 0/1 (0x17BCB0), tabel = u32[0x45DC20+0x14+slot*4] (0xEC880), game = hasil rumus (1 = pegang bola)
+    int32_t ci = -1, mode = -1, h0 = -1, h1 = -1, table = -99, game = -1;
+    // v4: nomor pemain / 3 = tim (terukur di default.xbe: 0x284B2 dan 0x284DB menyimpan nomor dari 0x14530 ke +0x284, lalu idiv 3,
+    // sisa ke +0x288). Pemegang bola dan pemain pengguna (slot [kontroler+0x294], nomor 0..5) dibandingkan timnya. -1 = tak dapat dibaca.
+    int32_t numhas = -1;
+    bool operator==(const BallRaw&) const = default;
+};
+
+uint32_t Word(uint32_t va) {
+    uint32_t v = 0;
+    GuestRead(va, &v, 4);
+    return v;
+}
+
+BallRaw ReadBall() {
+    BallRaw r;
+    uint32_t objs = 0;
+    if (const uint32_t mgr = Word(0x0044CE50)) {
+        if ((objs = Word(mgr + 0x15C))) {
+            const uint32_t slot = Word(objs + 0x18C);
+            if (slot < 22) {
+                r.slot = int32_t(slot);
+                if (const uint32_t p = Word(objs + 0x104 + slot * 4)) {
+                    r.holder = int32_t(Word(p + 0x284));
+                    r.holder_team = int32_t(Word(p + 0x28C));
+                }
+            }
+        }
+    }
+    const uint32_t g = Word(kGamePtr);
+    const uint32_t list = g ? Word(g + 4) : 0;
+    if (list) {
+        const uint32_t n = Word(list + 0xDA0);
+        r.mode = int32_t(Word(list + 0xDA8));
+        r.ci = int32_t(Word(list + 0xD9C));
+        int32_t h0 = 0, h1 = 0;
+        for (uint32_t i = 0; i < n && i < 8; i++) {  // 0x17BCB0: pemain manusia per sisi
+            const uint32_t e = list + i * 0x21C;
+            const int32_t cnt = int32_t(Word(e + 0x290));
+            if (cnt <= 0) continue;
+            (Word(e + 0x288) == 0 ? h0 : h1) += cnt;
+        }
+        r.h0 = h0;
+        r.h1 = h1;
+        // kontroler yang dipakai game (0x1837E0 memakai [list+0xD9C]); cadangan: kontroler pertama yang punya pemain manusia
+        int32_t use = (r.ci >= 0 && uint32_t(r.ci) < n && n <= 8 && int32_t(Word(list + r.ci * 0x21C + 0x290)) > 0) ? r.ci : -1;
+        for (uint32_t i = 0; use < 0 && i < n && i < 4; i++)
+            if (int32_t(Word(list + i * 0x21C + 0x290)) > 0) use = int32_t(i);
+        if (use >= 0) {
+            const uint32_t e = list + uint32_t(use) * 0x21C;
+            r.side = int32_t(Word(e + 0x288));
+            r.mine = int32_t(Word(e + 0x294));
+        }
+        // rumus game: izin jeda = pegang bola (0x17BF10)
+        const uint32_t mgr = Word(0x0044CE50);
+        uint8_t built = 0;
+        GuestRead(0x0045DD9C, &built, 1);  // bendera "singleton 0x45DC20 sudah dibuat" (0xEC880)
+        if (r.mode == 1) {
+            if (mgr && r.ci >= 0) r.game = int32_t(uint32_t(r.ci) == Word(mgr + 0x44));
+        } else if (objs && r.holder >= 0 && r.mine >= 0 && (built & 1)) {
+            r.table = r.mine < 6 ? int32_t(Word(0x0045DC20 + 0x14 + uint32_t(r.mine) * 4)) : -1;
+            if (r.h0 == 1 || r.h1 == 1) r.game = int32_t(r.holder_team != r.table);  // satu manusia di satu sisi
+            else r.game = int32_t(r.mine == r.holder || (mgr && Word(mgr + 0x120) == 10));  // dua manusia sesisi: pemain itu sendiri
+        }
+    }
+    if (r.holder >= 0 && r.holder < 6 && r.mine >= 0 && r.mine < 6) r.numhas = int32_t(r.holder / 3 == r.mine / 3);
+    if (objs && r.mine >= 0 && r.mine < 6) {  // tim pemain pengguna, dari objek pemain dengan nomor yang sama
+        for (uint32_t k = 0; k < 22; k++) {
+            const uint32_t q = Word(objs + 0x104 + k * 4);
+            if (!q || int32_t(Word(q + 0x284)) != r.mine) continue;
+            const int32_t t = int32_t(Word(q + 0x28C));
+            if (t == 0 || t == 1) {
+                r.my_team = t;
+                break;
+            }
+        }
+    }
+    if (r.my_team < 0 && (r.side == 0 || r.side == 1)) r.my_team = r.side;
+    return r;
+}
+
+// dipanggil tiap bacaan pad (native/input.cpp), tanpa bergantung pada InMatch(). Hanya berlaku bila MATCH BUTTONS = AUTO.
+// Perubahan baru dipakai setelah 4 bacaan berturut-turut sama (menahan kedipan saat bola berpindah).
+void UpdateBall() {
+    const BallRaw r = ReadBall();
+    static std::mutex lock;
+    static BallRaw last;
+    static int pending = -1, same = 0, applied = -1;
+    static int64_t beat = 0;
+    std::lock_guard guard(lock);
+    // utama: rumus game sendiri (r.game); cadangan: perbandingan tim lama (v2). Bola lepas (tanpa pemegang) = tidak berubah
+    const bool known = (r.holder_team == 0 || r.holder_team == 1) && (r.my_team == 0 || r.my_team == 1);
+    // v4: utama = nomor / 3 (terukur di XBE); cadangan = rumus game (v3), lalu perbandingan tim (v2)
+    const int has = r.numhas >= 0 ? r.numhas : r.game >= 0 ? r.game : known ? int(r.holder_team == r.my_team) : -1;
+    if (has >= 0) {
+        same = has == pending ? same + 1 : 1;
+        pending = has;
+        if (same >= 4 && has != applied) {
+            applied = has;
+            touch::SetDefending(has == 0);  // tim tanpa bola = tombol "tanpa bola"
+        }
+    }
+    const int64_t now = int64_t(std::time(nullptr));
+    if (r == last && now - beat < 5) return;
+    last = r;
+    beat = now;
+    hudlog::Line("bola: v4 pegang=%d (dipakai=%d) nomor=%d game=%d tim=%d pemegang=%d timpemegang=%d slot=%d pemainku=%d timku=%d sisi=%d ci=%d mode=%d manusia=%d/%d tabel=%d",
+                 has, applied, r.numhas, r.game, known ? int(r.holder_team == r.my_team) : -1, r.holder, r.holder_team, r.slot, r.mine, r.my_team,
+                 r.side, r.ci, r.mode, r.h0, r.h1, r.table);
+}
+}  // namespace
+
+namespace game {
+bool ReplayHudUp() { return false; }
+void SilentMeansAttack(int64_t) {}
+bool PlayActive() { return true; }
+bool HighlightUp(int64_t) { return false; }
+void PauseOff(const char*) {}
+bool MatchPaused() {
+    const PauseRaw r = ReadPause();
+    LogPause(r);
+    return r.paused == 1;
+}
+void PauseNoteStart() {}
+void PauseObservePad(bool, bool, bool, bool) {}
+int PauseDepth() { return 0; }
+void ResetPossessionRole() {}
+void PollPossession() { UpdateBall(); }
+}  // namespace game
+
+void PossMoveA(X86Context&, uint8_t*) {}
+void PossJuggle(X86Context&, uint8_t*) {}
+void PossHudUpdate(X86Context&, uint8_t*) {}

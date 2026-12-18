@@ -1,0 +1,11 @@
+// NBA Street V3, tahap 1: baca sorotan menu.
+// Kode FIFA Street 2 dibuang; fungsi kosong supaya pemanggilnya tetap bisa dikompilasi.
+#include "common/options.h"
+
+namespace game {
+bool MenuNavBegin(int, int) { return false; }
+void MenuNavCancel() {}
+NavStep MenuNavStep() { return NavStep::Fail; }
+int MenuRowMeasured() { return -1; }
+bool MenuScreenProbe(std::string&, int&, int&) { return false; }
+}  // namespace game

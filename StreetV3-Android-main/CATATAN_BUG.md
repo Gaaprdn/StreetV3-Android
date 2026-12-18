@@ -1,0 +1,260 @@
+# Catatan bug dan riwayat
+
+## Status
+Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum diuji di HP.
+
+## Riwayat
+- 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;
+  repo cek pembaruan dikosongkan; XBE terenkripsi FIFA dan dokumen lama dibuang.
+
+- 2026-12-17 (tahap 1): 12 file src/game diganti fungsi kosong; tambalan 0x000AB3B4 di dispatch.cpp dibuang;
+  DumpGuest (touch.cpp, F9) tidak lagi membaca rentang image FIFA. d3d8.cpp: tidak ditemukan alamat FIFA literal.
+  Terukur: src/game dan dispatch.cpp terkompilasi (g++ x86-64, image_symbols.h kosong); 106 simbol sama dengan
+  sebelumnya. Belum: touch.cpp tidak dikompilasi (butuh SDL3), APK belum dibuat.
+
+- 2026-12-17 (tahap 2a): workflow baru (hanya manual, tanpa rilis); build.bat tidak lagi menyembunyikan error,
+  output rekompilasi ke recomp.log. Terukur: YAML terbaca; nama JNI cocok dengan package. Belum: workflow dan
+  build.bat belum pernah dijalankan.
+
+- 2026-12-17 (tahap 2b): ci/default.xbe.enc dibuat. Terukur: hasil dekripsi SHA-1 d7676ac8... (cocok). Kunci hanya
+  diberikan ke pengguna (secret XBE_KEY), tidak disimpan di repo.
+
+- 2026-12-17: zip diganti nama jadi StreetV3.zip; default.xbe.enc dan keystore di luar zip. Workflow mengekstrak zip\n  dan jalan otomatis saat zip diunggah. Belum pernah dijalankan.\n\n## Perlu diingat untuk tahap berikutnya
+- Tahap 4: native/game_files.cpp mencari folder `NFS` di samping default.xbe (warisan basis). Ganti dengan folder
+  data asli disc NBA Street V3, kalau tidak game hasil ekstrak tidak terdeteksi.
+- Kontrol sentuh: deteksi adegan/pertandingan mati, jadi yang tampil tata letak pad biasa.
+- WidenAspect kosong: di layar lebar gambar bisa melebar (tahap 7).
+
+## Terukur
+- XBE: title 0x45410058, XDK 5849 (sama dengan FIFA Street 2), D3D8 bukan LTCG, SHA-1 d7676ac8...
+
+## Belum diverifikasi
+- Dialog, ikon, gambar tombol, terjemahan, `GameImporter`, dan `UpdateChecker` masih warisan FIFA.
+
+- 2026-12-17 (perbaikan dari hud_diag.log): log menunjukkan m=0 sepanjang 73 detik padahal draw naik ke 30-57 ribu/frame.
+  Penyebab terukur: InMatch() stub selalu false (src/game/match_state.cpp). Akibatnya input.cpp:557 memakai pemetaan menu
+  saat bermain, kontrol sentuh tidak masuk tampilan pertandingan, overlay FPS mati.
+  Perbaikan (DUGAAN, belum dikompilasi penuh/diuji di HP): InMatch() true saat D:\sfx\Enviro.ast dibuka, false saat
+  D:\fe\ldscreen.viv dibuka. Hanya match_state.cpp dikompilasi (g++ -fsyntax-only). Kalau m= di log baru tidak cocok
+  dengan layar, ganti dua nama file itu.
+  Font/teks tidak muncul: Lock2DSurface dengan D3DLOCK_NOOVERWRITE tidak memanggil MarkDirty (hanya BlockOnResource yang
+  memanggil), jadi strip teks P8 yang ditulis CPU tidak diunggah ulang tepat waktu. Sekarang MarkDirty dipanggil di sana
+  (src/d3d/d3d8.cpp). DUGAAN, belum diuji. Penyebab lain yang belum dicek: tes alpha/blend teks, palet P8.
+  Belum diperbaiki: hook HUD dan fe_probe masih stub kosong (butuh alamat XBE NBA, tahap 7); MatchPaused() selalu false.
+
+- 2026-12-17 (tahap 3, simbol): game.toml yang dikirim hanya placeholder (tanpa [symbols]) dan xbe_symbols tidak bisa
+  dibangun di sandbox (tanpa Zydis/toml++/jaringan), jadi daftar [symbols] hasil build BELUM diperiksa.
+  Terukur (default.xbe SHA-1 d7676ac8... cocok), dicari dengan disassembly (tools/xbe_tool.py):
+  - D3D_pDevice = 0x362518.
+  - D3DDevice_SetPalette 0x353A60: menyimpan palet ke [pDevice + stage*4 + 0xF98] (cocok dengan layout CDevice_Palettes).
+  - D3DDevice_EndPush 0x356ED0: `mov eax,[esp+4]; mov ecx,[pDevice]; mov [ecx],eax; ret 4`.
+  - D3DDevice_BeginPush 0x356EB0: `mov ecx,[pDevice]; push 0; call 0x35D780` (flush state), Count+1, `jmp 0x357380`
+    (cadangkan dword, MakeSpace 0x357230 bila penuh, kembalikan [pDevice+0]); ret 4. Dipanggil dari kode game (xref 0x21BC51,
+    0x22616C, 0x22633D, 0x22644C).
+  - Visibility test: SALAH, lihat koreksi di bawah. (Dulu dicatat tidak ada di image; pencarian saya memakai header 0x417C8
+    padahal header aslinya 0x817C8.)
+  Perubahan: tools/ensure_symbols.py (dua override baru), tools/check_symbols.py (baru), ROADMAP.md.
+  DUGAAN, belum diuji di HP: dengan BeginPush/EndPush aktif, HLE `D3DDevice_BeginPush/EndPush` (src/d3d/d3d8.cpp) mulai
+  berjalan; sebelumnya primitif inline dari EndPush tidak digambar. Host memberi ScratchPush(a[0]*4), sedangkan aslinya
+  mencadangkan Count+1 dword; bila ada tulisan melewati batas, ubah ke (a[0]+1)*4.
+  Belum dicek: simbol DSOUND dan sisanya dari xbe_symbols (butuh game.toml hasil build).
+
+- 2026-12-17 (tahap 3c, DSOUND): dicari lewat disassembly default.xbe (tabel .XTLID, vtable stream, thunk this-adjust).
+  Terukur:
+  - IDirectSoundBuffer_SetEG 0x366049 (id 0xB0067, pemanggil 0x2CC99F) dan IDirectSoundBuffer_Pause 0x3660FD (id 0xB0057,
+    pemanggil 0x2CD7E0 dan 0x2CD83D): thunk 0x1C byte, this -= 0x1C, lalu call 0x365E4A / 0x365631. Cocok dengan override
+    di tools/ensure_symbols.py.
+  - Tidak di-link game: IDirectSoundBuffer_Lock (0xB0056), IDirectSoundBuffer_Unlock (0xB007F),
+    IDirectSoundBuffer_SetVolume (0xB007C), IDirectSoundStream_SetEG (0xB008C), CDirectSoundStream_SetVolume dan
+    CDirectSoundStream_Pause. Tidak ada id-nya di .XTLID. Dari 263 entri .XTLID, 70 terpetakan ke nama signatures.toml.
+  - Vtable stream mulai 0x3ED7A8, 8 slot: AddRef 0x36583C, Release 0x365883, GetInfo 0x3658D1, GetStatus 0x3659D0,
+    Process 0x365A21, Discontinuity 0x365938, Flush 0x365985, destruktor 0x36729A. Tanpa slot Pause/SetVolume.
+  - Wrapper 0x52 byte hanya 0x365F34, 0x365F86, 0x3665C0 (callee 0x23, 0x1D, 0x1D); CDirectSoundStream_SetVolume
+    butuh callee 0x1C (dengan callee 0x98 di bawahnya), tidak ada.
+  Perubahan: tools/check_symbols.py (Lock, Unlock, SetVolume, CDirectSoundStream_SetVolume dan _Pause pindah dari WAJIB
+  ke DIKETAHUI_ABSEN), ROADMAP.md 3c, CATATAN_BUG.md.
+  Batasan / belum diverifikasi: pembagian fungsi memakai linear-sweep, ukuran bisa meleset 1-2 byte (0x1D vs 0x1C),
+  jadi cocokkan juga lewat hash signature. Nama di balik stub 0xB0090, 0xB0095, 0xB0096 belum dipetakan. Skrip belum
+  dijalankan terhadap game.toml hasil build.
+
+- 2026-12-17 (KOREKSI tahap 3, dari game.toml hasil build + xref di default.xbe):
+  Terukur:
+  - Visibility test ADA di image. D3DDevice_BeginVisibilityTest 0x353BB0 (menulis header 0x817C8, dua dword bernilai 1),
+    EndVisibilityTest 0x353C50, GetVisibilityTestResult 0x352CE0. Dipanggil game di 0x21A179, 0x21A19E, 0x21A1CE.
+    Catatan 3b sebelumnya salah: saya mencari header 0x417C8 (count 1), yang benar 0x817C8 (count 2).
+  - Build run 50101076053: BUILD SUCCESSFUL, game.toml berisi nilai tak nol untuk ketiganya, dan check_symbols.py pada
+    game.toml itu: WAJIB KOSONG tidak ada (259 simbol terbaca, 67 bernilai 0).
+  - Lima fungsi DSOUND yang dipindah ke DIKETAHUI_ABSEN memang 0 di game.toml, termasuk CDirectSoundStream_Pause/SetVolume
+    dan IDirectSoundStream_SetEG.
+  Masalah: game.toml hasil build berisi D3DDevice_BeginPush = 0x357380, sedangkan override di repo ini 0x356EB0 dan
+  keempat pemanggil game (0x21BC51, 0x22616C, 0x22633D, 0x22644C) memanggil 0x356EB0. 0x357380 hanya tujuan jmp dari
+  0x356EC6 (pembantu cadangan dword), tanpa flush state. Berarti tools/ensure_symbols.py di repo berbeda dari yang saya
+  kirim. Perbaikan: ubah ke 0x356EB0 di tools/ensure_symbols.py. Dampak nilai 0x357380 terhadap HLE BeginPush: DUGAAN,
+  belum diuji.
+  Belum diverifikasi: host stub visibility test kini aktif (sebelumnya 0 = nonaktif), perilakunya belum diuji di HP.
+  Perubahan: tools/check_symbols.py (visibility masuk WAJIB, DIKETAHUI_ABSEN hanya DSOUND), CATATAN_BUG.md, ROADMAP.md.
+
+- 2026-12-17 (3c-2): override D3DDevice_BeginPush di tools/ensure_symbols.py diubah 0x357380 -> 0x356EB0.
+  Terukur (xref default.xbe): 0x356EB0 dipanggil 4 kali oleh game; 0x357380 dipakai internal D3D (6 call, 1 jmp).
+  Belum diverifikasi: build ulang dan uji di HP.
+
+- 2026-12-18 (tahap 5, diagnosis audio): native/audio.cpp menulis `audio: puncak game=.. keluar=..` ke hud_diag.log tiap
+  2 detik (perlu HUD LOG aktif). game = campuran dari game sebelum musik aplikasi; keluar = yang diserahkan ke SDL.
+  0.000 terus = mixer sunyi; > 0 tapi tidak terdengar = masalah di keluaran/volume HP. Belum dikompilasi, belum diuji di HP.
+  Tahap 5 belum dicentang.
+
+- 2026-12-18 (tahap 5 selesai): konfirmasi pengguna: suara sudah keluar dan video aman. ROADMAP.md tahap 5 dicentang.
+
+- 2026-12-18 (tahap 6a, gamepad): pemetaan default warisan FIFA (L1/R1 = LT/RT, L2/R2 = White/Black) diganti mengikuti
+  pad Xbox: L2/R2 = LT/RT, L1/R1 = White/Black. Turbo di Xbox ada di trigger (ulasan GameRevolution, bukan diukur di XBE).
+  native/input.cpp: Read, LooseKey, MergeLoose, OutputCode, label halaman CONTROLLER, binding trigger tersimpan
+  (id lama tetap dipakai). Tambah log `pad:` ke hud_diag.log (perlu HUD LOG aktif).
+  Terukur: native/input.cpp lolos g++ -fsyntax-only (header SDL tiruan, bukan SDL asli). Belum diverifikasi: build APK dan uji di HP.
+
+- 2026-12-18 (tahap 6a selesai): pengguna mengonfirmasi gamepad normal dan baik di HP. ROADMAP.md 6a dicentang.
+  File terbaru tadinya berada di subfolder StreetV3/; disalin ke root (native/input.cpp, native/audio.cpp).
+  Subfolder StreetV3/ boleh dihapus setelah zip ini ditimpakan.
+- 2026-12-18 (tahap 6b, analisis hud_diag.log, belum ada kode): pembacaan D:\fe\ovl.viv pos=8889088 muncul sekitar
+  50 ms setelah Start di 184.64, 197.97, 221.24 s. DUGAAN itu membuka menu jeda, tetapi tidak muncul pada Start
+  lain, jadi tidak cukup andal untuk MatchPaused(). Perlu default.xbe untuk mencari alamat status jeda.
+
+- 2026-12-18 (tahap 6b, analisis statis default.xbe SHA-1 d7676ac8..., belum ada kode):
+  Kandidat status jeda: g = u32[0x46701C]; m = u32[g+8]; P = m+0x168; dijeda = u8[P+1] != 0.
+  Bila g atau m nol, anggap tidak dijeda.
+  Terbaca dari disassembly:
+  - 0x12CB5C mengirim u8[P+1] ke menu sebagai "isLocallyPaused".
+  - 0x183830 (fungsi 0x1837E0) menulis 1 ke P+1 dan indeks pemain ke P+0xC.
+  - P+1 dinolkan di 0x180E6A, 0x180EA6, 0x1815C8, 0x181635, 0x18168E, 0x18378B.
+  - 0xFB9C1 membaca u8[m+0x169] (= P+1).
+  - u32[0x46701C] diisi di 0x18D8FD dan dinolkan di 0x18D972; u32[g+8] dinolkan di 0x18D94F.
+  Belum diverifikasi: nilai saat berjalan di HP, jeda offline lewat 0x1837E0, perilaku saat hitung mundur lanjut.
+  Dibutuhkan untuk kode: src/game/possession_log.cpp (tempat MatchPaused) dan cara host membaca memori game.
+
+- 2026-12-18 (tahap 6b, kode): MatchPaused() di src/game/possession_log.cpp membaca u8[[[0x46701C]+8]+0x169]; log
+  `jeda: 0/1` ke hud_diag.log tiap berubah. native/input.cpp dan native/audio.cpp disertakan lagi karena versi root repo
+  masih lama (yang terbaru ada di subfolder StreetV3/, boleh dihapus).
+  Terukur: possession_log.cpp lolos g++ -fsyntax-only. Belum diverifikasi: build APK dan uji di HP.
+
+- 2026-12-18 (tahap 6b, hasil hud_diag.log): pertandingan, Start ditekan berulang (70.6-90.1 s). Terukur: tidak ada satu pun
+  baris `jeda:`, dan `menu=0` juga pada baris pad saat Start dilepas. ovl.viv pos=8889088 terbaca ~50 ms setelah sebagian
+  Start (DUGAAN: menu jeda terbuka). Belum diketahui apakah APK yang diuji sudah memuat kode 6b.
+  Dicek ulang di default.xbe: penulis u8[P+1]=1 (0x1837E0) dipanggil dengan P sebagai this; P = m+0x168.
+  Perubahan: src/game/possession_log.cpp menulis `jeda: v2 paused= owner= g= m=` (baris pertama dan tiap perubahan).
+  Belum diverifikasi: build APK dan uji di HP. 6b belum dicentang.
+
+- 2026-12-18 (tahap 6c, kontrol sentuh NBA): gambar sepak bola diganti (tools/nba_art.py): A PASS/SWITCH, B SHOOT/BLOCK,
+  X TRICK/STEAL, Y PICK/REBOUND, lencana stik kanan TRICK, pil TURBO LT/RT. native/touch.cpp: LT/RT tampil di pertandingan;
+  gestur geser Y (kombo FIFA) dan turbo otomatis stik kiri dimatikan. menu.cpp: overlay "FIFA STREET" jadi "NBA STREET".
+  Sumber pemetaan tombol: panduan PS2/GameCube di web dipadankan ke pad Xbox (DUGAAN, bukan diukur di XBE).
+  Belum dikompilasi (header SDL tidak ada), belum diuji di HP.
+- 2026-12-18 (tahap 6b, dugaan): P+1 kemungkinan hanya jeda online (pesan di sekitarnya "You have no pauses left",
+  "You must have the ball to pause"). Bila log v2 tetap paused=0, cari jalur jeda offline (CGamePauseTask, 0x6C842).
+
+- 2026-12-18 (tahap 6c, skin pengguna): tombol pertandingan dan cincin stik dipotong dari tools/ref/nba_skin_*.jpg
+  (tools/nba_art.py); Y tidak ada di skin, dibuat dengan gaya sama (Pick/Rebound). Tiga tombol turbo di native/touch.cpp:
+  hijau = LT (tempat lt), kuning = LT+RT (tempat rt), merah = LT+RT+L3 (tempat l3). kMatchVersion 9 (tata letak
+  pertandingan kembali ke bawaan). Gambar bertahan (d_*) hanya tampil bila MATCH BUTTONS = DEFENSE, karena deteksi
+  penguasaan bola belum ada. Belum dikompilasi, belum diuji di HP.
+- 2026-12-18: skin bertahan baru: Block di Y (d_y), tombol B disembunyikan saat DEFENSE. Belum dikompilasi/diuji.
+- 2026-12-18: ROADMAP.md (6d-6h) dan HANDOFF_AI.md dibuat untuk sesi berikutnya. Tidak ada perubahan kode.
+- 2026-12-18 (tahap 6g, permintaan pengguna): turbo jadi satu tombol; geser atas = kuning, geser kanan = merah, gambar
+  berganti warna. Tombol rt dan l3 disembunyikan di pertandingan. Latch 1,5 detik (dari usulan, belum diuji).
+  kMatchVersion 10. Belum dikompilasi, belum diuji di HP.
+- 2026-12-18 (6g): panah geser di tombol turbo (atas kuning, kanan merah). Belum dikompilasi/diuji.
+- 2026-12-18: APK dengan turbo 1 tombol berhasil dibuild dan tampil di HP (screenshot pengguna, Pixel 7a). Gestur belum
+  dikonfirmasi. Tata letak bawaan diambil dari screenshot; Y disembunyikan saat menyerang dan menggantikan B saat
+  bertahan; kMatchVersion 11 (belum dibuild). Pergantian otomatis (6h) belum: butuh default.xbe untuk alamat
+  penguasaan bola.
+- 2026-12-18 (tahap 6h, analisis default.xbe SHA-1 d7676ac8..., DUGAAN): pergantian serang/bertahan otomatis di
+  src/game/possession_log.cpp. Terbaca: 0x18FA0 mengembalikan objek [[0x44CE50]+0x15C]+0x104[+0x18C]; pemain +0x284
+  nomor, +0x28C (kemungkinan tim; diisi 0x284A0/0x4D368); 0x17BCB0 membaca entri kontroler (+0x288 tim, +0x290 jumlah).
+  Belum diverifikasi: apakah objek itu pemegang bola, arti +0x28C, hasil di HP. Kirim hud_diag.log (baris "bola:").
+  Kalau terbalik atau salah, pilih ATTACK/DEFENSE di MATCH BUTTONS.
+
+- 2026-12-18 (tahap 6h v2, permintaan pengguna: "tim memegang bola atau tidak", bukan serang/bertahan): ikon tombol tidak berubah
+  karena deteksi lama (a) hanya dipanggil lewat MatchPaused(), yang tidak jalan bila InMatch() salah (tebakan nama file), dan
+  (b) membandingkan tim pemegang bola dengan +0x288 entri kontroler (arti belum pasti).
+  Perubahan: src/game/possession_log.cpp (ReadBall/UpdateBall, PollPossession), native/input.cpp (Poll port 0 memanggil
+  PollPossession tanpa InMatch), src/common/options.h, native/touch.cpp dan translations.cpp (label HAS BALL / NO BALL).
+  Dasar (terbaca dari default.xbe SHA-1 d7676ac8...): game memeriksa "You must have the ball to pause" di 0x17BF10; pemegang bola =
+  objek [[0x44CE50]+0x15C]+0x104[slot=+0x18C], +0x284 nomor pemain, +0x28C tim (ditulis 0x284A0). Tim pengguna diambil dari objek
+  pemain bernomor sama dengan pemain pengguna ([G+4]+i*0x21C+0x294). Tim sama = pegang bola. Perubahan dipakai setelah 4 bacaan
+  sama. Terukur: possession_log.cpp lolos g++ -fsyntax-only. DUGAAN, belum diuji di HP: arti +0x28C (tim). Kirim hud_diag.log
+  (baris "bola: v2 pegang= pemegang= timpemegang= pemainku= timku=") bila ikon masih salah/terbalik.
+
+- 2026-12-18 (ikon turbo, permintaan pengguna): turbo bawaan (tidak disentuh/level 0) harus PUTIH, bukan hijau; geser atas tetap
+  kuning, geser kanan merah. Tambah aset app/src/main/assets/touch/t_white.png (t_green.png dengan warna dinetralkan, alfa sama),
+  terdaftar di g_art dan dipakai di ArtOf (native/touch.cpp). t_green.png tidak lagi dipakai. Belum dikompilasi/diuji di HP.
+
+- 2026-12-18 (tahap 7, layar penuh gepeng, permintaan pengguna): bingkai game 4:3 diregangkan host ke bentuk layar (FULL SCREEN),
+  sedangkan kamera game tetap beraspek 4:3 sehingga lapangan terlihat gepeng. WidenAspect() kosong sejak tahap 1.
+  Terukur (default.xbe SHA-1 d7676ac8...): kamera = kelas dengan fov [+8] (45.0), aspek [+0xC] (4:3), flag widescreen [+0x64];
+  0x1CE1A0/0x1CE450/0x1CE4E0 memanggil 0x2239F0(fov, aspek, near, far) dengan aspek 0x3FAAAAAB (4:3), atau 0x3FE38E39 (16:9) bila
+  flag menyala. Perbaikan: [[hook]] at 0x2239F0 call NbaProjAspect (tools/game_hooks.toml, ditambahkan ke game.toml oleh
+  tools/ensure_symbols.py di build.bat) mengganti aspek 4:3/16:9 itu dengan game::Aspect() (src/game/camera_widen.cpp). Aspek lain
+  tidak disentuh; HUD 2D tetap meregang. WAJIB rekompilasi penuh (hook baru), bukan hanya gradlew. Belum dikompilasi/diuji di HP.
+  Bila lapangan terlalu lebar/sempit atau ada kamera yang tetap gepeng: kirim screenshot dan sebutkan layar/menu-nya (pemanggil
+  0x109e59, 0x1E757A, 0x1E7741, 0x22427C belum diperiksa).
+
+- 2026-12-18 (warna, permintaan pengguna): warna bawaan game kekuningan dan gelap. Tambah COLOR STYLE "MODERN" (5) dan baris
+  BRIGHTNESS (50-150%, langkah 5, bawaan 100; `Options::brightness`, disimpan `brightness` di nbastreetv3.toml).
+  native/vulkan.cpp: shader present (kPresentHlsl) -> Style() kasus 5 (kurangi kuning, angkat bayangan, "definition" dari selisih
+  tetangga, kurva S, vibrance) dan gamma lift post.x untuk brightness; post aktif juga bila brightness != 100.
+  Juga: src/common/menu.cpp (baris di dua halaman GRAPHICS), options.h, game_info.cpp, translations.cpp, d3d8.cpp (baris log).
+  Nilai look-nya perkiraan (DUGAAN selera), mudah disetel di Style() kasus 5. Belum dikompilasi (tanpa NDK/glslang), belum diuji di HP.
+
+- 2026-12-18 (tahap 6h v3, tombol tidak berganti serang/bertahan): analisis disassembly default.xbe SHA-1 d7676ac8...
+  Terukur: 0x17BF10 ("You must have the ball to pause"; true = boleh jeda = pegang bola), dipanggil 0x1837F4 dengan arg kontroler
+  lokal ci = u32[list+0xD9C] (list = [[0x46701C]+4]). Rumus: mode u32[list+0xDA8]==1 -> ci == u32[mgr+0x44] (mgr = [0x44CE50]);
+  selain itu h0/h1 = jumlah pemain manusia di sisi 0/1 (0x17BCB0, sisi = [kontroler+0x288], jumlah = +0x290); slot = [list+ci*0x21C+0x294];
+  tabel = u32[0x45DC20+0x14+slot*4] (singleton 0xEC880, bendera dibuat = bit0 u8[0x45DD9C]); pemegang = 0x18FA0(-1).
+  Satu manusia di satu sisi (h0==1 atau h1==1): pegang bola = u32[pemegang+0x28C] != tabel. Dua manusia sesisi: slot == u32[pemegang+0x284].
+  Terukur: (v2 membandingkan +0x28C dengan +0x28C pemain bernomor sama, tebakan yang bisa salah bila +0x284 bukan nomor global.)
+  Perubahan: src/game/possession_log.cpp memakai rumus game itu sebagai penentu utama; perbandingan tim v2 jadi cadangan. Log baru
+  `bola: v3 pegang= game= tim= ... ci= mode= manusia=h0/h1 tabel=` (perlu HUD LOG). Lolos g++ -fsyntax-only.
+  DUGAAN, belum diuji di HP: nilai saat berjalan (apakah singleton sudah dibuat sebelum jeda pertama; bila `tabel=-99` terus, bendera
+  0x45DD9C belum menyala dan yang dipakai cadangan v2). Kirim hud_diag.log (baris "bola: v3") bila ikon masih tidak berganti.
+
+- 2026-12-18 (tahap 6h v4, tombol tidak berganti, permintaan pengguna): v3 (rumus game + tabel 0x45DC20) tidak terbukti benar, jadi
+  penentu utama diganti. Terukur (default.xbe SHA-1 d7676ac8..., disassembly 0x284A0-0x284EF): game menyimpan nomor pemain
+  (hasil 0x14530) ke +0x284 lalu `idiv 3`; sisa disimpan ke +0x288 (urutan di dalam tim, BUKAN sisi), jadi tim = nomor / 3.
+  Terukur (0x17BF10): slot pemain pengguna = u32[list + ci*0x21C + 0x294], dibandingkan dengan u32[pemegang+0x284], jadi slot itu
+  juga nomor pemain 0..5. Perubahan: src/game/possession_log.cpp: pegang bola = (nomor pemegang / 3) == (slot pengguna / 3);
+  rumus game (v3) dan perbandingan tim (v2) hanya cadangan bila nomor di luar 0..5. Log: `bola: v4 pegang= (dipakai=) nomor= game= ...`.
+  Lolos g++ -fsyntax-only. Belum diverifikasi: build APK dan uji di HP. Bila ikon masih tidak berganti, kirim hud_diag.log (baris "bola: v4")
+  dan pastikan MATCH BUTTONS = AUTO (bukan ATTACK/DEFENSE).
+
+- 2026-12-18 (HUD tetap 4:3 di layar penuh, permintaan pengguna): game menggambar HUD ke bingkai 640x480 yang diregangkan host ke
+  bentuk layar, jadi scoreboard melebar. native/vulkan.cpp: HudSqueeze() menyisipkan ke shader vertex (program vertex game dan
+  XYZRHW) baris `q.x *= ext.x` untuk gambar layar-2D (oPos.w == 0, atau XYZRHW) pada target 4:3. ext.x = (4/3) / Aspect()
+  (HudSqueezeFactor, hanya saat InMatch() dan aspek > 4:3; selain itu 1 = mati). Titik x dalam 0,4% dari tepi target dibiarkan,
+  supaya fade, lapisan layar penuh dan latar tetap menutupi bingkai. kHudSqueezeSalt di VertexKey membuang cache shader lama.
+  Akibat yang diketahui (DUGAAN, belum diuji di HP): seluruh HUD pertandingan (bukan hanya scoreboard) memampat ke tengah, menu
+  jeda ikut; elemen yang menempel tepat di tepi kiri/kanan tidak ikut memampat (tetap menempel ke tepi). Bergantung pada
+  InMatch() (tebakan nama file, lihat match_state.cpp): kalau tidak ada efek, cek `m=` di hud_diag.log.
+  Tidak dikompilasi penuh (tanpa NDK/Vulkan/glslang di sandbox): HLSL yang disisipkan belum dikompilasi glslang.
+
+- 2026-12-18 (permintaan pengguna): setelan MATCH BUTTONS dihilangkan dari menu (src/common/menu.cpp: baris enum kMatchRole dan
+  case-nya dibuang). Mode peran selalu AUTO (g_role_mode = 0 di native/touch.cpp, tidak ada lagi yang mengubahnya), jadi tombol
+  hanya mengikuti deteksi bola v4. Belum dikompilasi, belum diuji di HP.
+
+- 2026-12-18 (ikon, permintaan pengguna): ikon aplikasi diganti gambar "STREETBALL V3" dari pengguna (dipotong ke kotak membulat).
+  Ikon adaptif: latar = gambar yang diburamkan, depan = kotak membulat 288 px di tengah kanvas 432 px; ikon lama (mipmap-*) = kotak
+  membulat. File: app/src/main/res/drawable-nodpi/ic_launcher_art.png, ic_launcher_fg.png, mipmap-*/ic_launcher.png.
+  Belum dibuild, belum dilihat di HP.
+
+- 2026-12-18 (tema pengaturan, permintaan pengguna): panel pengaturan memakai tema gelap seperti screenshot pengguna, digambar lewat kode
+  (src/common/menu.cpp), bukan gambar set_bg/set_parts (file itu tidak dipakai lagi tetapi masih ada): panel abu gelap membulat,
+  tab dalam pil putih dengan tab terbuka merah, garis tipis antar baris, label abu dan nilai putih, panah kotak membulat, ACCEPT berbingkai,
+  DEFAULTS merah, "Port by PrdnID" dengan chip versi merah tua. Baris INSPIRATION dihapus dari CREDITS (nama "Rangga Casper" masih
+  ada di kCreditNames tetapi tidak tampil). Belum dikompilasi (tanpa header ImGui di sandbox) dan belum dilihat di HP; ukuran dan
+  posisi memakai koordinat gambar lama (1344x756), jadi mungkin perlu penyesuaian halus dari screenshot hasilnya.
+
+- 2026-12-18 (hud_diag.log pengguna: scoreboard dan tombol tidak berubah): Terukur dari log: m=1 benar saat bertanding (22753 baris),
+  tetapi TIDAK ada satu pun baris `bola:` atau `jeda:`. Penyebab: hudlog::On() selalu false di build resmi (src/common/hudlog.cpp:140),
+  dan kode 6b/6h mengecek On() sebelum menulis, jadi lognya tidak pernah muncul (hudlog::Line sendiri tetap menulis, seperti baris
+  `pad:`). Deteksinya sendiri mungkin sudah jalan; tidak bisa diketahui dari log itu. Perbaikan: possession_log.cpp menulis baris
+  `bola: v4` dan `jeda:` tanpa cek On(). Belum diketahui apakah APK yang diuji sudah memuat HUD squeeze/v4 (log tidak mencatat versi build).
+  HUD squeeze: scr2d sekarang juga true untuk program vertex dengan oPos.w == 1 bila draw tanpa depth test/write (ext.y), karena belum
+  terbukti HUD NBA memakai w=0. Baris baru `hudk:` tiap 2 s saat bertanding: k, aspek, jumlah draw, draw di target 4:3, xrhw, tanpa_depth,
+  ukuran surf. Kirim log baru: `hudk:` menunjukkan apakah squeeze aktif (k < 1) dan menyentuh draw; `bola:` menunjukkan deteksi bola.

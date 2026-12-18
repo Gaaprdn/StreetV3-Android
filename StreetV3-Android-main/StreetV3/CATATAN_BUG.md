@@ -1,0 +1,112 @@
+# Catatan bug dan riwayat
+
+## Status
+Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum diuji di HP.
+
+## Riwayat
+- 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;
+  repo cek pembaruan dikosongkan; XBE terenkripsi FIFA dan dokumen lama dibuang.
+
+- 2026-12-17 (tahap 1): 12 file src/game diganti fungsi kosong; tambalan 0x000AB3B4 di dispatch.cpp dibuang;
+  DumpGuest (touch.cpp, F9) tidak lagi membaca rentang image FIFA. d3d8.cpp: tidak ditemukan alamat FIFA literal.
+  Terukur: src/game dan dispatch.cpp terkompilasi (g++ x86-64, image_symbols.h kosong); 106 simbol sama dengan
+  sebelumnya. Belum: touch.cpp tidak dikompilasi (butuh SDL3), APK belum dibuat.
+
+- 2026-12-17 (tahap 2a): workflow baru (hanya manual, tanpa rilis); build.bat tidak lagi menyembunyikan error,
+  output rekompilasi ke recomp.log. Terukur: YAML terbaca; nama JNI cocok dengan package. Belum: workflow dan
+  build.bat belum pernah dijalankan.
+
+- 2026-12-17 (tahap 2b): ci/default.xbe.enc dibuat. Terukur: hasil dekripsi SHA-1 d7676ac8... (cocok). Kunci hanya
+  diberikan ke pengguna (secret XBE_KEY), tidak disimpan di repo.
+
+- 2026-12-17: zip diganti nama jadi StreetV3.zip; default.xbe.enc dan keystore di luar zip. Workflow mengekstrak zip\n  dan jalan otomatis saat zip diunggah. Belum pernah dijalankan.\n\n## Perlu diingat untuk tahap berikutnya
+- Tahap 4: native/game_files.cpp mencari folder `NFS` di samping default.xbe (warisan basis). Ganti dengan folder
+  data asli disc NBA Street V3, kalau tidak game hasil ekstrak tidak terdeteksi.
+- Kontrol sentuh: deteksi adegan/pertandingan mati, jadi yang tampil tata letak pad biasa.
+- WidenAspect kosong: di layar lebar gambar bisa melebar (tahap 7).
+
+## Terukur
+- XBE: title 0x45410058, XDK 5849 (sama dengan FIFA Street 2), D3D8 bukan LTCG, SHA-1 d7676ac8...
+
+## Belum diverifikasi
+- Dialog, ikon, gambar tombol, terjemahan, `GameImporter`, dan `UpdateChecker` masih warisan FIFA.
+
+- 2026-12-17 (perbaikan dari hud_diag.log): log menunjukkan m=0 sepanjang 73 detik padahal draw naik ke 30-57 ribu/frame.
+  Penyebab terukur: InMatch() stub selalu false (src/game/match_state.cpp). Akibatnya input.cpp:557 memakai pemetaan menu
+  saat bermain, kontrol sentuh tidak masuk tampilan pertandingan, overlay FPS mati.
+  Perbaikan (DUGAAN, belum dikompilasi penuh/diuji di HP): InMatch() true saat D:\sfx\Enviro.ast dibuka, false saat
+  D:\fe\ldscreen.viv dibuka. Hanya match_state.cpp dikompilasi (g++ -fsyntax-only). Kalau m= di log baru tidak cocok
+  dengan layar, ganti dua nama file itu.
+  Font/teks tidak muncul: Lock2DSurface dengan D3DLOCK_NOOVERWRITE tidak memanggil MarkDirty (hanya BlockOnResource yang
+  memanggil), jadi strip teks P8 yang ditulis CPU tidak diunggah ulang tepat waktu. Sekarang MarkDirty dipanggil di sana
+  (src/d3d/d3d8.cpp). DUGAAN, belum diuji. Penyebab lain yang belum dicek: tes alpha/blend teks, palet P8.
+  Belum diperbaiki: hook HUD dan fe_probe masih stub kosong (butuh alamat XBE NBA, tahap 7); MatchPaused() selalu false.
+
+- 2026-12-17 (tahap 3, simbol): game.toml yang dikirim hanya placeholder (tanpa [symbols]) dan xbe_symbols tidak bisa
+  dibangun di sandbox (tanpa Zydis/toml++/jaringan), jadi daftar [symbols] hasil build BELUM diperiksa.
+  Terukur (default.xbe SHA-1 d7676ac8... cocok), dicari dengan disassembly (tools/xbe_tool.py):
+  - D3D_pDevice = 0x362518.
+  - D3DDevice_SetPalette 0x353A60: menyimpan palet ke [pDevice + stage*4 + 0xF98] (cocok dengan layout CDevice_Palettes).
+  - D3DDevice_EndPush 0x356ED0: `mov eax,[esp+4]; mov ecx,[pDevice]; mov [ecx],eax; ret 4`.
+  - D3DDevice_BeginPush 0x356EB0: `mov ecx,[pDevice]; push 0; call 0x35D780` (flush state), Count+1, `jmp 0x357380`
+    (cadangkan dword, MakeSpace 0x357230 bila penuh, kembalikan [pDevice+0]); ret 4. Dipanggil dari kode game (xref 0x21BC51,
+    0x22616C, 0x22633D, 0x22644C).
+  - Visibility test: SALAH, lihat koreksi di bawah. (Dulu dicatat tidak ada di image; pencarian saya memakai header 0x417C8
+    padahal header aslinya 0x817C8.)
+  Perubahan: tools/ensure_symbols.py (dua override baru), tools/check_symbols.py (baru), ROADMAP.md.
+  DUGAAN, belum diuji di HP: dengan BeginPush/EndPush aktif, HLE `D3DDevice_BeginPush/EndPush` (src/d3d/d3d8.cpp) mulai
+  berjalan; sebelumnya primitif inline dari EndPush tidak digambar. Host memberi ScratchPush(a[0]*4), sedangkan aslinya
+  mencadangkan Count+1 dword; bila ada tulisan melewati batas, ubah ke (a[0]+1)*4.
+  Belum dicek: simbol DSOUND dan sisanya dari xbe_symbols (butuh game.toml hasil build).
+
+- 2026-12-17 (tahap 3c, DSOUND): dicari lewat disassembly default.xbe (tabel .XTLID, vtable stream, thunk this-adjust).
+  Terukur:
+  - IDirectSoundBuffer_SetEG 0x366049 (id 0xB0067, pemanggil 0x2CC99F) dan IDirectSoundBuffer_Pause 0x3660FD (id 0xB0057,
+    pemanggil 0x2CD7E0 dan 0x2CD83D): thunk 0x1C byte, this -= 0x1C, lalu call 0x365E4A / 0x365631. Cocok dengan override
+    di tools/ensure_symbols.py.
+  - Tidak di-link game: IDirectSoundBuffer_Lock (0xB0056), IDirectSoundBuffer_Unlock (0xB007F),
+    IDirectSoundBuffer_SetVolume (0xB007C), IDirectSoundStream_SetEG (0xB008C), CDirectSoundStream_SetVolume dan
+    CDirectSoundStream_Pause. Tidak ada id-nya di .XTLID. Dari 263 entri .XTLID, 70 terpetakan ke nama signatures.toml.
+  - Vtable stream mulai 0x3ED7A8, 8 slot: AddRef 0x36583C, Release 0x365883, GetInfo 0x3658D1, GetStatus 0x3659D0,
+    Process 0x365A21, Discontinuity 0x365938, Flush 0x365985, destruktor 0x36729A. Tanpa slot Pause/SetVolume.
+  - Wrapper 0x52 byte hanya 0x365F34, 0x365F86, 0x3665C0 (callee 0x23, 0x1D, 0x1D); CDirectSoundStream_SetVolume
+    butuh callee 0x1C (dengan callee 0x98 di bawahnya), tidak ada.
+  Perubahan: tools/check_symbols.py (Lock, Unlock, SetVolume, CDirectSoundStream_SetVolume dan _Pause pindah dari WAJIB
+  ke DIKETAHUI_ABSEN), ROADMAP.md 3c, CATATAN_BUG.md.
+  Batasan / belum diverifikasi: pembagian fungsi memakai linear-sweep, ukuran bisa meleset 1-2 byte (0x1D vs 0x1C),
+  jadi cocokkan juga lewat hash signature. Nama di balik stub 0xB0090, 0xB0095, 0xB0096 belum dipetakan. Skrip belum
+  dijalankan terhadap game.toml hasil build.
+
+- 2026-12-17 (KOREKSI tahap 3, dari game.toml hasil build + xref di default.xbe):
+  Terukur:
+  - Visibility test ADA di image. D3DDevice_BeginVisibilityTest 0x353BB0 (menulis header 0x817C8, dua dword bernilai 1),
+    EndVisibilityTest 0x353C50, GetVisibilityTestResult 0x352CE0. Dipanggil game di 0x21A179, 0x21A19E, 0x21A1CE.
+    Catatan 3b sebelumnya salah: saya mencari header 0x417C8 (count 1), yang benar 0x817C8 (count 2).
+  - Build run 50101076053: BUILD SUCCESSFUL, game.toml berisi nilai tak nol untuk ketiganya, dan check_symbols.py pada
+    game.toml itu: WAJIB KOSONG tidak ada (259 simbol terbaca, 67 bernilai 0).
+  - Lima fungsi DSOUND yang dipindah ke DIKETAHUI_ABSEN memang 0 di game.toml, termasuk CDirectSoundStream_Pause/SetVolume
+    dan IDirectSoundStream_SetEG.
+  Masalah: game.toml hasil build berisi D3DDevice_BeginPush = 0x357380, sedangkan override di repo ini 0x356EB0 dan
+  keempat pemanggil game (0x21BC51, 0x22616C, 0x22633D, 0x22644C) memanggil 0x356EB0. 0x357380 hanya tujuan jmp dari
+  0x356EC6 (pembantu cadangan dword), tanpa flush state. Berarti tools/ensure_symbols.py di repo berbeda dari yang saya
+  kirim. Perbaikan: ubah ke 0x356EB0 di tools/ensure_symbols.py. Dampak nilai 0x357380 terhadap HLE BeginPush: DUGAAN,
+  belum diuji.
+  Belum diverifikasi: host stub visibility test kini aktif (sebelumnya 0 = nonaktif), perilakunya belum diuji di HP.
+  Perubahan: tools/check_symbols.py (visibility masuk WAJIB, DIKETAHUI_ABSEN hanya DSOUND), CATATAN_BUG.md, ROADMAP.md.
+
+- 2026-12-17 (3c-2): override D3DDevice_BeginPush di tools/ensure_symbols.py diubah 0x357380 -> 0x356EB0.
+  Terukur (xref default.xbe): 0x356EB0 dipanggil 4 kali oleh game; 0x357380 dipakai internal D3D (6 call, 1 jmp).
+  Belum diverifikasi: build ulang dan uji di HP.
+
+- 2026-12-18 (tahap 5, diagnosis audio): native/audio.cpp menulis `audio: puncak game=.. keluar=..` ke hud_diag.log tiap
+  2 detik (perlu HUD LOG aktif). game = campuran dari game sebelum musik aplikasi; keluar = yang diserahkan ke SDL.
+  0.000 terus = mixer sunyi; > 0 tapi tidak terdengar = masalah di keluaran/volume HP. Belum dikompilasi, belum diuji di HP.
+  Tahap 5 belum dicentang.
+
+- 2026-12-18 (tahap 5 selesai): konfirmasi pengguna: suara sudah keluar dan video aman. ROADMAP.md tahap 5 dicentang.
+
+- 2026-12-18 (tahap 6a, gamepad): pemetaan default warisan FIFA (L1/R1 = LT/RT, L2/R2 = White/Black) diganti mengikuti
+  pad Xbox: L2/R2 = LT/RT, L1/R1 = White/Black. Turbo di Xbox ada di trigger (ulasan GameRevolution, bukan diukur di XBE).
+  native/input.cpp: Read, LooseKey, MergeLoose, OutputCode, label halaman CONTROLLER, binding trigger tersimpan
+  (id lama tetap dipakai). Tambah log `pad:` ke hud_diag.log (perlu HUD LOG aktif).
+  Terukur: native/input.cpp lolos g++ -fsyntax-only (header SDL tiruan, bukan SDL asli). Belum diverifikasi: build APK dan uji di HP.
