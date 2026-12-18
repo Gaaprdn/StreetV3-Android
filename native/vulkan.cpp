@@ -621,11 +621,31 @@ void ReplaceOnce(std::string& src, const std::string& from, const std::string& t
     if (at != std::string::npos) src.replace(at, from.size(), to);
 }
 
+// 2026-12-18 (HUD 4:3): screen-space draws (the game's 2D layer, XYZRHW) in a 4:3 target are squeezed toward the middle by
+// DrawConstants::ext.x (1 = off), so the HUD keeps its 4:3 shape when the frame is stretched to the screen. Vertices on the
+// target's far edges (x within 0.4% of either side: fades, full screen passes, backgrounds) stay put, so those still cover the frame.
+// Not for targets that are not 4:3 (shadow maps, cubes). always2d: the draw is XYZRHW (every vertex is screen space).
+std::string HudSqueeze(std::string src, bool always2d) {
+    ReplaceOnce(src, "    precise float4 p = oPos;\n",
+                std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "oPos.w == 0") + ";\n");
+    ReplaceOnce(src, "    q.y = 1 - p.y * 2 / surf.y;\n",
+                "    q.y = 1 - p.y * 2 / surf.y;\n"
+                "    if (ext.x > 0 && ext.x < 1 && scr2d && abs(surf.x * 3 - surf.y * 4) < 1 && p.x > surf.x * 0.004 && p.x < surf.x * 0.996) q.x *= ext.x;\n");
+    return src;
+}
+
+// the squeeze factor now: 4:3 over the frame's shape in a match, else 1. Menus and loading screens keep the whole frame.
+float HudSqueezeFactor() {
+    if (!game::InMatch()) return 1.0f;
+    const float a = game::Aspect();
+    return a > 1.34f ? (4.0f / 3.0f) / a : 1.0f;
+}
+
 // the game's 2D layer leaves oPos.w at 0: screen space, drawn with w = 1 as XYZRHW is
 std::string VertexProgram(const VertexShader& vs, uint16_t regs, uint64_t decode) {
     std::string src = VertexProgramHlsl(vs.program, regs, decode);
     ReplaceOnce(src, "    p.w = magclamp(p.w);\n", "    p.w = p.w == 0 ? 1 : magclamp(p.w);\n");
-    return src;
+    return HudSqueeze(std::move(src), false);
 }
 
 // a point list writes its size: Vulkan leaves it undefined otherwise; empty when the source has no main to wrap
@@ -787,6 +807,7 @@ void EnsureProgramHash(const State& s) {
 constexpr uint64_t kDeclarationSalt = 0x10000;
 constexpr uint64_t kPretransformedSalt = 0x5A5A;
 constexpr uint64_t kPointsSalt = 0x9017;
+constexpr uint64_t kHudSqueezeSalt = 0x4855443433ull;  // 2026-12-18: vertex shaders with the HUD squeeze
 constexpr uint64_t kPixelKeySalt = 0x9E3779B97F4A7C15ull;
 
 uint64_t VertexKey(const State& s, const Assembled& a, const DrawShaders& sh) {
@@ -795,12 +816,13 @@ uint64_t VertexKey(const State& s, const Assembled& a, const DrawShaders& sh) {
     if (!sh.prog && a.pretransformed) vkey ^= kPretransformedSalt;
     if (!sh.prog) vkey = Hash(&sh.fk, sizeof(sh.fk), vkey);
     if (a.topology == Topology::Points) vkey ^= kPointsSalt;
-    return vkey;
+    return vkey ^ kHudSqueezeSalt;
 }
 
 std::string VertexHlsl(const State& s, const Assembled& a, const DrawShaders& sh) {
     if (sh.prog) return VertexProgram(*s.vs, a.regs, a.decode);
-    return FixedVertexHlsl(a.regs, a.pretransformed, a.decode, sh.fk);
+    std::string src = FixedVertexHlsl(a.regs, a.pretransformed, a.decode, sh.fk);
+    return a.pretransformed ? HudSqueeze(std::move(src), true) : src;
 }
 
 void KeyBlend(const State& s, PsoKey& k) {
@@ -4207,6 +4229,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     SurfaceSize(draw_rt_ ? s.rt : s.zs, size.w, size.h);
     DrawConstants c{};
     FillSurfaceConstants(s, size, c);
+    c.ext[0] = HudSqueezeFactor();
     FillFogConstants(s, c);
     FillCombinerConstants(s, c);
     FillTextureConstants(s, stages, c);

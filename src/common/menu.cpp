@@ -65,8 +65,6 @@ const char* StickModeName();
 void StepStickMode(int step);
 const char* MatchLookName();
 void StepMatchLook(int step);
-const char* MatchRoleName();
-void StepMatchRole(int step);
 const char* SceneButtonsName();
 void StepSceneButtons(int step);
 void EditLayout();
@@ -351,7 +349,7 @@ void Changed() {
 
 enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLanguage,
              kTouchOpacity, kTouchSize, kTouchEdit, kCheckUpdates, kReportBug, kAspectRatio,
-             kStickMode, kMatchLook, kMatchRole, kSceneButtons, kControlType, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
+             kStickMode, kMatchLook, kSceneButtons, kControlType, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
              kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kCheatUnlockAll,
              kSkipMovies, kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
              kGraphicsQuality, kColorStyle, kBrightness,
@@ -716,11 +714,6 @@ void StepInputRow(int id, int step, char (&text)[64]) {
             // the liquid layout of a match's controls: AUTO follows the match, ON and OFF force it
             if (step) touch::StepMatchLook(step);
             std::snprintf(text, sizeof(text), "%s", touch::MatchLookName());
-            break;
-        case kMatchRole:
-            // the words on the match's buttons: for attacking (the ball is ours) or defending
-            if (step) touch::StepMatchRole(step);
-            std::snprintf(text, sizeof(text), "%s", touch::MatchRoleName());
             break;
         case kSceneButtons:
             // the front end's controls: AUTO fits the scene (video, title, menu, submenu), ALL always shows them

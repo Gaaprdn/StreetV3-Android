@@ -64,6 +64,9 @@ struct BallRaw {
     // v3: rumus game sendiri (0x17BF10, "You must have the ball to pause"): ci = kontroler lokal [list+0xD9C], mode [list+0xDA8],
     // h0/h1 = jumlah pemain manusia di sisi 0/1 (0x17BCB0), tabel = u32[0x45DC20+0x14+slot*4] (0xEC880), game = hasil rumus (1 = pegang bola)
     int32_t ci = -1, mode = -1, h0 = -1, h1 = -1, table = -99, game = -1;
+    // v4: nomor pemain / 3 = tim (terukur di default.xbe: 0x284B2 dan 0x284DB menyimpan nomor dari 0x14530 ke +0x284, lalu idiv 3,
+    // sisa ke +0x288). Pemegang bola dan pemain pengguna (slot [kontroler+0x294], nomor 0..5) dibandingkan timnya. -1 = tak dapat dibaca.
+    int32_t numhas = -1;
     bool operator==(const BallRaw&) const = default;
 };
 
@@ -124,6 +127,7 @@ BallRaw ReadBall() {
             else r.game = int32_t(r.mine == r.holder || (mgr && Word(mgr + 0x120) == 10));  // dua manusia sesisi: pemain itu sendiri
         }
     }
+    if (r.holder >= 0 && r.holder < 6 && r.mine >= 0 && r.mine < 6) r.numhas = int32_t(r.holder / 3 == r.mine / 3);
     if (objs && r.mine >= 0 && r.mine < 6) {  // tim pemain pengguna, dari objek pemain dengan nomor yang sama
         for (uint32_t k = 0; k < 22; k++) {
             const uint32_t q = Word(objs + 0x104 + k * 4);
@@ -150,7 +154,8 @@ void UpdateBall() {
     std::lock_guard guard(lock);
     // utama: rumus game sendiri (r.game); cadangan: perbandingan tim lama (v2). Bola lepas (tanpa pemegang) = tidak berubah
     const bool known = (r.holder_team == 0 || r.holder_team == 1) && (r.my_team == 0 || r.my_team == 1);
-    const int has = r.game >= 0 ? r.game : known ? int(r.holder_team == r.my_team) : -1;
+    // v4: utama = nomor / 3 (terukur di XBE); cadangan = rumus game (v3), lalu perbandingan tim (v2)
+    const int has = r.numhas >= 0 ? r.numhas : r.game >= 0 ? r.game : known ? int(r.holder_team == r.my_team) : -1;
     if (has >= 0) {
         same = has == pending ? same + 1 : 1;
         pending = has;
@@ -167,8 +172,8 @@ void UpdateBall() {
     if (r == last && now - beat < 5) return;
     last = r;
     beat = now;
-    hudlog::Line("bola: v3 pegang=%d (dipakai=%d) game=%d tim=%d pemegang=%d timpemegang=%d slot=%d pemainku=%d timku=%d sisi=%d ci=%d mode=%d manusia=%d/%d tabel=%d",
-                 has, applied, r.game, known ? int(r.holder_team == r.my_team) : -1, r.holder, r.holder_team, r.slot, r.mine, r.my_team,
+    hudlog::Line("bola: v4 pegang=%d (dipakai=%d) nomor=%d game=%d tim=%d pemegang=%d timpemegang=%d slot=%d pemainku=%d timku=%d sisi=%d ci=%d mode=%d manusia=%d/%d tabel=%d",
+                 has, applied, r.numhas, r.game, known ? int(r.holder_team == r.my_team) : -1, r.holder, r.holder_team, r.slot, r.mine, r.my_team,
                  r.side, r.ci, r.mode, r.h0, r.h1, r.table);
 }
 }  // namespace

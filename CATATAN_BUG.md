@@ -214,3 +214,26 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
   `bola: v3 pegang= game= tim= ... ci= mode= manusia=h0/h1 tabel=` (perlu HUD LOG). Lolos g++ -fsyntax-only.
   DUGAAN, belum diuji di HP: nilai saat berjalan (apakah singleton sudah dibuat sebelum jeda pertama; bila `tabel=-99` terus, bendera
   0x45DD9C belum menyala dan yang dipakai cadangan v2). Kirim hud_diag.log (baris "bola: v3") bila ikon masih tidak berganti.
+
+- 2026-12-18 (tahap 6h v4, tombol tidak berganti, permintaan pengguna): v3 (rumus game + tabel 0x45DC20) tidak terbukti benar, jadi
+  penentu utama diganti. Terukur (default.xbe SHA-1 d7676ac8..., disassembly 0x284A0-0x284EF): game menyimpan nomor pemain
+  (hasil 0x14530) ke +0x284 lalu `idiv 3`; sisa disimpan ke +0x288 (urutan di dalam tim, BUKAN sisi), jadi tim = nomor / 3.
+  Terukur (0x17BF10): slot pemain pengguna = u32[list + ci*0x21C + 0x294], dibandingkan dengan u32[pemegang+0x284], jadi slot itu
+  juga nomor pemain 0..5. Perubahan: src/game/possession_log.cpp: pegang bola = (nomor pemegang / 3) == (slot pengguna / 3);
+  rumus game (v3) dan perbandingan tim (v2) hanya cadangan bila nomor di luar 0..5. Log: `bola: v4 pegang= (dipakai=) nomor= game= ...`.
+  Lolos g++ -fsyntax-only. Belum diverifikasi: build APK dan uji di HP. Bila ikon masih tidak berganti, kirim hud_diag.log (baris "bola: v4")
+  dan pastikan MATCH BUTTONS = AUTO (bukan ATTACK/DEFENSE).
+
+- 2026-12-18 (HUD tetap 4:3 di layar penuh, permintaan pengguna): game menggambar HUD ke bingkai 640x480 yang diregangkan host ke
+  bentuk layar, jadi scoreboard melebar. native/vulkan.cpp: HudSqueeze() menyisipkan ke shader vertex (program vertex game dan
+  XYZRHW) baris `q.x *= ext.x` untuk gambar layar-2D (oPos.w == 0, atau XYZRHW) pada target 4:3. ext.x = (4/3) / Aspect()
+  (HudSqueezeFactor, hanya saat InMatch() dan aspek > 4:3; selain itu 1 = mati). Titik x dalam 0,4% dari tepi target dibiarkan,
+  supaya fade, lapisan layar penuh dan latar tetap menutupi bingkai. kHudSqueezeSalt di VertexKey membuang cache shader lama.
+  Akibat yang diketahui (DUGAAN, belum diuji di HP): seluruh HUD pertandingan (bukan hanya scoreboard) memampat ke tengah, menu
+  jeda ikut; elemen yang menempel tepat di tepi kiri/kanan tidak ikut memampat (tetap menempel ke tepi). Bergantung pada
+  InMatch() (tebakan nama file, lihat match_state.cpp): kalau tidak ada efek, cek `m=` di hud_diag.log.
+  Tidak dikompilasi penuh (tanpa NDK/Vulkan/glslang di sandbox): HLSL yang disisipkan belum dikompilasi glslang.
+
+- 2026-12-18 (permintaan pengguna): setelan MATCH BUTTONS dihilangkan dari menu (src/common/menu.cpp: baris enum kMatchRole dan
+  case-nya dibuang). Mode peran selalu AUTO (g_role_mode = 0 di native/touch.cpp, tidak ada lagi yang mengubahnya), jadi tombol
+  hanya mengikuti deteksi bola v4. Belum dikompilasi, belum diuji di HP.
