@@ -340,3 +340,14 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
   dengan tombol serang di match. Roda gigi pengaturan sengaja dipertahankan (satu-satunya jalan ke pengaturan). Belum dikompilasi
   (tanpa header ImGui/SDL di sandbox), belum dilihat di HP. Bila masih ada tombol lain di luar match, kirim screenshot dan nama layarnya.
 
+- 2026-12-18 (0.1.8, permintaan pengguna: "Sisakan DPAD dan ABXY lalu start dan back (select) dengan skin line white sama seperti Match";
+  screenshot pengguna): Terukur dari screenshot dan kode: layar judul memakai CONTROL TYPE = XBOX, yang menampilkan pad penuh (LT, RT, L3, R3,
+  dua stik, D-pad grafiti dengan cakram FIFA Street 2, A B X Y polos). Perubahan 0.1.7 hanya menyentuh jalur MODERN (g_look_match), jadi tidak
+  terlihat di XBOX (game::FrontScene() selalu Off, jadi tidak ada penyaringan per adegan). native/touch.cpp: XboxLite() = XBOX di luar match
+  (juga halaman XBOX di editor); ButtonShown hanya meloloskan A B X Y, D-pad, START, SELECT, gear (XboxLiteKeeps); stik tidak digambar dan
+  tidak menerima sentuhan (DrawStick, FixedStickAt, hit-test editor); ArtOf memberi wl_a/wl_b/wl_x/wl_y dan wl_dpad lewat SkinArt (tema
+  WHITE LINE atau CUSTOM), DrawControl menggambar D-pad utuh di tengah empat bantalan tata letak XBOX (ukuran dari jarak bantalan, 270 px
+  gambar asli) dan tidak lagi memanggil DrawXboxControl di luar match; START/SELECT dikembalikan di luar match (TopPill) dengan art wl_start_x
+  dan wl_select yang sudah ada. Di dalam match XBOX TIDAK diubah (pad penuh, stik diperlukan). Posisi A B X Y dan D-pad tetap tempat tata letak
+  XBOX pengguna; START/SELECT di tempat tata letak match (kiri gear). Belum dikompilasi (tanpa header ImGui/SDL di sandbox) dan belum dilihat di
+  HP. Bila posisi A B X Y atau D-pad terasa kurang pas, geser lewat editor halaman XBOX.

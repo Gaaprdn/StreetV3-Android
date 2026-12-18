@@ -5,7 +5,7 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.7"
+#define APP_VERSION "0.1.8"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
 // 0.1.7 (2026-12-18): di luar match hanya D-pad + A B X Y white line (+ roda gigi); START/SELECT dan tombol besar A Select dibuang.

@@ -1,3 +1,9 @@
+## 0.1.8 (Beta, belum dirilis)
+
+- CONTROL TYPE = XBOX di luar match (menu, layar judul, menu jeda): hanya D-pad, A B X Y, START, SELECT (dan roda gigi pengaturan) yang tampil, semuanya skin white line yang sama dengan tombol match. LT, RT, BLACK, WHITE, L3, R3 dan kedua stik tidak tampil dan tidak bisa disentuh. D-pad grafiti (cakram FIFA Street 2) diganti gambar D-pad white line. Di dalam match XBOX tetap memakai pad penuhnya (stik dan pemicu diperlukan untuk bermain).
+- START dan SELECT tampil lagi di luar match (semua tipe kontrol), di tempat yang sama dengan di match (kiri roda gigi), skin white line.
+- Halaman XBOX di editor tata letak ikut aturan yang sama.
+
 ## 0.1.7 (Beta, belum dirilis)
 
 - Di luar match tombol sentuh disederhanakan: hanya D-pad dan A B X Y dengan skin white line yang sama dengan tombol match (plus roda gigi pengaturan). START, SELECT, dan tombol besar A Select tidak tampil di luar match.

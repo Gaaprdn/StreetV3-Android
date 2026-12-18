@@ -792,6 +792,14 @@ bool WantMatch() {
     return mode == 1 || (mode == 0 && game::InMatch() && !game::MatchPaused());  // 0.6.23: the pause menu has the menus' look
 }
 
+// 0.1.8 (permintaan pengguna 2026-12-18): CONTROL TYPE = XBOX di luar match (menu, judul, jeda) hanya menampilkan D-pad, A B X Y,
+// START, SELECT (dan roda gigi pengaturan), semuanya skin white line seperti tombol match. Di dalam match XBOX tetap memakai pad
+// penuhnya (stik dan pemicu diperlukan untuk bermain). Halaman XBOX di editor mengikuti aturan yang sama.
+bool XboxLite() { return XboxPreview() || (g_xbox && !g_editing && !WantMatch()); }
+bool XboxLiteKeeps(int press) {
+    return (press >= kAnalogA && press <= kAnalogY) || (press >= kBit && press <= kBit + 5) || press == kPanel;
+}
+
 void SyncLook() {
     if (g_editing) return;
     // 0.2.1: XBOX keeps its own layout in a match too (the whole console pad, not the match's round icons)
@@ -981,6 +989,8 @@ bool ButtonShown(size_t i) {
     const Button& b = kButtons[i];
     // no car to reset
     if (b.press == kResetCar) return false;
+    // 0.1.8: XBOX outside a match: only the d-pad, A B X Y, START, SELECT and the gear (no triggers, sticks' clicks, BLACK, WHITE)
+    if (XboxLite() && !XboxLiteKeeps(b.press)) return false;
     // BLACK and WHITE: the XBOX type's, and never in a match's look
     if (XboxOnly(b.press) && !XboxPreview() && (!g_xbox || g_look_match)) return false;
     // 0.1.6: a match has no SPRINT (RT) or TRICK (LT) button: the left stick sprints, the SKILL pad is Dpad + L
@@ -994,8 +1004,8 @@ bool ButtonShown(size_t i) {
                b.press == kBit + 4 || b.press == kBit + 5 || b.press == kPanel;
     }
     // START and SELECT stand beside the gear whatever the scene (2026-12-18)
-    // 0.1.7 (permintaan pengguna 2026-12-18): di luar match hanya D-pad + A B X Y (dan roda gigi pengaturan); START dan SELECT hanya di match
-    if (TopPill(b.press)) return g_look_match && !g_layout[i].hidden;
+    // 0.1.8 (permintaan pengguna 2026-12-18): START dan SELECT tampil lagi di luar match (bersama D-pad dan A B X Y), skin white line
+    if (TopPill(b.press)) return !(g_look_match ? g_layout : g_layout_alt)[i].hidden;
     if (const game::Scene s = SceneNow(); s != game::Scene::Off) return SceneShown(i, s);
     if (FeFace(i) || FeDpad(i)) return true;
     // NBA: Y tidak punya fungsi saat menyerang; saat bertahan menggantikan B
@@ -1127,6 +1137,11 @@ const Art* ArtOf(size_t i) {
     if (id == "start" && !g_look_match)
         if (const Art* a = FindArt("wl_start_x")) return a;
     if (MenuFace(i)) return SkinArt(id == "a" ? "m_a" : id == "b" ? "m_b" : id == "x" ? "m_x" : "m_y");
+    if (XboxLite()) {  // 0.1.8: XBOX outside a match: the same white line art as a match's buttons
+        if (id == "a" || id == "b" || id == "x" || id == "y")
+            return SkinArt(id == "a" ? "m_a" : id == "b" ? "m_b" : id == "x" ? "m_x" : "m_y");
+        if (id.starts_with("dpad_")) return SkinArt("md_dpad");
+    }
     if (id.starts_with("dpad_")) {
         id.remove_prefix(5);
         {  // 0.2.0 (the player's request): the graffiti pads (with the NBA Street V3 disc between) in every layout, XBOX too
@@ -1464,7 +1479,7 @@ bool InStickZone(float x) {
 // FIXED sticks: the one a touch came down near, its deflection from the centre; kPlaces for none
 size_t FixedStickAt(float x, float y) {
     for (size_t s : {kStick, kRStick}) {
-        if (g_layout[s].hidden) continue;
+        if (g_layout[s].hidden || XboxLite()) continue;  // 0.1.8: XBOX outside a match has no sticks on the screen
         float cx = g_layout[s].x * Width(), cy = g_layout[s].y * Height(), r = Radius(s) * kFixedReach;
         if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) return s;
     }
@@ -1940,6 +1955,7 @@ void EditDown(Finger& f, float x, float y) {
     if (b == kButtonCount) {
         b = kPlaces;
         for (size_t s : {kStick, kRStick}) {
+            if (XboxLite()) continue;  // 0.1.8
             float sx = g_layout[s].x * Width(), sy = g_layout[s].y * Height(), sr = Radius(s);
             if (b == kPlaces && (x - sx) * (x - sx) + (y - sy) * (y - sy) <= sr * sr) b = s;
         }
@@ -2645,6 +2661,7 @@ void DrawStick(ImDrawList* dl, float th, size_t stick) {
         return;
     bool hidden = g_layout[stick].hidden && !cinematic;
     if (hidden && !g_editing) return;
+    if (XboxLite()) return;  // 0.1.8
     if (NoPlayButtons() || SceneNow() != game::Scene::Off) return;
     float opacity = g_opacity;
     g_opacity *= g_layout[stick].alpha;  // BUTTON OPACITY
@@ -2851,7 +2868,7 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
         CentredText(dl, ImVec2(cx, cy), hh * kFeTextSize, on ? Fade(255, 255, 255, 255) : Fade(kCream, 235), label.c_str());
         return;
     }
-    if (XboxLook() && !FeDpad(i) && b.press != kPanel && !SceneCorner(i)) {  // 0.2.0.devbug44: the XBOX type's own look
+    if (XboxLook() && !XboxLite() && !FeDpad(i) && b.press != kPanel && !SceneCorner(i)) {  // 0.2.0.devbug44: the XBOX type's own look (0.1.8: a match's only)
         DrawXboxControl(dl, i, on, fade, th);
         return;
     }
@@ -2861,6 +2878,27 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
         float hh = Radius(i);
         // MODERN's dpad (0.1.7): the player's picture put back whole, every piece at its own place and size in it, the
         // disc once a frame under the first pad drawn
+        // 0.1.8: XBOX outside a match: the same picture, at the middle of the layout's four pads, sized by their spacing
+        if (XboxLite() && b.press >= kBit && b.press <= kBit + 3 && SkinArt("md_dpad")) {
+            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+            ForDpad([&](size_t j) {
+                float jx, jy;
+                Centre(j, jx, jy);
+                x0 = std::min(x0, jx), x1 = std::max(x1, jx), y0 = std::min(y0, jy), y1 = std::max(y1, jy);
+            });
+            const float u = std::max(x1 - x0, y1 - y0) * 0.5f / 270.0f;  // the picture's arrows are 270 px from its middle
+            const ImVec2 c((x0 + x1) * 0.5f, (y0 + y1) * 0.5f);
+            static int xpad_frame = -1;
+            if (xpad_frame != ImGui::GetFrameCount()) {
+                xpad_frame = ImGui::GetFrameCount();
+                const float opacity = g_opacity;
+                g_opacity *= kSkinAlpha;
+                DrawArtBox(dl, *SkinArt("md_dpad"), c, 412.0f * u, 412.0f * u, ArtTint(false, fade));
+                g_opacity = opacity;
+            }
+            if (on) dl->AddCircleFilled(ImVec2(cx, cy), 105.0f * u, Fade(255, 240, 200, 90), 32);
+            return;
+        }
         if (FeDpad(i) && !g_xbox && SkinArt("md_dpad")) {
             // 0.2.3: D-pad MODERN digambar utuh sekali per frame; panah yang ditekan diberi kilau. Jarak panah dari pusat
             // gambar asli 270 px (= kFeDpadStep di layar), setengah lebar potongan 412 px.
@@ -2909,7 +2947,7 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
             }
         }
         const float opacity = g_opacity;
-        if ((g_look_match || MenuFace(i)) && !g_xbox && b.press >= kAnalogA && b.press <= kAnalogY) g_opacity *= kSkinAlpha;
+        if ((((g_look_match || MenuFace(i)) && !g_xbox) || XboxLite()) && b.press >= kAnalogA && b.press <= kAnalogY) g_opacity *= kSkinAlpha;
         DrawArt(dl, *art, ImVec2(cx, cy), on ? hh * 0.92f : hh, ArtTint(on, fade));
         g_opacity = opacity;
         if (!menu_caption.empty()) DrawCaption(dl, i, cx, cy, fade, menu_caption.c_str());
