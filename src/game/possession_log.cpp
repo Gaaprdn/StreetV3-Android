@@ -67,6 +67,12 @@ struct BallRaw {
     // v4: nomor pemain / 3 = tim (terukur di default.xbe: 0x284B2 dan 0x284DB menyimpan nomor dari 0x14530 ke +0x284, lalu idiv 3,
     // sisa ke +0x288). Pemegang bola dan pemain pengguna (slot [kontroler+0x294], nomor 0..5) dibandingkan timnya. -1 = tak dapat dibaca.
     int32_t numhas = -1;
+    // v5 (0.1.5): sumber pemain pengguna yang benar untuk OFFLINE. Daftar kontroler [[0x46701C]+4] hanya terisi untuk main online
+    // (dibaca dari file config, jadi offline: ci=-1, manusia=0/0, pemainku=-1 seperti di hud_diag.log). Game menyimpan penetapan
+    // kontroler ke slot (nomor pemain 0..5) di singleton 0x45DC20 (0xEC880): u8[S+0x54+slot] = slot dikendalikan manusia,
+    // u32[S+0x14C+slot*4] = indeks kontroler, u32[S+0x14+slot*4] = sisi (-1 bila bukan manusia).
+    // src: 0 = tak ada, 1 = tabel singleton, 2 = daftar kontroler (online). hum = bitmask slot manusia, hctl = kontroler slot dipakai.
+    int32_t src = 0, hum = 0, hctl = -99, tside = -99, game2 = -1;
     bool operator==(const BallRaw&) const = default;
 };
 
@@ -125,6 +131,29 @@ BallRaw ReadBall() {
             r.table = r.mine < 6 ? int32_t(Word(0x0045DC20 + 0x14 + uint32_t(r.mine) * 4)) : -1;
             if (r.h0 == 1 || r.h1 == 1) r.game = int32_t(r.holder_team != r.table);  // satu manusia di satu sisi
             else r.game = int32_t(r.mine == r.holder || (mgr && Word(mgr + 0x120) == 10));  // dua manusia sesisi: pemain itu sendiri
+        }
+    }
+    {  // v5: tabel penetapan kontroler game (singleton 0x45DC20), sumber utama pemain pengguna
+        constexpr uint32_t kS = 0x0045DC20;
+        int32_t pick = -1, first = -1;
+        for (uint32_t i = 0; i < 6; i++) {
+            uint8_t h = 0;
+            GuestRead(kS + 0x54 + i, &h, 1);
+            if (!h) continue;
+            r.hum |= 1 << i;
+            if (first < 0) first = int32_t(i);
+            if (pick < 0 && Word(kS + 0x14C + i * 4) == 0) pick = int32_t(i);  // kontroler 0 = pad port 0 milik pengguna
+        }
+        if (pick < 0) pick = first;
+        if (pick >= 0) {
+            r.mine = pick;
+            r.src = 1;
+            r.hctl = int32_t(Word(kS + 0x14C + uint32_t(pick) * 4));
+            r.tside = int32_t(Word(kS + 0x14 + uint32_t(pick) * 4));
+            // rumus game (0x17BF10) dengan tabel ini: izin jeda (pegang bola) = tim pemegang != tabel[slot]. Hanya dicatat sebagai pembanding.
+            if ((r.holder_team == 0 || r.holder_team == 1) && (r.tside == 0 || r.tside == 1)) r.game2 = int32_t(r.holder_team != r.tside);
+        } else if (r.mine >= 0) {
+            r.src = 2;
         }
     }
     if (r.holder >= 0 && r.holder < 6 && r.mine >= 0 && r.mine < 6) r.numhas = int32_t(r.holder / 3 == r.mine / 3);
@@ -213,9 +242,9 @@ void UpdateBall() {
     if (r == last && now - beat < 5) return;
     last = r;
     beat = now;
-    hudlog::Line("bola: v4 pegang=%d (dipakai=%d) nomor=%d game=%d tim=%d pemegang=%d timpemegang=%d slot=%d pemainku=%d timku=%d sisi=%d ci=%d mode=%d manusia=%d/%d tabel=%d timku_dipakai=%d suara=%d/%d",
-                 has, applied, r.numhas, r.game, known ? int(r.holder_team == r.my_team) : -1, r.holder, r.holder_team, r.slot, r.mine, r.my_team,
-                 r.side, r.ci, r.mode, r.h0, r.h1, r.table, mine_tm, g_learn.votes[0], g_learn.votes[1]);
+    hudlog::Line("bola: v5 pegang=%d (dipakai=%d) nomor=%d game=%d game2=%d tim=%d pemegang=%d timpemegang=%d slot=%d pemainku=%d timku=%d sisi=%d ci=%d mode=%d manusia=%d/%d tabel=%d timku_dipakai=%d suara=%d/%d sumber=%d hum=%02x kontroler=%d sisitabel=%d",
+                 has, applied, r.numhas, r.game, r.game2, known ? int(r.holder_team == r.my_team) : -1, r.holder, r.holder_team, r.slot, r.mine, r.my_team,
+                 r.side, r.ci, r.mode, r.h0, r.h1, r.table, mine_tm, g_learn.votes[0], g_learn.votes[1], r.src, unsigned(r.hum), r.hctl, r.tside);
 }
 }  // namespace
 

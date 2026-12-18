@@ -5,9 +5,10 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.4"
+#define APP_VERSION "0.1.5"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.1.5 (2026-12-18): pemain pengguna dibaca dari tabel penetapan kontroler game (singleton 0x45DC20), bukan daftar kontroler online (possession_log.cpp).
 // 0.2.6 (2026-12-16, nomor tetap): THEME CUSTOM menyertakan D-pad (baris UPLOAD D-PAD IMAGE, tile cl_dpad; touch.cpp: SkinArt, LoadArt; NbaStreetV3Activity.importThemeDpad); tile cld_* kini dibaca dari custom_theme/.
 // 0.2.6 (2026-12-16, nomor tetap atas permintaan pengguna, isi 0.2.7 dan 0.2.8 digabung; ringankan GPU dengan bantuan CPU): di GPU tanpa DXT (Mali, PowerVR) tekstur DXT1 dipak CPU ke 16 bit (R5G6B5, atau A1R5G5B5 bila memakai alfa 1 bit) alih-alih BGRA 32 bit; MAX tetap BGRA (vulkan.cpp: Tex::pack, Bc1HasAlpha, CreateTexture, UploadTexture).
 // 0.2.6 (2026-12-16, nomor tetap atas permintaan pengguna): GRAPHICS QUALITY ditambah MAX. Hanya MAX yang menggambar target non-bentuk-frame (peta bayangan, refleksi) di resolusi penuh; level lain menggambarnya dua tingkat RESOLUTION lebih rendah (options.h: kQualityMax, SecondaryLines; vulkan.cpp: TargetScale, ApplySettings; menu.cpp).

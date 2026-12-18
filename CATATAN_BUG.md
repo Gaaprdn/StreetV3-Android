@@ -296,3 +296,30 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
   HUD squeeze: scr2d sekarang juga true untuk program vertex dengan oPos.w == 1 bila draw tanpa depth test/write (ext.y), karena belum
   terbukti HUD NBA memakai w=0. Baris baru `hudk:` tiap 2 s saat bertanding: k, aspek, jumlah draw, draw di target 4:3, xrhw, tanpa_depth,
   ukuran surf. Kirim log baru: `hudk:` menunjukkan apakah squeeze aktif (k < 1) dan menyentuh draw; `bola:` menunjukkan deteksi bola.
+
+- 2026-12-18 (0.1.5, tahap 6h v5, default.xbe SHA-1 d7676ac8... dari pengguna, disassembly objdump): PENYEBAB pemainku=-1 dan manusia=0/0.
+  Terukur: daftar kontroler [[0x46701C]+4] (field +0xD9C/+0xDA0/+0xDA8, entri +0x288/+0x290/+0x294) diisi dari file config oleh
+  0x1892A4/0x190202 (jumlah kontroler dari config, +0xD9C = indeks kontroler yang namanya cocok [x+0x1040]+0x310), dan rumus
+  0x17BF10 ("You must have the ball to pause") serta 0x17BCB0 hanya memakainya untuk permainan online. Offline daftar itu kosong,
+  jadi v3 dan v4 tidak pernah mendapat pemain pengguna dari sana.
+  Terukur: penetapan kontroler offline ada di singleton 0x45DC20 (0xEC880, alamat tetap): u8[S+0x54+slot] = slot dipegang manusia
+  (ditulis 0xD97C0 dari 0x12CFF4/0x12D029), u32[S+0x14C+slot*4] = indeks kontroler (dibaca 0x14DA90 untuk pad; -1 bila bukan manusia),
+  u32[S+0x14+slot*4] = sisi (ditulis 0xDCF20). slot 0..5 = nomor pemain (0x14530: nomor = indeks + 3*tim; 0x284A0 menyimpan nomor ke
+  +0x284, sisa bagi 3 ke +0x288, tim ke +0x28C), jadi tim = slot / 3.
+  Terukur (0x1837F4-0x183874): 0x17BF10 true = jeda diizinkan (pegang bola); false menampilkan pesan di 0x18388C. Jadi rumus v3
+  `tim pemegang != tabel[slot]` = pegang bola memang benar menurut game (tidak terbalik).
+  Perubahan: src/game/possession_log.cpp memilih slot dengan u8[S+0x54+i] != 0 dan kontroler 0 (cadangan: slot manusia pertama), lalu
+  pegang bola = (nomor pemegang / 3) == (slot / 3). Perbandingan rumus game memakai tabel dicatat sebagai `game2=` (pembanding saja).
+  Lolos g++ -fsyntax-only. DUGAAN, belum diuji di HP: u8[S+0x54+slot] sudah terisi saat bertanding offline (diisi dari menu depan lewat
+  callback Flash 0x12CF50). Kirim hud_diag.log (baris "bola: v5"): `sumber=1` dan `hum` bukan 00 berarti tabelnya terbaca benar;
+  `sumber=0` berarti tabel kosong dan yang dipakai tetap cadangan (tim 0 / belajar dari tombol A).
+- 2026-12-18 (scoreboard 4:3, TIDAK diubah di 0.1.5): bukan karena tidak dicoba, tetapi hook yang akurat belum ditemukan secara statis.
+  Terukur: HUD pertandingan adalah film Flash (fe/hud.viv 0x143F04 dan fe/chyron.viv 0x1463F9, dimuat lewat 0x2076D0; objek film di
+  [[0x45F1A0]+0x5B4]), bukan quad yang digambar game langsung. Game punya mode widescreen sendiri: bendera video EEPROM
+  (ExQueryNonVolatileSetting 8, bit 0x10000, dibaca 0x212183) dikirim ke Flash sebagai variabel "widescreen" (0x12EF00) dan ke bendera
+  kamera [cam+0x64] (0x1CE2DF). Host sudah melaporkan bendera itu saat Aspect() >= 1.5 (native/main.cpp Widescreen()), jadi tata letak
+  widescreen milik HUD sudah aktif; pelebaran yang masih terlihat berasal dari peregangan bingkai 640x480 oleh host, yang hanya bisa
+  diperbaiki di pembuatan matriks proyeksi Flash (belum ditemukan, kandidat: objek tampilan [0x44C8D4] dengan lebar [+0x20]=640.0 dan
+  tinggi [+0x24]=480.0, ditulis 0x13DAB) atau di HudSqueeze (vulkan.cpp) yang sudah ada. Kirim baris `hudk:` dari hud_diag.log agar
+  HudSqueeze bisa dinilai dengan data.
+
