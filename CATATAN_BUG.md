@@ -237,3 +237,15 @@ Tahap 1 selesai. Tahap 2: berkas build siap (2a, 2b), APK belum dibuat, belum di
 - 2026-12-18 (permintaan pengguna): setelan MATCH BUTTONS dihilangkan dari menu (src/common/menu.cpp: baris enum kMatchRole dan
   case-nya dibuang). Mode peran selalu AUTO (g_role_mode = 0 di native/touch.cpp, tidak ada lagi yang mengubahnya), jadi tombol
   hanya mengikuti deteksi bola v4. Belum dikompilasi, belum diuji di HP.
+
+- 2026-12-18 (ikon, permintaan pengguna): ikon aplikasi diganti gambar "STREETBALL V3" dari pengguna (dipotong ke kotak membulat).
+  Ikon adaptif: latar = gambar yang diburamkan, depan = kotak membulat 288 px di tengah kanvas 432 px; ikon lama (mipmap-*) = kotak
+  membulat. File: app/src/main/res/drawable-nodpi/ic_launcher_art.png, ic_launcher_fg.png, mipmap-*/ic_launcher.png.
+  Belum dibuild, belum dilihat di HP.
+
+- 2026-12-18 (tema pengaturan, permintaan pengguna): panel pengaturan memakai tema gelap seperti screenshot pengguna, digambar lewat kode
+  (src/common/menu.cpp), bukan gambar set_bg/set_parts (file itu tidak dipakai lagi tetapi masih ada): panel abu gelap membulat,
+  tab dalam pil putih dengan tab terbuka merah, garis tipis antar baris, label abu dan nilai putih, panah kotak membulat, ACCEPT berbingkai,
+  DEFAULTS merah, "Port by PrdnID" dengan chip versi merah tua. Baris INSPIRATION dihapus dari CREDITS (nama "Rangga Casper" masih
+  ada di kCreditNames tetapi tidak tampil). Belum dikompilasi (tanpa header ImGui di sandbox) dan belum dilihat di HP; ukuran dan
+  posisi memakai koordinat gambar lama (1344x756), jadi mungkin perlu penyesuaian halus dari screenshot hasilnya.

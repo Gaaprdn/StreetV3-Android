@@ -103,17 +103,17 @@ constexpr ImVec4 kPanelBg{0, 0, 0, 0};  // the picture is the pane
 constexpr ImVec4 kBorder{0, 0, 0, 0};
 constexpr ImVec4 kText{1.0f, 1.0f, 1.0f, 0.96f};
 constexpr ImVec4 kHighlight{1.0f, 1.0f, 1.0f, 0.08f};
-constexpr ImVec4 kHeading{0.99f, 0.88f, 0.67f, 1.0f};
+constexpr ImVec4 kHeading{1.0f, 1.0f, 1.0f, 0.96f};
 constexpr ImVec4 kDim{0.87f, 0.80f, 0.64f, 0.95f};
 constexpr ImVec4 kTab{0.80f, 0.64f, 0.22f, 1.0f};
 constexpr ImVec4 kTabHovered{0.90f, 0.74f, 0.30f, 1.0f};
 constexpr ImVec4 kButton{0.33f, 0.33f, 0.31f, 0.95f};
 constexpr ImVec4 kButtonHovered{0.45f, 0.45f, 0.42f, 1.0f};
 constexpr ImVec4 kLine{0, 0, 0, 0};
-constexpr ImVec4 kRed{0.65f, 0.14f, 0.15f, 1.0f};  // the open tab, the arrows, Defaults
-constexpr ImVec4 kRedHot{0.82f, 0.22f, 0.22f, 1.0f};
-constexpr ImVec4 kScrollGrab{0.85f, 0.68f, 0.22f, 1.0f};
-constexpr ImVec4 kScrollTrack{0.5f, 0.5f, 0.45f, 0.25f};
+constexpr ImVec4 kRed{0.89f, 0.23f, 0.29f, 1.0f};  // the open tab, the arrows, Defaults
+constexpr ImVec4 kRedHot{0.95f, 0.32f, 0.38f, 1.0f};
+constexpr ImVec4 kScrollGrab{0.55f, 0.55f, 0.60f, 0.85f};
+constexpr ImVec4 kScrollTrack{0.5f, 0.5f, 0.55f, 0.15f};
 constexpr std::pair<ImGuiCol, ImVec4> kPanelColors[] = {
     {ImGuiCol_WindowBg, kPanelBg}, {ImGuiCol_Border, kBorder}, {ImGuiCol_Text, kText},
     {ImGuiCol_Header, kHighlight}, {ImGuiCol_HeaderHovered, kHighlight}, {ImGuiCol_HeaderActive, kHighlight},
@@ -192,6 +192,11 @@ int StepRange(int value, int lo, int hi, int inc, int step) {
 constexpr float kArtW = 1344.0f, kArtH = 756.0f;
 constexpr float kRowText = 33.6f, kTabText = 31.8f, kButtonText = 33.5f, kCreditText = 40.4f, kVersionText = 38.5f;
 constexpr float kRowH = 36.0f, kRowGap = 7.67f, kRowLeft = 104.0f, kRowRight = 1225.0f, kArrowW = 38.0f, kArrowsLeft = 858.0f;
+// 2026-12-18 (the player's screenshot): the dark glass theme drawn in code: grey panel, white tab pill with a red open tab,
+// hairlines between rows, red Defaults. No picture sheet any more (set_bg, set_parts are unused).
+constexpr ImU32 kGlassFill = IM_COL32(38, 38, 42, 244), kGlassEdge = IM_COL32(74, 74, 80, 255), kHair = IM_COL32(70, 70, 76, 255),
+                kRedU = IM_COL32(226, 58, 74, 255), kLabelGrey = IM_COL32(150, 152, 162, 255),
+                kHeadRed = IM_COL32(214, 94, 100, 255);
 float g_art_s = 1;
 ImVec2 g_art_o{0, 0};
 ImVec2 At(float x, float y) { return ImVec2(g_art_o.x + x * g_art_s, g_art_o.y + y * g_art_s); }
@@ -235,7 +240,7 @@ void Section(const char* title) {
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetStyle().ItemInnerSpacing.x);
     const ImVec2 p = ImGui::GetCursorScreenPos();
     ImGui::GetWindowDrawList()->AddText(ImVec2(p.x, p.y + h * 0.5f - ImGui::GetFontSize() * 0.49f),
-                                        IM_COL32(158, 158, 152, 255), Ui(title).c_str());
+                                        kHeadRed, Ui(title).c_str());
     ImGui::Dummy(ImVec2(0, h));
 }
 
@@ -259,16 +264,19 @@ RowBox MeasureRow() {
     box.value_w = box.block_w - kArrowW * g_art_s * 2;
     box.row_x = ImGui::GetCursorPosX();
     box.row_y = ImGui::GetCursorPosY();
-    // the dark bar under the label
+    // a hairline under the row
     ImVec2 at = ImGui::GetCursorScreenPos();
-    DrawPart(kBar, at, ImVec2(at.x + (845.0f - kRowLeft) * g_art_s, at.y + box.row_h));
+    const float ly = at.y + box.row_h + kRowGap * 0.5f * g_art_s;
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(at.x, ly), ImVec2(at.x + box.row_w, ly), kHair, std::max(1.0f, g_art_s));
     return box;
 }
 
 void RowLabel(const RowBox& box, const char* label) {
     ImGui::SetCursorPos(ImVec2(box.row_x + ImGui::GetStyle().ItemInnerSpacing.x, box.row_y));
     ImGui::AlignTextToFramePadding();
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(kLabelGrey));
     ImGui::TextUnformatted(Ui(label).c_str());
+    ImGui::PopStyleColor();
 }
 
 // the cursor back to the row's start, then past the whole row
@@ -287,7 +295,16 @@ bool ArtArrow(const char* id, const Part& art, float x, const RowBox& box) {
     ImGui::SetCursorPos(ImVec2(x, box.row_y));
     const bool pressed = ImGui::InvisibleButton(id, ImVec2(kArrowW * g_art_s, box.row_h));
     const ImVec2 a = ImGui::GetItemRectMin(), s(g_art_s, g_art_s);
-    DrawPart(art, ImVec2(a.x - s.x, a.y - s.y), ImVec2(a.x + (art.w - 1) * s.x, a.y + (art.h - 1) * s.y), PressTint());
+    (void)s;
+    const ImVec2 b = ImGui::GetItemRectMax();
+    const bool left = art.x == kLeft.x;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImU32 fill = ImGui::IsItemActive() ? IM_COL32(88, 88, 96, 255) : IM_COL32(60, 60, 66, 255);
+    const float m = 3 * g_art_s;
+    dl->AddRectFilled(ImVec2(a.x + m, a.y + m), ImVec2(b.x - m, b.y - m), fill, 9 * g_art_s);
+    const float cx = (a.x + b.x) * 0.5f, cy = (a.y + b.y) * 0.5f, t = 6 * g_art_s;
+    if (left) dl->AddTriangleFilled(ImVec2(cx - t * 0.7f, cy), ImVec2(cx + t * 0.6f, cy - t), ImVec2(cx + t * 0.6f, cy + t), IM_COL32_WHITE);
+    else dl->AddTriangleFilled(ImVec2(cx + t * 0.7f, cy), ImVec2(cx - t * 0.6f, cy - t), ImVec2(cx - t * 0.6f, cy + t), IM_COL32_WHITE);
     return pressed;
 }
 
@@ -314,7 +331,7 @@ int OptionRow(const char* label, const char* value) {
     ImVec2 cap = ImGui::GetCursorScreenPos();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     if (focused) {  // 0.6.48
-        const ImU32 gold = IM_COL32(222, 178, 55, 255);
+        const ImU32 gold = kRedU;
         const float t = 3 * g_art_s, n = 10 * g_art_s, x0 = cap.x + 2 * g_art_s, x1 = cap.x + box.value_w - 2 * g_art_s;
         const float y0 = cap.y, y1 = cap.y + box.row_h;
         dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + t, y1), gold);
@@ -521,7 +538,6 @@ constexpr Row kCreditRows[] = {
     {Kind::Info, 3, "XBOX REFERENCES"},
     {Kind::Info, 5, "VERSION"},
     {Kind::Heading, -1, "CONTRIBUTORS"},
-    {Kind::Info, 4, "INSPIRATION"},
     {Kind::Info, 6, "CODING ASSISTANT"},
     {Kind::Info, 7, "BUILD & RELEASE"},
     {Kind::Info, 8, "GRAPHIC DESIGN"},
@@ -1107,14 +1123,20 @@ bool g_music_tab = false;
 void DrawTitle() {
     constexpr int kShown = kCreditsPage + 1;  // GRAPHICS to CREDITS; the cheats do nothing in this game
     float x = 117;
+    {  // the white pill behind all the tabs
+        float total = 0;
+        for (int i = 0; i < kShown; i++)
+            if (i != kKeyboardPage) total += TextWidth(Ui(kPages[i]).c_str(), kTabText) / g_art_s + 33 + 13.5f;
+        total -= 13.5f;
+        ImGui::GetWindowDrawList()->AddRectFilled(At(x - 10, 74), At(x + total + 10, 128), IM_COL32(250, 250, 252, 255), 27 * g_art_s);
+    }
     auto tab = [&](const char* label, bool open) {
         const std::string text = Ui(label);
         const float w = TextWidth(text.c_str(), kTabText) / g_art_s + 33;
         ImGui::SetCursorScreenPos(At(x, 83));
         const bool pressed = ImGui::InvisibleButton(label, ImVec2(w * g_art_s, 36 * g_art_s));
-        if (open) DrawPlate(kTabOn, At(x - 2, 80), At(x + w + 3, 122), PressTint());
-        else DrawPlate(kTabOff, At(x - 1, 81), At(x + w + 2, 121), PressTint());
-        ArtText(x + w * 0.5f, 101, kTabText, open ? IM_COL32_WHITE : IM_COL32(22, 17, 8, 255), text.c_str(), true);
+        if (open) ImGui::GetWindowDrawList()->AddRectFilled(At(x - 4, 79), At(x + w + 4, 123), IM_COL32(226, 58, 74, 255), 22 * g_art_s);
+        ArtText(x + w * 0.5f, 101, kTabText, open ? IM_COL32_WHITE : IM_COL32(24, 24, 28, 255), text.c_str(), true);
         x += w + 13.5f;
         return pressed;
     };
@@ -1178,26 +1200,27 @@ void DrawFooter() {
     if (g_capture >= 0) hint = "Press a key or mouse button to bind, Escape cancels";
     else if (g_pad_capture >= 0) hint = "Press a button on the controller to bind, wait 5 seconds to cancel";
     ArtText(114, 536, 26, ImGui::GetColorU32(kDim), Ui(hint, false).c_str(), false);
-    ArtText(114, 579, kCreditText, IM_COL32(232, 232, 228, 255), "Port by PrdnID", false);
-    // the version on its plate, after the credit
-    DrawPlate(kChip, At(330, 556), At(447, 600));
+    ArtText(114, 579, kCreditText, IM_COL32(150, 152, 162, 255), "Port by", false);
+    ArtText(114 + TextWidth("Port by ", kCreditText) / g_art_s, 579, kCreditText, IM_COL32(244, 244, 246, 255), "PrdnID", false);
     {
-        // a long version name is made smaller until it fits (the plate is 117 wide)
+        // the version in a dark red chip, after the credit
+        const float cx0 = 114 + TextWidth("Port by PrdnID", kCreditText) / g_art_s + 22;
         const char* vt = "v" APP_VERSION_FULL;
         float vs = kVersionText;
-        const float vw = TextWidth(vt, vs), room = 108.0f * g_art_s;
-        if (vw > room) vs *= room / vw;
-        ArtText(388, 579, vs, IM_COL32(172, 172, 168, 255), vt, true);
+        const float vw = TextWidth(vt, vs) / g_art_s, chip_w = std::max(117.0f, vw + 34);
+        ImGui::GetWindowDrawList()->AddRectFilled(At(cx0, 556), At(cx0 + chip_w, 600), IM_COL32(82, 36, 44, 255), 22 * g_art_s);
+        ArtText(cx0 + chip_w * 0.5f, 579, vs, IM_COL32(236, 100, 112, 255), vt, true);
     }
-
+    ImDrawList* dl = ImGui::GetWindowDrawList();
     ImGui::SetCursorScreenPos(At(860, 557));
     if (ImGui::InvisibleButton("##accept", ImVec2(171 * g_art_s, 41 * g_art_s))) ToggleMenu();
-    DrawPart(kAccept, At(858, 555), At(1033, 600), PressTint());
+    const bool accept_down = ImGui::IsItemActive();
+    dl->AddRect(At(858, 555), At(1033, 600), accept_down ? IM_COL32(170, 170, 178, 255) : IM_COL32(120, 120, 128, 255), 22 * g_art_s, 0, std::max(1.5f, 2 * g_art_s));
     ArtText(945.5f, 578, kButtonText, IM_COL32_WHITE, Ui("ACCEPT").c_str(), true);
     if (g_music_tab) return;
     ImGui::SetCursorScreenPos(At(1050, 557));
     if (ImGui::InvisibleButton("##defaults", ImVec2(174 * g_art_s, 41 * g_art_s))) Defaults();
-    DrawPart(kDefaults, At(1049, 555), At(1226, 628), PressTint());
+    dl->AddRectFilled(At(1049, 555), At(1226, 600), ImGui::IsItemActive() ? IM_COL32(190, 40, 58, 255) : kRedU, 22 * g_art_s);
     ArtText(1137, 578, kButtonText, IM_COL32_WHITE, Ui("DEFAULTS").c_str(), true);
 }
 
@@ -1253,8 +1276,8 @@ void DrawPanel() {
     if (ImGui::Begin("##settings", nullptr, kFlags)) {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         // set_bg.png is the board alone on a transparent ground, so the game stays visible around it
-        if (!touch::DrawArtImage(dl, "set_bg", At(0, 0), At(kArtW, kArtH)))
-            dl->AddRectFilled(At(80, 55), At(1260, 640), IM_COL32(25, 22, 20, 245), 12 * u);
+        dl->AddRectFilled(At(80, 55), At(1260, 640), kGlassFill, 30 * u);
+        dl->AddRect(At(80, 55), At(1260, 640), kGlassEdge, 30 * u, 0, std::max(1.5f, 2 * u));
         ImGui::SetWindowFontScale(em / base);
         DrawTitle();
         ImGui::SetCursorScreenPos(At(kRowLeft, 127));
