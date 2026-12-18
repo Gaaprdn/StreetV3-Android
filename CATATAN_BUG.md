@@ -340,4 +340,25 @@ Versi 0.1.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). 
   dengan tombol serang di match. Roda gigi pengaturan sengaja dipertahankan (satu-satunya jalan ke pengaturan). Belum dikompilasi
   (tanpa header ImGui/SDL di sandbox), belum dilihat di HP. Bila masih ada tombol lain di luar match, kirim screenshot dan nama layarnya.
 
-- 2026-12-18 (0.1.8, permintaan pengguna: "Sisakan DPAD dan ABXY lalu start dan back (select) skin line white sama seperti Match", lalu "hapus tipe xbox, touch, modern, sisakan 1 saja, hapus scriptnya"; screenshot layar judul dan intro): Terukur dari kode: game::FrontScene() selalu Off (src/game/scene_state.cpp), jadi FeDpad dan MenuFace (yang menunggu adegan Menu/Sub) tidak pernah aktif di luar match dan ButtonShown meloloskan semua tombol tata letak lama (LT, RT, L3, R3, dua stik, D-pad grafiti dp_*). g_xbox sudah selalu false sejak 0.1.7, jadi screenshot berasal dari build lama atau dari jalur ini. Perubahan: native/touch.cpp: seluruh kode XBOX/TOUCH dihapus (g_xbox, g_touch_soon, XboxOnly, XboxPreview, g_edit_xbox, XboxLook, DrawXboxControl/Face/Stick, XArc, XChevron, XCol, kXboxVersion, xbox_version dan control_type di layout.toml, tombol black dan white di kButtons/kRacing/kMatch, ControlTypeName, StepControlType); FeDpad dan MenuFace kini benar di luar match (g_look_match false) kecuali adegan Clean/Skip/Start; ButtonShown di luar match hanya meloloskan D-pad, A B X Y (MenuFace), START, SELECT (TopPill) dan roda gigi; ArtOf memberi wl_dpad untuk D-pad. src/common/menu.cpp: baris kControlType dihapus. native/host.h dan src/common/translations.cpp: ControlTypeName, StepControlType dan teks CONTROL TYPE dihapus. Tidak dihapus: nilai enum kAnalogBlack/kAnalogWhite (indeks analog pad, dipakai juga di luar tombol layar) dan aset dp_* grafiti di app/src/main/assets/touch (tidak dipakai lagi, bisa dihapus bila diminta). Posisi di luar match: D-pad dan diamond A B X Y memakai g_menu (editor halaman D-PAD), START/SELECT/gear di tempat tata letak match. Belum dikompilasi (tanpa header ImGui/SDL di sandbox) dan belum dilihat di HP; hanya keseimbangan kurung diperiksa.
+- 2026-12-18 (0.1.8, permintaan pengguna: pakai skin Xbox Classic, semua tombolnya, bawaan hanya D-pad + A X Y B + START + BACK, sisanya di Edit Layout):
+  Gambar: tools/xbox_classic_art.py memotong tools/ref/xbox_classic_set.jpg (garis putih, 1344x756) menjadi assets/touch/xc_*.png
+  (xc_a/b/x/y/white/black, xc_back/start pil, xc_lt/rt pedal tegak, xc_logo, xc_dpad utuh, xc_ls/rs_ring + xc_ls/rs_knob). Terukur: tiap kotak
+  tombol di gambar asli 88 px (bulat), 81x51 (pil), 89x132 (trigger), 148 (D-pad), 153 (stik), 243 (logo); lengan D-pad berjarak 0.56 jari-jari
+  cakram dari tengah, tepi gambar 1.04 jari-jari (DrawClassicDpad: setengah ukuran gambar = 1.86 langkah).
+  Kode (native/touch.cpp): tema kThemeXboxClassic (bawaan, simpan "skin_version"), SkinArt/ClassicArt/ArtOf memetakan semua kontrol ke xc_*;
+  D-pad digambar satu cakram di bawah empat bantalan (menu: g_menu, match: tengah empat tempat layout); stik memakai cincin + bola (bola 0.56 dari
+  cincin, geser 0.40); LT memberi warna kuning/merah menurut tingkat turbo. kMatch: bawaan D-pad, A, B(Y), X, START, BACK, logo Xbox tampil; LT, RT,
+  L3, R3, BLACK, WHITE, kedua stik tersembunyi (kMatchVersion/kOldestMatch 13: tata letak match tersimpan diganti sekali; kXboxVersion 2).
+  ButtonShown: START/BACK tampil di match dan di menu (membalik 0.1.7), BLACK/WHITE/RT boleh tampil bila tema XBOX CLASSIC, Edit Layout menampilkan semua
+  kontrol skin (kecuali Y, yang berdiri di tempat B, dan L3/R3 yang tidak ada di gambar).
+  DAMPAK yang perlu diketahui: stik kiri tersembunyi bawaan, jadi gerak di match lewat D-pad sampai stik dimunculkan di Edit Layout; LT (turbo) juga tersembunyi
+  bawaan. RT yang disentuh menekan RT (turbo NBA memakai LT + RT + L3, jadi RT sendirian bisa ikut menyalakan sebagian turbo).
+  Belum dikompilasi (tanpa header SDL3/ImGui/toml++ di sandbox; hanya tanda kurung dicek seimbang), belum dilihat di HP. Bila tampilan D-pad/pil meleset, kirim screenshot.
+  File folder StreetV3/ dalam zip unggahan adalah salinan lama (0.1.0) dan tidak dipakai.
+
+
+- 2026-12-18 (0.1.9, koreksi permintaan pengguna: match tidak boleh memakai D-pad/skin Xbox Classic; itu hanya untuk menu, pause, dan selain match): kMatch
+  dipulihkan dari tabel float di libmain.so APK lama (05:49, sebelum 0.1.8): A B X Y, LT (0.1392,0.2148), RT, START, BACK, gerigi, L3 (turbo), stik kiri
+  dan stik SKILL tampil; D-pad dan R3 tersembunyi; BLACK/WHITE (baru) tersembunyi. Classic() sekarang false saat g_look_match, jadi match memakai
+  skin match/white line seperti sebelum 0.1.8 dan Edit Layout match kembali ke daftar lamanya. kMatchVersion/kOldestMatch 14: layout match tersimpan
+  (termasuk bawaan 0.1.8 yang salah) diganti sekali. Nilai hidden LT/RT dari tabel lama diambil apa adanya. Belum dikompilasi, belum diuji di HP.

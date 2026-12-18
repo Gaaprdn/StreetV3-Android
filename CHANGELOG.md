@@ -1,8 +1,13 @@
+## 0.1.9 (Beta, belum dirilis)
+
+- Koreksi 0.1.8: skin XBOX CLASSIC dan tombol bawaan (D-pad, A X Y B, START, BACK, logo Xbox) hanya berlaku di luar match: menu, pause, submenu, dll. Saat match, tata letak dan skin match yang lama dipakai lagi (stik kiri, stik SKILL, A B X Y busur, turbo, START, BACK, gerigi; tanpa D-pad).
+- Tata letak match tersimpan di HP direset sekali ke bawaan lama yang dipulihkan.
+
 ## 0.1.8 (Beta, belum dirilis)
 
-- Tipe kontrol XBOX, TOUCH dan MODERN dihapus beserta kodenya (g_xbox, g_touch_soon, DrawXboxControl/DrawXboxStick, halaman XBOX di editor, tombol BLACK dan WHITE, baris CONTROL TYPE, D-pad grafiti FIFA Street 2). Sekarang hanya ada satu tipe kontrol: look white line (dulu MODERN).
-- Di luar match (menu, layar judul, jeda) hanya tampil D-pad, A B X Y, START, SELECT dan roda gigi pengaturan, semuanya skin white line seperti tombol match. LT, RT, L3, R3 dan kedua stik tidak tampil lagi. Penyebab sebelumnya: deteksi adegan menu (game::FrontScene) selalu Off, sehingga D-pad dan A B X Y menu tidak pernah aktif dan semua tombol tata letak lama tampil.
-- START dan SELECT tampil lagi di luar match, di tempat yang sama dengan di match.
+- Skin baru XBOX CLASSIC (dari gambar pengguna) jadi tema bawaan untuk semua tombol sentuh: A, B, X, Y, WHITE, BLACK, BACK, START, D-pad utuh, stik kiri dan kanan, LT, RT, dan logo Xbox sebagai tombol pengaturan (roda gigi). Baris THEME punya pilihan XBOX CLASSIC / WHITE LINE / CUSTOM; tata letak lama yang menyimpan WHITE LINE pindah ke XBOX CLASSIC sekali.
+- Bawaan yang tampil hanya D-pad, A X Y B, START dan BACK (di match dan di menu), ditambah logo Xbox. LT, RT, BLACK, WHITE dan kedua stik tersembunyi; Edit Layout menampilkan semuanya (pilih tombol lalu HIDE/SHOW, seret, atau + / -). Tata letak match yang tersimpan sebelum ini diganti satu kali oleh bawaan baru.
+- Turbo (LT) di match memakai garis LT yang berubah kuning lalu merah menurut tingkatnya.
 
 ## 0.1.7 (Beta, belum dirilis)
 
