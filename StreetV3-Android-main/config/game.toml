@@ -1,6 +1,0 @@
-# NBA Street V3 (USA), title 0x45410058, XDK 5849
-# default.xbe SHA-1 d7676ac8f729c056d5b24dfda3a42aec103599f1
-# Placeholder: build.bat/build.sh menjalankan xbe_symbols dan menimpa file ini.
-# Jangan menambah [symbols] dengan tangan sebelum itu.
-[xbe]
-path = "assets/default.xbe"

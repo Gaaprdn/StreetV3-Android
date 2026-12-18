@@ -1,3 +1,7 @@
+## 0.1.18 (Beta, belum dirilis)
+
+- Perampingan: 11 gambar sentuh yang tidak dipakai (xc_back, xc_start, xc_logo, xc_lt, xc_rt, xc_black, xc_white, xc_ls_ring, xc_ls_knob, xc_rs_ring, xc_rs_knob) dibuang dari aset APK. Tidak ada perubahan perilaku.
+
 ## 0.1.17 (Beta, belum dirilis)
 
 - Koreksi: ikon dan tombol tampilan match (stik, Turbo, Block, Steal, Switch, dll.) muncul di menu dan layar lain di luar pertandingan. Kini tampilan match hanya dipakai saat pertandingan benar-benar berjalan (status pertandingan di game terbaca), bukan hanya karena file pertandingan pernah dibuka.

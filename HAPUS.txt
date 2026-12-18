@@ -1,1 +1,20 @@
-Boleh dihapus (tidak dipakai): app/src/main/assets/touch/xc_back.png xc_start.png xc_logo.png xc_lt.png xc_rt.png xc_black.png xc_white.png xc_ls_ring.png xc_ls_knob.png xc_rs_ring.png xc_rs_knob.png
+# Daftar hapus untuk workflow ekstrak.yml (2026-12-18, 0.1.18): baris yang diawali "HAPUS: " dihapus otomatis saat StreetV3.zip diekstrak.
+# Baris lain (termasuk ini) hanya catatan. Semuanya terukur tidak dipakai build maupun kode.
+# Bila ekstrak.yml belum diperbarui (versi lama tidak menghapus), hapus manual di GitHub.
+#
+# Folder salinan lama versi 0.1.0 (25 MB; semua isinya ada di root dengan versi lebih baru). Jangan unggah zip dengan folder induk lagi.
+HAPUS: StreetV3-Android-main
+# Folder sisa tahap awal (salinan lama CATATAN_BUG.md, ROADMAP.md, native/input.cpp, native/audio.cpp).
+HAPUS: StreetV3
+# Gambar sentuh tidak dipakai (hanya xc_a, xc_b, xc_x, xc_y, xc_dpad yang dipakai).
+HAPUS: app/src/main/assets/touch/xc_back.png
+HAPUS: app/src/main/assets/touch/xc_start.png
+HAPUS: app/src/main/assets/touch/xc_logo.png
+HAPUS: app/src/main/assets/touch/xc_lt.png
+HAPUS: app/src/main/assets/touch/xc_rt.png
+HAPUS: app/src/main/assets/touch/xc_black.png
+HAPUS: app/src/main/assets/touch/xc_white.png
+HAPUS: app/src/main/assets/touch/xc_ls_ring.png
+HAPUS: app/src/main/assets/touch/xc_ls_knob.png
+HAPUS: app/src/main/assets/touch/xc_rs_ring.png
+HAPUS: app/src/main/assets/touch/xc_rs_knob.png

@@ -1,6 +1,0 @@
-# Hook NBA Street V3 (alamat FIFA Street 2 tidak berlaku di XBE ini).
-# 0x2239F0 = pembuat matriks perspektif kamera (fov, aspek, near, far); aspek 4:3 (atau 16:9) di-patch di host
-# supaya layar penuh tidak gepeng (src/game/camera_widen.cpp). Terbaca dari default.xbe SHA-1 d7676ac8...
-[[hook]]
-at = 0x2239F0
-call = "NbaProjAspect"

@@ -1,7 +1,7 @@
 # Catatan bug dan riwayat
 
 ## Status
-Versi 0.1.17 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+Versi 0.1.18 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
 - 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;
@@ -424,3 +424,15 @@ Versi 0.1.17 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat).
   (bila memori lama tetap terbaca, ikon masih bisa bertahan <= sampai ldscreen.viv); (b) pemegang bola valid sepanjang match sehingga tampilan match tidak
   putus (toleransi 4 dtk). Bila ikon match masih muncul di menu: kirim hud_diag.log, lihat baris `match:` (InMatch=1 saat di menu dan umur_bacaan_ms kecil = memori
   lama masih terbaca, perlu bukti hidup lain). Bila ikon match TIDAK muncul saat bertanding: lihat `match:` (file=1 tetapi InMatch=0 = bacaan pemegang bola gagal).
+
+- 2026-12-18 (0.1.18, permintaan pengguna: rampingkan proyek): terukur dari zip repo yang diunggah. (1) Folder `StreetV3-Android-main/` di dalam repo = salinan lama versi 0.1.0 (322 file, 25 MB);
+  tidak ada satu pun file yang hanya ada di sana, 15 file yang beda semuanya versi lebih lama dari root. Penyebab: zip repo diekstrak ke folder induk (ekstrak.yml hanya `unzip -o`, tidak menghapus).
+  (2) Folder `StreetV3/` = salinan lama CATATAN_BUG, ROADMAP, native/input.cpp (lebih lama dari root), native/audio.cpp (sama dengan root). (3) 11 gambar `xc_*.png` tidak disebut di kode
+  mana pun (daftar seni touch.cpp hanya memuat xc_a, xc_b, xc_x, xc_y, xc_dpad); total 137 KB. Daftar hapus lengkap ada di HAPUS.txt; penghapusan harus manual di GitHub karena workflow tidak menghapus.
+  Tidak diubah (sengaja): aset lain (semua ada di daftar seni touch.cpp atau dipakai menu.cpp), `tools/ref` (6,6 MB, bahan skrip pembuat gambar, bukan bagian APK), `default.xbe.enc` (wajib),
+  stub src/game (masih dipanggil), `.github/`. Belum dikompilasi/diuji; perubahan kode: tidak ada (hanya aset dan dokumen).
+
+- 2026-12-18 (permintaan pengguna: penghapusan otomatis): `.github/workflows/ekstrak.yml` baru (diberikan terpisah, TIDAK ada di StreetV3.zip karena token workflow tidak boleh mengubah workflow; pengguna menempelkannya manual
+  lewat GitHub: .github/workflows/ekstrak.yml, ikon pensil). Setelah `unzip` ia membaca HAPUS.txt dan menghapus baris berformat `HAPUS: <path>`; path dilindungi/tidak valid dilewati (kosong, `.`, `/...`, memuat `..`, `.git*`, .github,
+  src, native, app, sdk, tools, config, gradle*, build.gradle, settings.gradle, CMakeLists.txt, default.xbe.enc). Terukur di sandbox (git repo tiruan): 13 path terhapus, isi 37,0 MB menjadi 11,8 MB; path terlarang dilewati; YAML terbaca.
+  Belum pernah dijalankan di GitHub Actions. Format HAPUS.txt berubah: hanya baris `HAPUS: ` yang diproses; tulis ulang HAPUS.txt tiap perampingan berikutnya.
