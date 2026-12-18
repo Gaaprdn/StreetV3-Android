@@ -1,6 +1,6 @@
 package Recomp.PrdnID.NbaStreetV3;
 
-// the one thing NbaStreetV3Activity asks of whichever dialog is up (GlassDialog or StreetDialog)
+// the one thing NbaStreetV3Activity asks of whichever dialog is up (StreetScreen)
 interface DialogHandle {
     boolean isShowing();
 }

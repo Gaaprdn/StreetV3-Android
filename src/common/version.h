@@ -5,9 +5,12 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.25"
+#define APP_VERSION "0.1.28"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.1.28 (2026-12-19): kotak pesan native (game gagal start, rilis game berbeda) kini StreetScreen lewat host::Message; tombol SALIN path kembali (path plate di StreetScreen).
+// 0.1.27 (2026-12-19): tahap 2 layar baru: progres impor, batalkan impor, impor gagal/selesai, data game salah, akses penyimpanan, update, kredit, laporan bug/macet semuanya StreetScreen; StreetDialog dan GlassDialog dihapus.
+// 0.1.26 (2026-12-19): LAYAR AWAL baru bergaya screenshot pengguna (StreetScreen.java): LANJUT memulai game (native menunggu nativeStartGame), tanpa game tombolnya IMPORT GAME; GITHUB, DONASI, banner update. Tahap 1 dari 2; dialog impor/gagal/data salah menyusul di tahap 2.
 // 0.1.25 (2026-12-19): tempat bawaan menu: D-pad lebih kecil (skala 0.81), A B X Y sedikit lebih besar (1.466) tetapi jaraknya dirapatkan (touch.cpp: kMenuDefaults, kFeDiamondTight); layout lama yang belum diubah ikut pindah.
 // 0.1.24 (2026-12-19): tombol menu L, R, L2, R2, L3, R3 dan dua stik (hidden bawaan, di-unhide dari Edit Layout halaman D-PAD) di luar match (native/touch.cpp: MenuExtra, MenuExtraOn, kRacing).
 // 0.1.23 (2026-12-19): SKIP MOVIES dan GRAPHICS QUALITY = CUSTOM dihapus beserta kodenya (options.h: skip_movies, gfx_*, CustomQuality, SeedCustom; menu.cpp; game_info.cpp; translations.cpp); angka kualitas 6 lama dibaca ORIGINAL.

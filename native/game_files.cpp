@@ -218,6 +218,10 @@ bool AskOtherRelease(const fs::path& name) {
                                "likely crash.\n\nStart it anyway?",
                                false);
     std::string no = app::Ui("No", false), yes = app::Ui("Yes", false);
+#ifdef __ANDROID__
+    // 0.1.28: the app's one look; the safe answer (No) is the first, focused button, so the result is turned round
+    return !host::Message(Utf8(kGame.short_title), text, no, yes);
+#endif
     const SDL_MessageBoxButtonData buttons[] = {
         {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 0, no.c_str()},
         {0, 1, yes.c_str()},

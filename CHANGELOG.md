@@ -1,3 +1,19 @@
+## 0.1.28 (Beta, belum dirilis)
+
+- Pesan dari sisi native (game gagal dimulai; rilis game berbeda dari build, Ya/Tidak) tidak lagi memakai kotak sistem: tampil di skin StreetScreen yang sama (native/update.cpp: host::Message, Activity: showNativeMessage). Pilihan aman (Tidak) jadi tombol utama.
+- Path folder game kini di plat gelap dengan tombol SALIN (layar awal tanpa game dan layar akses penyimpanan).
+
+## 0.1.27 (Beta, belum dirilis)
+
+- Semua layar di luar game kini satu skin (StreetScreen, gaya screenshot layar awal): progres impor dengan bilah dan persen, konfirmasi BATAL (Batalkan impor? / Lanjutkan Impor), impor gagal, impor selesai, bukan disc image Xbox (data game salah), akses penyimpanan, update tersedia, tidak ada update, kredit, tawaran laporan bug dan game macet.
+- Setelah impor berhasil, layar awal kembali dengan tombol LANJUT (game tidak lagi mulai sendiri).
+- Dihapus: StreetDialog, GlassDialog, gambar lama bg_import/bg_message/bg_street/dlg_access_id/import_fill, skrip tools/street_art.py, message_art.py, import_art.py.
+
+## 0.1.26 (Beta, belum dirilis)
+
+- Layar awal baru bergaya screenshot (StreetScreen.java): artwork lapangan penuh, judul NBA Street V3, keterangan port, tombol GITHUB (github.com/PrdnID) dan DONASI (sociabuzz.com/prdnid), banner UPDATE TERSEDIA dengan tombol UNDUH. Tombol utama LANJUT memulai game; native kini menunggu tombol itu (nativeStartGame). Tanpa file game, layar yang sama menampilkan "Letakkan file game (Region) di <folder>" dan tombol utamanya IMPOR GAME.
+- Tahap 1 dari 2. Tahap 2: layar impor (progres), batalkan impor, gagal impor, data game salah, dan akses penyimpanan dipindah ke StreetScreen; StreetDialog dan GlassDialog dihapus.
+
 ## 0.1.25 (Beta, belum dirilis)
 
 - Tempat dan ukuran bawaan D-pad dan A B X Y menu disamakan dengan screenshot pengguna: D-pad lebih kecil (skala 1.08 -> 0.81), A B X Y sedikit lebih besar (1.21 -> 1.466) dengan jarak antar tombol dirapatkan (x0.8). Tengah keduanya tidak berubah. Layout tersimpan yang masih di tempat bawaan lama ikut pindah; yang sudah kamu atur sendiri tidak diubah (RESET di halaman D-PAD memakai yang baru).
