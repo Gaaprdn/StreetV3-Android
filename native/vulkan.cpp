@@ -57,6 +57,10 @@ void FeProbeTick();  // src/game/fe_probe.cpp (.devbug25): log-only reader of th
 #include "kernel/memory.h"
 #include "vk_shader.h"
 
+namespace host {
+float GpuTemp();  // native/stats.cpp (GPU LOG)
+}
+
 
 namespace gpu {
 
@@ -600,6 +604,18 @@ struct GuestExtent {
     uint32_t w, h;
 };
 
+// 0.2.2 GPU LOG: what one rendering (a pass) holds, counted by the draws that land in it (only in the frames whose passes are listed)
+struct PassInfo {
+    uint32_t draws = 0, blend = 0, nodepth = 0, atest = 0;
+    uint64_t idx = 0;      // indices (or vertices of unindexed draws) sent
+    uint64_t scis_px = 0;  // sum of the draws' scissor areas: an UPPER bound of the pixels filled (overdraw x px = scis_px / px)
+    uint64_t px = 0;       // the target's pixels
+};
+// the same kind of counts for every draw, summed until the 0.5 s line prints and clears them
+struct GlStats {
+    uint64_t draws = 0, blend = 0, nodepth = 0, atest = 0, main_draws = 0, idx = 0, main_spx = 0, main_px = 0;
+};
+
 // ---- what the console's state asks of a draw
 
 void ReplaceOnce(std::string& src, const std::string& from, const std::string& to) {
@@ -613,7 +629,7 @@ void ReplaceOnce(std::string& src, const std::string& from, const std::string& t
 // Not for targets that are not 4:3 (shadow maps, cubes). always2d: the draw is XYZRHW (every vertex is screen space).
 std::string HudSqueeze(std::string src, bool always2d) {
     ReplaceOnce(src, "    precise float4 p = oPos;\n",
-                std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "(oPos.w == 0 || (ext.y > 0 && oPos.w == 1))") + ";\n");
+                std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "(oPos.w == 0 || (ext.y > 0 && abs(oPos.w - 1) < 0.001))") + ";\n");
     ReplaceOnce(src, "    q.y = 1 - p.y * 2 / surf.y;\n",
                 "    q.y = 1 - p.y * 2 / surf.y;\n"
                 "    if (ext.x > 0 && ext.x < 1 && scr2d && abs(surf.x * 3 - surf.y * 4) < 1 && p.x > surf.x * 0.004 && p.x < surf.x * 0.996) q.x *= ext.x;\n");
@@ -622,7 +638,7 @@ std::string HudSqueeze(std::string src, bool always2d) {
 
 // 0.1.4 (HUD 4:3, jalur fixed-function): HUD yang digambar tanpa XYZRHW dan tanpa program vertex (matriks proyeksi ortografis, w = 1)
 // tidak tersentuh HudSqueeze (hanya program vertex dan XYZRHW). Di sini x klip dipampatkan ke tengah dengan alasan yang sama: hanya bila draw
-// tanpa depth test/write (ext.y), proyeksi ortografis (w = 1), target 4:3, dan titiknya tidak di tepi (|x| < 0,992 w) supaya fade dan latar tetap penuh.
+// saat squeeze aktif (ext.y; sejak 0.2.1 TIDAK lagi harus tanpa depth, HUD game ini digambar dengan depth), proyeksi ortografis (w = 1), target 4:3, dan titiknya tidak di tepi (|x| < 0,992 w) supaya fade dan latar tetap penuh.
 std::string HudSqueezeClip(std::string src) {
     ReplaceOnce(src, "    o.pos = cp;\n",
                 "    if (ext.x > 0 && ext.x < 1 && ext.y > 0 && abs(cp.w - 1) < 1e-4 && abs(surf.x * 3 - surf.y * 4) < 1 && abs(cp.x) < 0.992 * cp.w) cp.x *= ext.x;\n"
@@ -633,7 +649,7 @@ std::string HudSqueezeClip(std::string src) {
 // the squeeze factor now: the HUD's own shape (touch::HudAspect, bawaan 4:3; layout.toml hud_aspect) over the frame's shape in a match,
 // else 1. Menus and loading screens keep the whole frame.
 float HudSqueezeFactor() {
-    if (!game::InMatch()) return 1.0f;
+    // 0.2.2: menus too (before: match only). Full-frame backgrounds, fades and movies touch the target's edges and stay stretched.
     const float a = game::Aspect();
     const float h = touch::HudAspect();
     return a > h * 1.005f ? h / a : 1.0f;
@@ -805,7 +821,7 @@ void EnsureProgramHash(const State& s) {
 constexpr uint64_t kDeclarationSalt = 0x10000;
 constexpr uint64_t kPretransformedSalt = 0x5A5A;
 constexpr uint64_t kPointsSalt = 0x9017;
-constexpr uint64_t kHudSqueezeSalt = 0x4855443434ull;  // 0.1.4: vertex shaders with the HUD squeeze (now also the fixed function ortho path)
+constexpr uint64_t kHudSqueezeSalt = 0x4855443435ull;  // 0.2.2: no salt change needed (shader text same); 0.2.1: w==1 HUD no longer needs depth off; 0.1.4: vertex shaders with the HUD squeeze (now also the fixed function ortho path)
 constexpr uint64_t kPixelKeySalt = 0x9E3779B97F4A7C15ull;
 
 uint64_t VertexKey(const State& s, const Assembled& a, const DrawShaders& sh) {
@@ -1407,6 +1423,17 @@ private:
     std::vector<std::string> pass_list_;
     VkQueryPool pass_times_ = VK_NULL_HANDLE;
     uint32_t pass_stamps_ = 0;
+    // 0.2.2 GPU LOG
+    std::vector<PassInfo> pass_info_;  // one per entry of pass_list_
+    struct PassAgg { double ms = 0; uint32_t passes = 0; uint64_t draws = 0; };
+    std::map<std::string, PassAgg> pass_agg_;  // per kind of rendering ("c 1440x1080"), summed over the listed frames
+    uint32_t pass_samples_ = 0;
+    GlStats gl_;
+    double fr_min_ = 1e9, fr_max_ = 0, fr_sum_ = 0;
+    uint32_t fr_n_ = 0, fr_over17_ = 0, fr_over25_ = 0;
+    bool dev_logged_ = false;
+    void PassMark(const char* name);
+    void LogDeviceInfo(const Target* t);
 };
 
 // percent of the time the GPU was running the frames' commands, -1 without timestamps; host::VulkanGpuLoad
@@ -2179,6 +2206,12 @@ bool VulkanBackend::ResetFrame(Frame& f) {
             double ns = double((t[1] - t[0]) & mask) * props_.limits.timestampPeriod;
             gpu_ns_ += ns;
             g_perf.gpu_ns += uint64_t(ns);
+            if (gpulog::On()) {  // 0.2.2 GPU LOG: the spread of the frames' GPU time, not only the mean
+                const double ms = ns / 1e6;
+                fr_n_++, fr_sum_ += ms, fr_min_ = std::min(fr_min_, ms), fr_max_ = std::max(fr_max_, ms);
+                if (ms > 16.7) fr_over17_++;
+                if (ms > 25.0) fr_over25_++;
+            }
         }
     }
     for (Image& im : f.images) Destroy(im);
@@ -2334,6 +2367,9 @@ void VulkanBackend::BeginRender(Image* color, Image* depth) {
             std::snprintf(line, sizeof(line), "%s%s", color ? "c" : "", depth ? "d" : "");
             std::snprintf(line + std::strlen(line), sizeof(line) - std::strlen(line), " %ux%u", any->w, any->h);
             pass_list_.push_back(line);
+            PassInfo pi;
+            pi.px = uint64_t(any->w) * any->h;
+            pass_info_.push_back(pi);
             vkCmdWriteTimestamp(Cb(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, pass_times_, pass_stamps_++);
         }
     }
@@ -4228,21 +4264,24 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     DrawConstants c{};
     FillSurfaceConstants(s, size, c);
     c.ext[0] = HudSqueezeFactor();
-    // an orthographic 2D program (w = 1) counts as HUD only without depth test and write: the 3D never draws so
-    c.ext[1] = c.ext[0] < 1.0f && !k.zen && !k.zwrite ? 1.0f : 0.0f;
+    // 0.2.1: an orthographic 2D draw (w = 1) counts as HUD whether or not it tests depth. Before it also had to draw without depth
+    // test and write, but this game's Flash HUD layers itself WITH depth (plates, see HudPhase): hud_diag.log had k < 1 yet only ~340
+    // no-depth draws per 2 s, so the squeeze never touched the scoreboard. The 3D never has w == 1 exactly (perspective w = eye depth).
+    c.ext[1] = c.ext[0] < 1.0f ? 1.0f : 0.0f;
     {   // hud_diag.log, every 2 s in a match: how many draws the squeeze could touch (hudlog::On() is off in this build; Line still writes)
-        static uint32_t n_all = 0, n_43 = 0, n_xrhw = 0, n_flag = 0;
+        static uint32_t n_all = 0, n_43 = 0, n_xrhw = 0, n_flag = 0, n_zen = 0;
         static std::chrono::steady_clock::time_point next{};
         n_all++;
         if (std::abs(size.w * 3.0f - size.h * 4.0f) < 1) n_43++;
         if (a.pretransformed) n_xrhw++;
         if (c.ext[1] > 0) n_flag++;
+        if (k.zen || k.zwrite) n_zen++;
         const auto now = std::chrono::steady_clock::now();
         if (now >= next) {
             if (next.time_since_epoch().count() && game::InMatch())
-                hudlog::Line("hudk: k=%.3f aspek=%.3f hud=%.3f draw=%u di4:3=%u xrhw=%u tanpa_depth=%u surf=%ux%u", double(c.ext[0]), double(game::Aspect()), double(touch::HudAspect()),
-                             n_all, n_43, n_xrhw, n_flag, size.w, size.h);
-            n_all = n_43 = n_xrhw = n_flag = 0;
+                hudlog::Line("hudk: k=%.3f aspek=%.3f hud=%.3f draw=%u di4:3=%u xrhw=%u ext1=%u dgn_depth=%u surf=%ux%u", double(c.ext[0]), double(game::Aspect()), double(touch::HudAspect()),
+                             n_all, n_43, n_xrhw, n_flag, n_zen, size.w, size.h);
+            n_all = n_43 = n_xrhw = n_flag = n_zen = 0;
             next = now + std::chrono::seconds(2);
         }
     }
@@ -4460,6 +4499,22 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         vkCmdDrawIndexed(Cb(), a.index_count, 1, 0, a.base_vertex, 0);
     } else {
         vkCmdDraw(Cb(), a.draw_count, 1, 0, 0);
+    }
+    {   // 0.2.2 GPU LOG: what the draw adds to the rendering it landed in and to the half second's totals
+        const int32_t cx0 = std::clamp(x0, 0, int32_t(W)), cx1 = std::clamp(x1, 0, int32_t(W));
+        const int32_t cy0 = std::clamp(y0, 0, int32_t(H)), cy1 = std::clamp(y1, 0, int32_t(H));
+        const uint64_t spx = uint64_t(std::max(cx1 - cx0, 0)) * uint64_t(std::max(cy1 - cy0, 0));
+        const uint32_t n = a.index_count ? a.index_count : a.draw_count;
+        const bool blend = k.blend != 0, nodepth = !k.zen && !k.zwrite, atest = SimpleState(s, kMAlphaTestEnable) != 0;
+        gl_.draws++, gl_.blend += blend, gl_.nodepth += nodepth, gl_.atest += atest, gl_.idx += n;
+        if (draw_rt_ && draw_rt_->gw == guest_w_ && draw_rt_->gh == guest_h_) {
+            gl_.main_draws++, gl_.main_spx += spx;
+            gl_.main_px = uint64_t(draw_rt_->w) * draw_rt_->h;
+        }
+        if (pass_log_ && !pass_info_.empty()) {
+            PassInfo& pi = pass_info_.back();
+            pi.draws++, pi.blend += blend, pi.nodepth += nodepth, pi.atest += atest, pi.idx += n, pi.scis_px += spx;
+        }
     }
 }
 
@@ -4867,8 +4922,67 @@ void VulkanBackend::BarsCrop(float& top, float& bottom) {
     bottom = b.bottom;
 }
 
+// 0.2.2 GPU LOG: the GPU's clock in MHz (current, highest allowed) from devfreq (Mali, others) or Adreno's kgsl; -1 when the system denies it.
+// A load that rises with the clock falling is throttling, not more work: this tells the two apart.
+static void ReadGpuClock(double& cur, double& max) {
+    namespace fs = std::filesystem;
+    static std::string dir;
+    static bool searched = false;
+    auto read = [](const std::string& path, double& out) {
+        std::ifstream f(path);
+        double v = -1;
+        if (!(f >> v)) return false;
+        out = v;
+        return true;
+    };
+    if (!searched) {
+        searched = true;
+        std::error_code ec;
+        for (const fs::directory_entry& e : fs::directory_iterator("/sys/class/devfreq", ec)) {
+            const std::string n = e.path().filename().string();
+            if (n.find("mali") != std::string::npos || n.find("gpu") != std::string::npos || n.find("kgsl") != std::string::npos) {
+                dir = e.path().string();
+                break;
+            }
+        }
+    }
+    cur = max = -1;
+    double c = -1, m = -1;
+    if (!dir.empty() && read(dir + "/cur_freq", c)) {
+        read(dir + "/max_freq", m);
+        cur = c / 1e6, max = m > 0 ? m / 1e6 : -1;  // Hz
+        return;
+    }
+    if (read("/sys/class/kgsl/kgsl-3d0/gpuclk", c)) {
+        read("/sys/class/kgsl/kgsl-3d0/max_gpuclk", m);
+        cur = c / 1e6, max = m > 0 ? m / 1e6 : -1;
+    }
+}
+
+void VulkanBackend::LogDeviceInfo(const Target* t) {
+    const VkPhysicalDeviceProperties& p = props_;
+    gpulog::Line("device: %s vendor=0x%04X id=0x%04X driver=0x%08X api=%u.%u.%u tipe=%u", p.deviceName, p.vendorID, p.deviceID, p.driverVersion,
+                 VK_API_VERSION_MAJOR(p.apiVersion), VK_API_VERSION_MINOR(p.apiVersion), VK_API_VERSION_PATCH(p.apiVersion), unsigned(p.deviceType));
+    gpulog::Line("device: timestamp_period=%.2f ns valid_bits=%u maxAnisotropy=%.0f dynamic_rendering=%d vsync=%d fps_cap=%u", double(p.limits.timestampPeriod),
+                 time_bits_, double(p.limits.maxSamplerAnisotropy), dynamic_ ? 1 : 0, vsync_ ? 1 : 0, unsigned(app::Get().fps_cap));
+    gpulog::Line("layar: swap=%ux%u frame_game=%ux%u (%.2f Mpx) tebakan_game=%ux%u skala=%.2f aspek=%.3f res_level=%u grafis=%u fxaa=%d color_style=%u",
+                 swap_extent_.width, swap_extent_.height, t ? t->w : 0, t ? t->h : 0, t ? double(t->w) * t->h / 1e6 : 0.0, guest_w_, guest_h_, double(scale_),
+                 double(game::Aspect()), unsigned(game::Opt().res_level), unsigned(game::Opt().graphics_quality),
+                 game::QualityFxaa(swap_extent_.height) ? 1 : 0, unsigned(game::Opt().color_style));
+    gpulog::Line("catatan: baris pass.* tiap 300 frame (5 dtk) memakai timestamp GPU dan menahan satu frame; pass.all = daftar lengkap sekali semenit");
+}
+
+// 0.2.2 GPU LOG: a named stamp in the listed frame (the present's blit and the UI are not a game rendering)
+void VulkanBackend::PassMark(const char* name) {
+    if (!(pass_log_ && pass_times_ && pass_stamps_ < kPassStamps - 1)) return;
+    pass_list_.push_back(name);
+    pass_info_.push_back(PassInfo{});
+    vkCmdWriteTimestamp(Cb(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, pass_times_, pass_stamps_++);
+}
+
 void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     EndRender();
+    PassMark("present (blit + UI)");
     VkCommandBuffer cb = Cb();
     // the game's frame is what gets presented (drawn at the RESOLUTION level's lines, no upscale pass)
     Image* frame = t ? &t->img : nullptr;
@@ -5263,6 +5377,10 @@ void VulkanBackend::Present(const Surface& front) {
     hudlog::Tick(presents_);
     game::FeProbeTick();
     Target* t = EnsureTarget(front, false);
+    if (!dev_logged_ && gpulog::On()) {
+        dev_logged_ = true;
+        LogDeviceInfo(t);
+    }
     if (t && std::find(std::begin(presented_), std::end(presented_), t->data) == std::end(presented_)) {
         std::move_backward(std::begin(presented_), std::end(presented_) - 1, std::end(presented_));
         presented_[0] = t->data;
@@ -5288,19 +5406,72 @@ void VulkanBackend::Present(const Surface& front) {
     present_value_[presents_ % (kFrames + 1)].store(value_);
     if (pass_log_) {
         // a stall every ten seconds, for the diagnostic only
-        std::string out;
         std::vector<uint64_t> t(pass_stamps_);
         if (!WaitValue(value_)) return;
         if (timed && vkGetQueryPoolResults(dev_, pass_times_, 0, pass_stamps_, t.size() * 8, t.data(), 8,
                                            VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
-            uint64_t mask = time_bits_ >= 64 ? ~0ull : (1ull << time_bits_) - 1;
-            for (size_t i = 0; i < pass_list_.size() && i + 1 < t.size(); i++) {
-                char ms[32];
-                std::snprintf(ms, sizeof(ms), " %.2f", double((t[i + 1] - t[i]) & mask) * props_.limits.timestampPeriod / 1e6);
-                out += " [" + pass_list_[i] + ms + "]";
+            // 0.2.2: per rendering, the GPU time to the next stamp and what its draws hold; the top ones every time, all of them
+            // once a minute, and the running average per kind of rendering (so one odd frame does not mislead)
+            const uint64_t mask = time_bits_ >= 64 ? ~0ull : (1ull << time_bits_) - 1;
+            const size_t n = std::min(pass_list_.size(), pass_info_.size());
+            std::vector<double> ms(n, 0.0);
+            double total = 0;
+            for (size_t i = 0; i < n && i + 1 < t.size(); i++) {
+                ms[i] = double((t[i + 1] - t[i]) & mask) * props_.limits.timestampPeriod / 1e6;
+                total += ms[i];
             }
+            pass_samples_++;
+            std::map<std::string, PassAgg> here;
+            uint32_t all_draws = 0;
+            for (size_t i = 0; i < n; i++) {
+                PassAgg& g = here[pass_list_[i]];
+                g.ms += ms[i], g.passes++, g.draws += pass_info_[i].draws;
+                all_draws += pass_info_[i].draws;
+            }
+            for (auto& [key, g] : here) {
+                PassAgg& sum = pass_agg_[key];
+                sum.ms += g.ms, sum.passes += g.passes, sum.draws += g.draws;
+            }
+            gpulog::Line("pass: frame %llu (sampel %u): %zu renderings, %u draws, GPU %.2f ms in total (pct = share of it; fill = sum of the draws' scissor areas / the target's pixels, an upper bound of the overdraw)",
+                         (unsigned long long)presents_, pass_samples_, n, all_draws, total);
+            auto describe = [&](size_t i) {
+                const PassInfo& pi = pass_info_[i];
+                char b[220];
+                std::snprintf(b, sizeof(b), "#%02zu %-22s %6.2f ms %4.1f%%  draw=%u blend=%u tanpa_depth=%u atest=%u idx=%.1fk fill=%.2fx", i, pass_list_[i].c_str(), ms[i],
+                              total > 0 ? ms[i] * 100.0 / total : 0.0, pi.draws, pi.blend, pi.nodepth, pi.atest, double(pi.idx) / 1000.0,
+                              pi.px ? double(pi.scis_px) / double(pi.px) : 0.0);
+                return std::string(b);
+            };
+            std::vector<size_t> order(n);
+            for (size_t i = 0; i < n; i++) order[i] = i;
+            std::sort(order.begin(), order.end(), [&](size_t x, size_t y) { return ms[x] > ms[y]; });
+            const bool all = pass_samples_ % 12 == 1;  // the first sample and then one a minute: the whole list in order
+            if (all) {
+                for (size_t i = 0; i < n; i++) gpulog::Line("pass.all %s", describe(i).c_str());
+            } else {
+                for (size_t r = 0; r < std::min<size_t>(n, 8); r++) gpulog::Line("pass.top%zu %s", r + 1, describe(order[r]).c_str());
+            }
+            // the same sorted by kind: which size of rendering costs what, this frame
+            std::string kinds;
+            std::vector<std::pair<std::string, PassAgg>> ks(here.begin(), here.end());
+            std::sort(ks.begin(), ks.end(), [](auto& x, auto& y) { return x.second.ms > y.second.ms; });
+            for (auto& [key, g] : ks) {
+                char b[160];
+                std::snprintf(b, sizeof(b), " [%s: %.2f ms x%u, %u draw]", key.c_str(), g.ms, g.passes, unsigned(g.draws));
+                kinds += b;
+            }
+            gpulog::Line("pass.kinds:%s", kinds.c_str());
+            std::vector<std::pair<std::string, PassAgg>> as(pass_agg_.begin(), pass_agg_.end());
+            std::sort(as.begin(), as.end(), [](auto& x, auto& y) { return x.second.ms > y.second.ms; });
+            std::string avg;
+            for (size_t r = 0; r < std::min<size_t>(as.size(), 6); r++) {
+                char b[160];
+                std::snprintf(b, sizeof(b), " [%s: %.2f ms/frame, %.1f pass, %.0f draw]", as[r].first.c_str(), as[r].second.ms / pass_samples_,
+                              double(as[r].second.passes) / pass_samples_, double(as[r].second.draws) / pass_samples_);
+                avg += b;
+            }
+            gpulog::Line("pass.avg (%u sampel):%s", pass_samples_, avg.c_str());
         }
-        gpulog::Line("pass: frame %llu renderings (GPU ms to the next):%s", (unsigned long long)presents_, out.c_str());
     }
     if (shown) {
         VkPresentInfoKHR pi{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
@@ -5314,8 +5485,9 @@ void VulkanBackend::Present(const Surface& front) {
         if (r == VK_ERROR_SURFACE_LOST_KHR) surface_lost_ = true;
     }
     pass_list_.clear();
+    pass_info_.clear();
     pass_stamps_ = 0;
-    pass_log_ = gpulog::On() && time_bits_ && presents_ % 600 == 599;  // daftar pass ke gpu_diag.log
+    pass_log_ = gpulog::On() && time_bits_ && presents_ % 300 == 299;  // daftar pass ke gpu_diag.log
     presents_++;
     presents_seen_.store(presents_);
     frame_++;
@@ -5368,6 +5540,32 @@ void VulkanBackend::Present(const Surface& front) {
             // 0.2.6: the same per frame for the draws of the HUD layer only; hud_skip=1 means the test switch drops them
             gpulog::Line("hud: draw=%.0f pass=%.1f Mpx=%.2f skip=%d", per(hdraws, hdraws0), per(hpasses, hpasses0),
                          per(hpx, hpx0) / 1e6, game::HudSkipOn() ? 1 : 0);
+            {   // 0.2.2: the spread of the frames' GPU time, what the draws are made of, the hitches, the GPU's clock
+                const double nf = std::max(1.0, double(fps_) * el);
+                gpulog::Line("gpu_ms: min=%.2f avg=%.2f max=%.2f  >16.7ms=%u >25ms=%u (dari %u frame)  draw/frame: semua=%.0f di_frame=%.0f blend=%.0f tanpa_depth=%.0f atest=%.0f idx=%.1fk  fill_frame<=%.2fx",
+                             fr_n_ ? fr_min_ : 0.0, fr_n_ ? fr_sum_ / fr_n_ : 0.0, fr_max_, fr_over17_, fr_over25_, fr_n_, double(gl_.draws) / nf,
+                             double(gl_.main_draws) / nf, double(gl_.blend) / nf, double(gl_.nodepth) / nf, double(gl_.atest) / nf,
+                             double(gl_.idx) / nf / 1000.0, gl_.main_px ? double(gl_.main_spx) / nf / double(gl_.main_px) : 0.0);
+                fr_min_ = 1e9, fr_max_ = fr_sum_ = 0, fr_n_ = fr_over17_ = fr_over25_ = 0;
+                gl_ = GlStats{};
+                static uint64_t pv[12] = {};
+                const uint64_t cur[12] = {g_perf.pipes, g_perf.pipe_ns, g_perf.shaders, g_perf.shader_ns, g_perf.texes, g_perf.tex_bytes,
+                                          g_perf.tex_ns, g_perf.stalls, g_perf.stall_ns, g_perf.acquire_ns, g_perf.frame_wait_ns, 0};
+                uint64_t d[12];
+                for (int i = 0; i < 12; i++) d[i] = cur[i] >= pv[i] ? cur[i] - pv[i] : cur[i];  // another log may clear the counters
+                std::memcpy(pv, cur, sizeof(pv));
+                gpulog::Line("hitch: pipeline=%llu (%.1f ms) shader=%llu (%.1f ms) tekstur=%llu (%.2f MB, %.1f ms) tunggu_gpu=%llu (%.1f ms) acquire=%.1f ms frame_wait=%.1f ms",
+                             (unsigned long long)d[0], double(d[1]) / 1e6, (unsigned long long)d[2], double(d[3]) / 1e6, (unsigned long long)d[4],
+                             double(d[5]) / 1048576.0, double(d[6]) / 1e6, (unsigned long long)d[7], double(d[8]) / 1e6, double(d[9]) / 1e6, double(d[10]) / 1e6);
+                static double clk_cur = -1, clk_max = -1;
+                static uint32_t clk_n = 0;
+                if (clk_n++ % 4 == 0) ReadGpuClock(clk_cur, clk_max);  // every 2 s
+                if (clk_cur >= 0)
+                    gpulog::Line("clock: gpu=%.0f MHz (maks %.0f MHz, %.0f%%) suhu_gpu=%.0f C", clk_cur, clk_max, clk_max > 0 ? clk_cur * 100.0 / clk_max : 0.0,
+                                 double(host::GpuTemp()));
+                else
+                    gpulog::Line("clock: gpu tidak terbaca (sysfs ditolak) suhu_gpu=%.0f C", double(host::GpuTemp()));
+            }
             draws0 = draws, passes0 = passes, px0 = px;
             hdraws0 = hdraws, hpasses0 = hpasses, hpx0 = hpx;
         }

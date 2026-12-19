@@ -5,9 +5,12 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.2.0"
+#define APP_VERSION "0.2.2"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.2.2 (2026-12-20, nomor tetap atas permintaan pengguna): GPU LOG lebih rinci (gpu_diag.log: waktu GPU per pass dan isinya, sebaran waktu frame, hitch pipeline/shader/tekstur, clock GPU, info perangkat; vulkan.cpp, gpulog.cpp).
+// 0.2.2 (2026-12-20): menu (main menu, dll.) juga tidak ketarik di FULL SCREEN: pemampatan HUD berlaku di luar pertandingan juga (vulkan.cpp: HudSqueezeFactor).
+// 0.2.1 (2026-12-20): scoreboard/HUD tidak lagi ketarik di FULL SCREEN: pemampatan HUD (HudSqueeze) tidak lagi mensyaratkan draw tanpa depth, karena HUD game ini digambar dengan depth (vulkan.cpp).
 // 0.2.0 (2026-12-19, tetap 0.2.0 atas permintaan pengguna): memuat juga perbaikan Gamebreaker: api di B menyala begitu meter penuh tanpa menunggu kombo (possession_log.cpp: UpdateBall memanggil GamebreakerReady tiap bacaan pad; status siap ditahan 1,5 detik bila tim/meter sesaat tak terbaca) dan tim pengguna = 1 - tabel[slot] (dulu my_team yang terbalik); log `gamebreaker: v2` menulis kedua meter.
 // 0.2.0 (2026-12-19, update besar, permintaan pengguna): tombol B berapi-api (halo, lidah api, bunga api) selama meter Gamebreaker penuh; memuat juga 0.1.31 (B = kombo Gamebreaker) (touch.cpp: GamebreakerFlames, GamebreakerGlow).
 // 0.1.31 (2026-12-19): Gamebreaker cukup tekan B: saat meter penuh, B (sentuh dan pad fisik) menjadi B + LT + RT, di luar itu B tetap shoot/dunk (touch.cpp: Apply; possession_log.cpp: GamebreakerReady).

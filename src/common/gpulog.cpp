@@ -13,7 +13,7 @@
 
 namespace {
 
-constexpr long kMaxBytes = 4l * 1024 * 1024;
+constexpr long kMaxBytes = 8l * 1024 * 1024;  // 0.2.2: 8 MB (lines are richer; about 2 hours of play)
 std::mutex g_mu;
 std::FILE* g_f = nullptr;
 bool g_started = false;  // sudah pernah dibuat di sesi ini: saklar mati lalu nyala menambah, tidak menimpa
@@ -45,7 +45,8 @@ void Line(const char* fmt, ...) {
         fs::create_directories(dir, ec);
         g_f = std::fopen((dir / "gpu_diag.log").c_str(), g_started ? "a" : "w");
         if (!g_f) return;
-        if (!g_started) g_bytes += std::fprintf(g_f, "# gpu_diag.log (%s): beban GPU per 0,5 dtk; m=1 di pertandingan; kolom aspek = bentuk layar yang dipakai kamera lebar\n", APP_VERSION_FULL);
+        if (!g_started) g_bytes += std::fprintf(g_f, "# gpu_diag.log (%s): m=1 di pertandingan. Tiap 0,5 dtk: `fps=` (beban GPU), `hud:`, `gpu_ms:` (min/rata/maks waktu GPU per frame, frame lambat, isi draw: blend, tanpa depth, fill), `hitch:` (pipeline/shader/tekstur baru, tunggu GPU), `clock:` (clock dan suhu GPU).\n"
+                                                     "# Tiap 300 frame: `pass:` ringkasan, `pass.top1..8` (rendering paling mahal) atau `pass.all` (daftar lengkap, sekali semenit), `pass.kinds` (per ukuran target, frame ini), `pass.avg` (rata-rata semua sampel). Sekali di awal: `device:`, `layar:`.\n", APP_VERSION_FULL);
         g_started = true;
     }
     if (g_bytes > kMaxBytes) return;

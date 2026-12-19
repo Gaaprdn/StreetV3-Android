@@ -1,9 +1,35 @@
 # Catatan bug dan riwayat
 
 ## Status
-Versi 0.2.0 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+Versi 0.2.2 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
+- 2026-12-20 (0.2.2 tetap, permintaan pengguna: GPU LOG rinci untuk mencari sebab beban GPU tinggi; Pixel 7a FHD, Gpu 56-64% di 60 fps): TERUKUR dari kode: layar akhir hanya satu blit (tanpa upscale), jadi
+  beban utama = piksel 3D (FHD = 1440x1080, 2,25x piksel 720); GRAPHICS QUALITY hanya menggeser ~8 poin (MAX 64% vs LOW 56%). Yang belum diketahui (perlu log): pass mana yang mahal, apakah clock GPU turun (throttling),
+  apakah ada hitch pipeline/shader. Perubahan (native/vulkan.cpp, src/common/gpulog.cpp): GPU LOG (developer mode: 10 ketuk "N Yoga P" di CREDITS, lalu GENERAL > GPU LOG) menambah:
+  `device:`/`layar:` (sekali), `pass.top1..8`/`pass.all`/`pass.kinds`/`pass.avg` (tiap 300 frame; stamp timestamp per pass + hitungan draw/blend/tanpa_depth/atest/idx/fill; entri `present (blit + UI)` terpisah),
+  `gpu_ms:` (min/rata/maks, >16.7 ms, >25 ms, komposisi draw), `hitch:` (pipeline, shader, tekstur, tunggu GPU), `clock:` (devfreq Mali / kgsl Adreno + suhu). `fill` = jumlah luas scissor draw / piksel target, BATAS ATAS overdraw
+  (viewport penuh dihitung penuh walau piksel dibuang depth test). Batas file 8 MB. Belum dikompilasi (tanpa NDK/Vulkan) dan belum diuji di HP: lolos hanya pemeriksaan keseimbangan kurung. DUGAAN: sysfs clock GPU ditolak SELinux di Pixel
+  (baris `clock: gpu tidak terbaca`); bila begitu, bandingkan `gpu_ms:` rata-rata (ms/frame naik tanpa perubahan `draw`/`Mpx` = clock turun). Cara pakai: main 1-2 menit di pertandingan, kirim gpu_diag.log utuh (+ screenshot overlay).
+
+- 2026-12-20 (0.2.2, permintaan pengguna: menu juga ketarik di FULL SCREEN, screenshot Main Menu 4:3 vs full screen): TERUKUR dari kode: HudSqueezeFactor() mengembalikan 1
+  bila !InMatch(), jadi menu tidak pernah dimampatkan. Perubahan: syarat InMatch dibuang dari HudSqueezeFactor (native/vulkan.cpp). Titik dalam 0,4% dari tepi tetap
+  dibiarkan, jadi latar/fade/film layar penuh tetap penuh. DUGAAN, belum diuji di HP: (a) latar menu yang tidak menyentuh tepi ikut memampat dan memunculkan celah;
+  (b) pemetaan sentuh ke menu (fe_mouse) memakai bingkai diregangkan, jadi ketukan langsung di menu bisa meleset (ketuk baris menu sedang dimatikan, kMenuTouchPromptsOnly).
+  Bila ada celah/latar aneh di layar tertentu: kirim screenshot dan nama layarnya.
+
+- 2026-12-20 (0.2.1, permintaan pengguna: widescreen, scoreboard ketarik di FULL SCREEN; screenshot LOW full screen vs MAX 4:3):
+  TERUKUR dari screenshot: rasio lebar blok scoreboard kiri full screen / 4:3 = 920/551 px per tinggi sama = 1,67 = (20:9)/(4:3), jadi HUD diregangkan penuh,
+  tidak ada penyesuaian widescreen dari game; kamera 3D sudah lebar (camera_widen.cpp). TERUKUR dari kode: HudSqueeze (vulkan.cpp) hanya menganggap w == 1 sebagai HUD
+  bila draw tanpa depth test/write (c.ext[1]); hud_diag.log 0.1.5: k=0.600 tetapi tanpa_depth ~340 per 2 detik (~3 per frame), jauh di bawah jumlah draw
+  scoreboard. TERUKUR di kode: HUD game ini berlapis dengan depth (pelat depth-only, HudPhase). Kesimpulan (DUGAAN KUAT, belum diuji di HP): draw HUD ber-w=1
+  (program ortografis atau fixed-function ortografis) memakai depth, jadi tidak pernah dipampatkan. Hook HudLayerBegin/End kosong (sisa FIFA Street 2), jadi tidak ada
+  penanda "sedang menggambar HUD" yang andal.
+  Perubahan: native/vulkan.cpp: c.ext[1] = 1 selama squeeze aktif (tidak lagi butuh tanpa depth); program vertex memakai abs(oPos.w - 1) < 0.001; kHudSqueezeSalt dinaikkan
+  (cache shader lama dibuang). Titik dalam 0,4% dari tepi target tetap dibiarkan. Log `hudk:` baru: ext1= dan dgn_depth=. Cukup `gradlew assembleRelease`, tanpa rekompilasi.
+  Belum dikompilasi, belum diuji di HP. RISIKO (DUGAAN): draw 3D dengan w tepat 1 di target 4:3 ikut memampat (belum pernah terlihat). Bila scoreboard masih lebar:
+  kirim hud_diag.log baris `hudk:` (k harus 0.600 di layar 20:9, ext1 > 0). Bila HUD terlalu sempit: naikkan hud_aspect di layout.toml (mis. 1.7778).
+
 - 2026-12-19 (tetap 0.2.0, permintaan pengguna: api di B menyala begitu meter Gamebreaker penuh, bukan kombo dulu baru menyala; dijawab pengguna: "begitu meter penuh, tanpa tekan apa pun"):
   TERUKUR di kode: api di B (touch.cpp, DrawControl) tidak bergantung pada tombol yang ditekan, hanya pada GamebreakerReady(). Namun GamebreakerReady() sebelumnya hanya dipanggil saat B ditekan (Apply) atau B digambar, dan
   bila tim pengguna (g_gb_team) sesaat -1 jawabannya langsung false. Perubahan: possession_log.cpp: UpdateBall memanggil GamebreakerReady() tiap bacaan pad; bila tim/meter tak terbaca, status penuh terakhir

@@ -1,3 +1,19 @@
+## 0.2.2 (Beta, belum dirilis)
+
+- Menu (Main Menu, submenu, dll.) tidak lagi ketarik melebar di FULL SCREEN: pemampatan HUD ke bentuk 4:3 kini berlaku di luar pertandingan juga. Latar penuh, fade, dan video yang menyentuh tepi bingkai tetap memenuhi layar.
+- GPU LOG (mode developer) jauh lebih rinci untuk mencari sumber beban GPU, nomor versi tetap 0.2.2:
+  - `pass.top1..8` / `pass.all`: waktu GPU tiap rendering (pass) beserta isinya: jumlah draw, blend, tanpa depth, alpha test, indeks, dan batas atas overdraw (`fill`). Tiap 5 detik; daftar lengkap sekali semenit.
+  - `pass.kinds` (biaya per ukuran target pada frame itu) dan `pass.avg` (rata-rata semua sampel), plus blit akhir dan UI sentuh sebagai entri `present`.
+  - `gpu_ms:` tiap 0,5 detik: waktu GPU min/rata-rata/maks per frame, jumlah frame di atas 16,7 ms dan 25 ms, dan komposisi draw per frame.
+  - `hitch:` pipeline, shader, dan tekstur baru, serta waktu menunggu GPU. `clock:` clock dan suhu GPU (bila sysfs mengizinkan), supaya beban naik karena throttling bisa dibedakan dari kerja bertambah.
+  - `device:` dan `layar:` sekali di awal. Batas file log naik ke 8 MB.
+- Memuat juga 0.2.1 di bawah.
+
+## 0.2.1 (Beta, belum dirilis)
+
+- Perbaikan widescreen: scoreboard dan HUD pertandingan tidak lagi ketarik melebar di FULL SCREEN. Pemampatan HUD ke bentuk 4:3 sebelumnya tidak pernah mengenai HUD karena mensyaratkan draw tanpa depth, padahal HUD game ini digambar dengan depth. Kini syarat itu dibuang; lapangan tetap lebar, HUD memampat ke tengah seperti di mode 4:3. Bentuk HUD tetap bisa disetel lewat `hud_aspect` di layout.toml (bawaan 1.3333).
+- hud_diag.log: baris `hudk:` kini memuat `ext1=` (draw yang kena pemampatan) dan `dgn_depth=` (draw dengan depth test/write).
+
 ## 0.2.0 (Beta, belum dirilis)
 
 - Api di tombol B menyala begitu meter Gamebreaker tim kamu penuh, tanpa perlu menekan kombo dulu. Meter kini dibaca tiap bacaan pad (sebelumnya hanya saat B ditekan atau digambar), sehingga status siap dan log `gamebreaker:` selalu mengikuti meter.
