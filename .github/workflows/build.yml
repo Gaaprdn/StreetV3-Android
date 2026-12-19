@@ -10,7 +10,11 @@ on:
   push:
     paths: [app/**, ci/**, config/**, native/**, sdk/**, src/**, tools/**, build.bat, CMakeLists.txt, default.xbe.enc]
 
+permissions:
+  contents: write
+
 env:
+  RELEASE_REPO: PrdnID/NSV3-Android
   XBE_SHA1: d7676ac8f729c056d5b24dfda3a42aec103599f1
   APK_NAME: NbaStreetV3.apk
 
@@ -21,6 +25,13 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
+
+      - name: Baca versi dari src/common/version.h
+        shell: bash
+        run: |
+          VER=$(sed -n 's/^#define APP_VERSION "\([0-9]*\.[0-9]*\.[0-9]*\)".*/\1/p' src/common/version.h | head -n1)
+          [ -n "$VER" ] || { echo "::error::APP_VERSION tidak terbaca"; exit 1; }
+          echo "APP_VER=$VER" >> "$GITHUB_ENV"
 
       - name: Siapkan XBE terenkripsi
         shell: bash
@@ -74,7 +85,7 @@ jobs:
           BLACK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           BLACK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           BLACK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          GRADLE_ARGS: -PversionCode=${{ github.run_number }}
+          GRADLE_ARGS: -PversionCode=${{ github.run_number }} -PversionName=${{ env.APP_VER }} -PgithubRepo=${{ env.RELEASE_REPO }}
         run: |
           cmd /c "build.bat 2>&1" | Tee-Object -FilePath build.log
           exit $LASTEXITCODE
@@ -97,6 +108,27 @@ jobs:
         with:
           name: NbaStreetV3-apk
           path: ${{ env.APK_NAME }}
+
+      # Rilis otomatis ke https://github.com/PrdnID/NSV3-Android sebagai v<APP_VERSION>, hanya di branch utama dan
+      # hanya bila rilis itu belum ada. Bila repo sumber bukan NSV3-Android, isi secret RELEASE_TOKEN (PAT dengan
+      # izin contents:write ke NSV3-Android). Catatan rilis diambil dari bagian versi itu di CHANGELOG.md.
+      - name: Rilis otomatis
+        if: github.ref_name == github.event.repository.default_branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          TAG="v$APP_VER"
+          if gh release view "$TAG" --repo "$RELEASE_REPO" >/dev/null 2>&1; then
+            echo "Rilis $TAG sudah ada di $RELEASE_REPO, dilewati (naikkan versi di src/common/version.h untuk rilis baru)"
+            exit 0
+          fi
+          {
+            echo "## What's Changed"
+            awk -v v="## $APP_VER " 'index($0,v)==1{f=1;next} /^## /{f=0} f&&/^- /{sub(/^- /,"* ");print}' CHANGELOG.md
+          } > notes.md
+          gh release create "$TAG" "$APK_NAME" --repo "$RELEASE_REPO" --target "${GITHUB_SHA}" \
+            --title "NBA Street V3 for Android $TAG" --notes-file notes.md
 
       # game.toml berisi [symbols], dipakai di tahap 3
       - uses: actions/upload-artifact@v6
