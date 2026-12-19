@@ -8,6 +8,7 @@
 #define APP_VERSION "0.2.0"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.2.0 (2026-12-19, tetap 0.2.0 atas permintaan pengguna): memuat juga perbaikan Gamebreaker: api di B menyala begitu meter penuh tanpa menunggu kombo (possession_log.cpp: UpdateBall memanggil GamebreakerReady tiap bacaan pad; status siap ditahan 1,5 detik bila tim/meter sesaat tak terbaca) dan tim pengguna = 1 - tabel[slot] (dulu my_team yang terbalik); log `gamebreaker: v2` menulis kedua meter.
 // 0.2.0 (2026-12-19, update besar, permintaan pengguna): tombol B berapi-api (halo, lidah api, bunga api) selama meter Gamebreaker penuh; memuat juga 0.1.31 (B = kombo Gamebreaker) (touch.cpp: GamebreakerFlames, GamebreakerGlow).
 // 0.1.31 (2026-12-19): Gamebreaker cukup tekan B: saat meter penuh, B (sentuh dan pad fisik) menjadi B + LT + RT, di luar itu B tetap shoot/dunk (touch.cpp: Apply; possession_log.cpp: GamebreakerReady).
 // 0.1.30 (2026-12-19): layar awal: judul jadi "NBA Street V3 (USA)", deskripsi tinggal "Unofficial Recomp by PRDN Studios"; build.yml merilis otomatis ke PrdnID/NSV3-Android.

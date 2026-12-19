@@ -1,5 +1,11 @@
 ## 0.2.0 (Beta, belum dirilis)
 
+- Api di tombol B menyala begitu meter Gamebreaker tim kamu penuh, tanpa perlu menekan kombo dulu. Meter kini dibaca tiap bacaan pad (sebelumnya hanya saat B ditekan atau digambar), sehingga status siap dan log `gamebreaker:` selalu mengikuti meter.
+- Bila tim atau meter sesaat tak terbaca (pergantian adegan, bola lepas), status siap terakhir dipertahankan paling lama 1,5 detik, jadi api tidak berkedip dan kombo B tidak terlepas. Meter yang terbaca belum penuh tetap langsung memadamkan api.
+
+- Perbaikan Gamebreaker: B (kombo B + LT + RT) dan api di B membaca meter tim yang salah (tim lawan), jadi tidak aktif saat meter kamu penuh. Kini tim pengguna dihitung dari tabel penetapan kontroler game (kebalikan tabel[slot], cara yang sama dengan rumus pause game), bukan dari nomor pemain.
+- hud_diag.log: baris `gamebreaker: v2 siap=.. timku=.. meter0=.. meter1=..` menulis meter kedua tim tiap ada perubahan.
+
 - Tombol B menyala berapi-api selama Gamebreaker siap: halo oranye berdenyut, lidah api tiga lapis (merah, oranye, kuning) yang bergoyang dan menjulang ke atas, bunga api yang naik, serta cincin panas di atas gambar tombol. Api padam saat meter belum penuh, saat bertahan, dan di luar pertandingan. Digambar dengan ImGui saja, tanpa aset baru.
 - Memuat juga 0.1.31 di bawah (B = kombo Gamebreaker), yang belum sempat dirilis.
 

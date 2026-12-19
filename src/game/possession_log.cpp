@@ -15,6 +15,7 @@
 namespace game {
 void NoteMatchLive(bool alive);  // src/game/match_state.cpp (0.1.17)
 bool InMatchFile();              // src/game/match_state.cpp (0.1.20): bendera file saja, tanpa syarat "hidup"
+bool GamebreakerReady();         // di bawah (0.2.2): UpdateBall ikut membaca meter tiap bacaan pad
 }
 
 namespace {
@@ -225,7 +226,13 @@ void UpdateBall() {
     // 0.1.17: InMatch() butuh bukti "hidup" dari memori game, bukan hanya nama file: pemain dan pemegang bola pertandingan terbaca
     // (terukur di hud_diag.log 0.1.1: pemegang 0..5, tim 0/1 saat bertanding)
     game::NoteMatchLive(r.slot >= 0 && r.holder >= 0 && r.holder < 6 && (r.holder_team == 0 || r.holder_team == 1));
-    g_gb_team = (r.my_team == 0 || r.my_team == 1) ? r.my_team : -1;  // 0.1.31: dasar GamebreakerReady()
+    // 0.2.1: tim pengguna untuk meter = KEBALIKAN tabel[slot] (r.tside), bukan my_team. TERUKUR (CATATAN_BUG 0.1.6, hud_diag.log 0.1.5):
+    // rumus pause game (0x17BF10) memberi "pegang bola" bila tim pemegang (+0x28C) != tabel[slot], jadi tabel[slot] menyimpan sisi lawan;
+    // my_team (nomor pemain sama dengan slot) ikut terbalik. 0.1.31 memakai my_team dan membaca meter lawan.
+    g_gb_team = (r.tside == 0 || r.tside == 1) ? 1 - r.tside : -1;
+    // 0.2.2: meter dibaca tiap bacaan pad, bukan hanya saat B ditekan atau tombol digambar; api di B dan log `gamebreaker:` ikut meter,
+    // bukan kombo (sebelumnya GamebreakerReady() baru dipanggil bila B ditekan atau B digambar)
+    game::GamebreakerReady();
     LearnTick(r);
     static std::mutex lock;
     static BallRaw last;
@@ -339,26 +346,43 @@ void PollPossession() { UpdateBall(); }
 //   S = u32[0x44CE58], dan hanya bila byte [S+0x2D] != 0 (aturan Gamebreaker menyala; mati di mode "No Gamebreakers").
 //   Indeks tim = pemain+0x28C: 0x17DF0 dipanggil dengan [pemain+0x28C] di 0x2D1B3, 0x3FC52, 0x511C6, 0x1E354F; itu field yang sama
 //   dengan holder_team/my_team di ReadBall. Dipakai native/touch.cpp: B menjadi B+LT+RT saat true (kombo Gamebreaker B + dua turbo).
-// DUGAAN (belum diuji di HP): tim pengguna my_team benar; kombo B+LT+RT memicu Gamebreaker (panduan GC/PS2: B + dua turbo).
+// DUGAAN (belum diuji di HP): tim pengguna = 1 - tabel[slot] (0.2.1, dulu my_team yang terbalik); kombo B+LT+RT memicu Gamebreaker (panduan GC/PS2: B + dua turbo).
 bool GamebreakerReady() {
     const int team = g_gb_team.load();
     bool ready = false;
-    float meter = -1.0f;
-    if (team == 0 || team == 1) {
-        if (const uint32_t st = Word(0x0044CE58)) {
-            uint8_t on = 0;
-            if (GuestRead(st + 0x2D, &on, 1) && on) {
-                if (const uint32_t t = Word(st + 0x18 + uint32_t(team) * 4)) {
-                    const uint32_t bits = Word(t + 0xC);
-                    std::memcpy(&meter, &bits, 4);
-                    ready = meter >= 50000.0f;
-                }
+    bool readable = false;  // 0.2.2: tim dan meter terbaca pada panggilan ini
+    float meter[2] = {-1.0f, -1.0f};
+    if (const uint32_t st = Word(0x0044CE58)) {
+        uint8_t on = 0;
+        const bool rule = GuestRead(st + 0x2D, &on, 1) && on;
+        for (int i = 0; i < 2; i++)
+            if (const uint32_t t = Word(st + 0x18 + uint32_t(i) * 4)) {
+                const uint32_t bits = Word(t + 0xC);
+                std::memcpy(&meter[i], &bits, 4);
             }
+        if (rule && (team == 0 || team == 1)) {
+            ready = meter[team] >= 50000.0f;
+            readable = true;
         }
     }
+    // 0.2.2: tim pengguna sesaat tak terbaca (tabel kontroler, bola lepas, pergantian adegan) tidak boleh memadamkan api atau
+    // mematikan kombo: pakai jawaban terakhir paling lama 1,5 detik. Hanya meter penuh yang dipertahankan; meter yang terbaca
+    // belum penuh langsung mematikan.
+    static std::atomic<int64_t> last_read_ms{0};
+    static std::atomic<bool> last_ready{false};
+    const int64_t now_ms = NowMs();
+    if (readable) {
+        last_read_ms = now_ms;
+        last_ready = ready;
+    } else if (last_ready.load() && now_ms - last_read_ms.load() < 1500) {
+        ready = true;
+    }
+    // 0.2.1: kedua meter ditulis, supaya hud_diag.log menunjukkan tim mana yang penuh (tim pengguna terbalik = meter lawan yang penuh)
     static std::atomic<int> was{-1};
-    if (was.exchange(int(ready)) != int(ready))
-        hudlog::Line("gamebreaker: v1 siap=%d tim=%d meter=%.0f", int(ready), team, double(meter));
+    static std::atomic<int> was_full{-1};
+    const int full = (meter[0] >= 50000.0f ? 1 : 0) | (meter[1] >= 50000.0f ? 2 : 0);
+    if (was.exchange(int(ready)) != int(ready) || was_full.exchange(full) != full)
+        hudlog::Line("gamebreaker: v2 siap=%d timku=%d meter0=%.0f meter1=%.0f", int(ready), team, double(meter[0]), double(meter[1]));
     return ready;
 }
 bool InMatch();  // src/game/match_state.cpp (common/options.h): tidak ikut di-include di sini; error build 0.1.3 "undeclared identifier InMatch"

@@ -4,6 +4,17 @@
 Versi 0.2.0 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
+- 2026-12-19 (tetap 0.2.0, permintaan pengguna: api di B menyala begitu meter Gamebreaker penuh, bukan kombo dulu baru menyala; dijawab pengguna: "begitu meter penuh, tanpa tekan apa pun"):
+  TERUKUR di kode: api di B (touch.cpp, DrawControl) tidak bergantung pada tombol yang ditekan, hanya pada GamebreakerReady(). Namun GamebreakerReady() sebelumnya hanya dipanggil saat B ditekan (Apply) atau B digambar, dan
+  bila tim pengguna (g_gb_team) sesaat -1 jawabannya langsung false. Perubahan: possession_log.cpp: UpdateBall memanggil GamebreakerReady() tiap bacaan pad; bila tim/meter tak terbaca, status penuh terakhir
+  dipertahankan <= 1,5 detik. touch.cpp TIDAK diubah. Belum dikompilasi, belum diuji di HP. DUGAAN: penyebab sebenarnya (bila api masih baru muncul setelah kombo) adalah pemetaan tim pengguna 1 - tabel[slot] (0.2.1) yang
+  belum terbukti; cek hud_diag.log baris `gamebreaker: v2 siap= timku= meter0= meter1=`: bila meter0/meter1 penuh tetapi siap=0, tim pengguna salah (kirim log); bila siap=1 tetapi api tidak tampak, periksa tema (api hanya di tampilan match, bukan XBOX, bukan Edit Layout, bukan saat bertahan).
+- 2026-12-19 (tetap 0.2.0, laporan pengguna: Gamebreaker belum aktif dengan L+R+B): DUGAAN KUAT penyebab: GamebreakerReady() (0.1.31) memakai g_gb_team = r.my_team, tim dari objek pemain bernomor sama dengan slot tabel.
+  CATATAN 0.1.6 sudah TERUKUR bahwa itu terbalik: tabel[slot] (0x45DC20+0x14+slot*4) menyimpan sisi lawan dan game memberi "pegang bola" bila tim pemegang (+0x28C) != tabel[slot], jadi tim pengguna
+  di domain +0x28C = 1 - tabel[slot]. Akibatnya meter yang dibaca (dan api di B) milik lawan. Perbaikan: possession_log.cpp: g_gb_team = 1 - r.tside (bila tside 0/1, selain itu -1). Log baru `gamebreaker: v2 siap= timku= meter0= meter1=`
+  (ditulis tiap siap berubah atau meter mana yang penuh berubah). Belum diuji di HP. Bila masih gagal, kirim hud_diag.log: (a) meter0/meter1 tidak pernah mencapai 50000 = alamat meter salah/bukan >= 50000;
+  (b) meter timku penuh (siap=1) tetapi Gamebreaker tidak keluar = kombo atau syarat pemain salah: fungsi syarat game 0x2D130 (flag pemain [+0x94], [+0x68] bit 0x40000000 dan 0x40000, [+0x24] > 0, status animasi pemain) dan
+  pemicu 0x6A1CE; kombo B + LT + RT (panduan GC/PS2, kontrol Classic) BELUM terukur di XBE. Layout kontrol game disimpan di [0xEC880()+kontroler*0x38+0xB4+i] >> 1 & 3 (bisa memengaruhi kombo; mis. layout V3 vs Classic).
 - 2026-12-19 (0.2.0, update besar, permintaan pengguna: animasi tombol B menyala/berapi-api saat Gamebreaker aktif): native/touch.cpp: GamebreakerFlames (halo, 16 lidah api x 3 lapis, 7 bunga api, bergerak dengan ImGui::GetTime())
   dan GamebreakerGlow (cincin dan semburat hangat di atas gambar), dipanggil di DrawControl sekitar DrawArt bila tombol = B, g_look_match, bukan Edit Layout, bukan tema XBOX, tidak bertahan, dan game::GamebreakerReady().
   Memakai kondisi yang SAMA dengan kombo B di Apply (0.1.31), jadi api menyala tepat saat B memicu Gamebreaker. Belum dikompilasi penuh dan belum dilihat di HP. Yang perlu dinilai pengguna: ukuran/kecerahan api,
