@@ -1,4 +1,4 @@
-# NBA Street V3 untuk Android (tahap pengembangan)
+# NBA Street V3 untuk Android (Tahap Build)
 
 Port tidak resmi dengan rekompilasi statis (XboxXBE-Recomp), Vulkan, dan SDL3. GPL-3.0, lihat LICENSE.
 Tidak berisi file game. Butuh disc game resmi milik sendiri: title 0x45410058,
