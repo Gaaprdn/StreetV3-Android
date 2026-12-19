@@ -1,9 +1,32 @@
 # Catatan bug dan riwayat
 
 ## Status
-Versi 0.2.2 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+Versi 0.2.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
+- 2026-12-20 (permintaan pengguna): nomor versi disatukan jadi 0.2.4 (tetap). Perubahan 0.2.3 sampai 0.2.7 di catatan di bawah (log menuk, pemampatan per draw, teks layar awal, plat path dihapus, banner changelog) semuanya kini berlabel 0.2.4. Bila build lama bernomor 0.2.5-0.2.7 sempat terpasang, versi turun ke 0.2.4: pasang ulang bila Android menolak (versionCode dari run_number workflow, jadi tidak terpengaruh).
+- 2026-12-20 (0.2.7, permintaan pengguna: banner update menampilkan changelog dari rilis GitHub): TERUKUR dari kode: UpdateChecker.fetch sudah membaca `body` rilis dan changes() mengambil bullet bagian "## What's Changed" (build.yml membuatnya dari CHANGELOG.md versi itu), tetapi hanya dialog lama yang memakainya; banner memakai kalimat tetap. Perubahan: NbaStreetV3Activity.showStart memakai bannerChanges(r) (maks 5 baris x 110 karakter, sisanya "• …"; tanpa daftar = kalimat lama). Belum dibuild. DUGAAN: banner yang lebih tinggi masih muat di layar landscape; bila menekan LANJUT/GITHUB, kirim screenshot. Catatan: rilis memakai teks CHANGELOG.md apa adanya, jadi tulis butir changelog singkat.
+- 2026-12-20 (0.2.6, permintaan pengguna: "hilangkan file patch di bawahnya", ditafsirkan sebagai plat path + SALIN di bawah deskripsi layar awal): NbaStreetV3Activity.showStart, cabang game sudah ada: panggilan .path(...) dihapus. Cabang tanpa game dan dialog akses penyimpanan tetap memakai plat. Belum dibuild. Bila yang dimaksud elemen lain (mis. banner update): kabari.
+- 2026-12-20 (0.2.5, permintaan pengguna): teks layar awal. strings.xml (values dan values-in): start_title = "NBA STREET V3 (USA)" (kapital; "(USA)" dipertahankan karena hanya disc USA yang didukung, SHA-1 di README), start_text diganti (tidak resmi, tidak berafiliasi dengan EA/NBA, pakai disc resmi sendiri, tanpa file game). Tidak ada kode diubah; belum dibuild. Bila tata letak layar awal memotong teks yang lebih panjang: kirim screenshot.
+- 2026-12-20 (0.2.4, permintaan pengguna: perbandingan 4:3 vs FULL SCREEN Main Menu): TERUKUR dari screenshot: di 4:3 semua normal; di FULL SCREEN panel dan daftar menu benar, tetapi judul MAIN MENU (lebar 685 -> 1010 px, kiri tetap),
+  gambar ring/bola di kanan dan "Help" (70 -> 225 px, kiri tetap) melebar, dengan ujung kanan hampir di tepi kanan bingkai 4:3 (x ~1920). Hitung balik: bila quad berakhir di tepi kanan bingkai, vertex kanannya lolos syarat tepi
+  (|x| >= 0,992 w) dan tidak dimampatkan, vertex kiri dimampatkan; rasio lebar (1,47 judul, 3,2 Help) cocok dengan lebar quad 73% / ~30% bingkai. Itu kesimpulan DUGAAN KUAT dari hitungan, belum dibuktikan dengan log.
+  Perubahan (native/vulkan.cpp): ext.z = 1 berarti pengecualian tepi diputuskan per draw. CPU membaca posisi vertex (fixed-function ortografis lewat c.wvp, atau XYZRHW), bila semua w = 1: draw yang menjangkau kedua tepi (x <= -0,992 dan >= 0,992)
+  tidak dimampatkan (ext.x = 1), selain itu dimampatkan utuh. Program vertex dan draw tanpa buffer mentah tetap aturan lama (ext.z = 0). kHudSqueezeSalt dinaikkan (cache shader dibuang). Belum dikompilasi, belum diuji di HP.
+  RISIKO (DUGAAN): latar menu yang terdiri dari beberapa quad yang masing-masing hanya menyentuh satu tepi kini memampat dan memunculkan celah hitam di sisi; draw lewat program vertex dengan masalah serupa tidak tersentuh.
+  Bila masih ada yang melebar: kirim screenshot + hud_diag.log (HUD LOG, baris `menuk:`).
+- 2026-12-20 (0.2.3, permintaan pengguna: "beberapa menu masih bug widescreen"; 3 screenshot: Main Menu, adegan pemain Celtics, layar CONGRATULATIONS; default.xbe dilampirkan):
+  TERUKUR dari screenshot (FULL SCREEN, 2400x1080): panel menu dan dialog sudah dimampatkan ke 4:3 (0.2.2 bekerja), tetapi dua teks masih melebar: "Help" di bar bawah Main Menu dan "SP" ketiga
+  (EVENT BONUS) di CONGRATULATIONS. Lebar glyph ~2,3-2,5x teks sejenis di sebelahnya (bukan 1,67x = 1/k, jadi bukan sekadar tidak dimampatkan), tingginya hampir sama, dan ujung kanannya keluar dari
+  panel/bingkai yang sudah dimampatkan. "SP" pertama dan kedua normal. Kiri teks yang melebar tetap di tempat yang benar.
+  TERUKUR dari kode: teks game ini 24-byte (XYZ + warna + UV) lewat jalur fixed-function ortografis (HudSqueezeClip, syarat |cp.w-1|<1e-4 dan |cp.x|<0,992 cp.w per vertex), atau program vertex (HudSqueeze, syarat oPos.w==0 atau ~1).
+  Draw yang gagal syarat itu tidak dimampatkan sama sekali, tetapi itu tidak menjelaskan lebar 2,5x dengan sisi kiri benar. Adegan Celtics (screenshot 2): bar sinematik atas-bawah adalah bawaan game (0.2.3 lama: tidak dipotong);
+  kamera 3D dipanggil 9 tempat (xref 0x2239F0: 0x109E59, 0x1CE1BA, 0x1CE20A, 0x1CE4A2, 0x1CE540, 0x1CE72F, 0x1E757A, 0x1E7741, 0x22427C); hook NbaProjAspect hanya mengganti aspek 4:3/16:9. 0x1CE710 (slot vtable 0x3D6624) memakai aspek [esi+0x18]/[esi+0x1C]
+  (tidak dijamin 4:3), jadi kamera yang aspeknya bukan 4:3/16:9 tidak melebar mengikuti layar. Tidak terbukti bahwa adegan itu salah: wajah dan papan terlihat wajar di screenshot.
+  DUGAAN (belum terbukti): (a) "Help"/"SP" ketiga digambar lewat jalur teks lain (strip P8 0x0B atau atlas 0x06) yang tidak lolos syarat pemampatan atau salah ukuran tekstur; (b) bukan masalah widescreen sama sekali. Penentu cepat: coba INTERFACE WIDTH = ORIGINAL (4:3);
+  bila "Help" dan "SP" tetap melebar di 4:3, penyebabnya bukan pemampatan.
+  Perubahan: native/vulkan.cpp menambah baris log `menuk:` (hanya dengan HUD LOG, di luar pertandingan, target 4:3, k<1): stride, xrhw, prog, topologi, tekstur 0 (format, ukuran), blend/depth, 4 vertex pertama; 3 draw pertama tiap jenis.
+  Tampilan TIDAK diubah. Belum dikompilasi (tanpa NDK) dan belum diuji di HP. Langkah berikut: (1) uji ORIGINAL (4:3) dan kirim screenshot; (2) nyalakan GENERAL > HUD LOG, buka Main Menu dan CONGRATULATIONS beberapa detik, kirim hud_diag.log (baris `menuk:`).
 - 2026-12-20 (0.2.2 tetap, permintaan pengguna: GPU LOG rinci untuk mencari sebab beban GPU tinggi; Pixel 7a FHD, Gpu 56-64% di 60 fps): TERUKUR dari kode: layar akhir hanya satu blit (tanpa upscale), jadi
   beban utama = piksel 3D (FHD = 1440x1080, 2,25x piksel 720); GRAPHICS QUALITY hanya menggeser ~8 poin (MAX 64% vs LOW 56%). Yang belum diketahui (perlu log): pass mana yang mahal, apakah clock GPU turun (throttling),
   apakah ada hitch pipeline/shader. Perubahan (native/vulkan.cpp, src/common/gpulog.cpp): GPU LOG (developer mode: 10 ketuk "N Yoga P" di CREDITS, lalu GENERAL > GPU LOG) menambah:

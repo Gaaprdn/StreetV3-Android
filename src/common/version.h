@@ -5,7 +5,7 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.2.2"
+#define APP_VERSION "0.2.4"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
 // 0.2.2 (2026-12-20, nomor tetap atas permintaan pengguna): GPU LOG lebih rinci (gpu_diag.log: waktu GPU per pass dan isinya, sebaran waktu frame, hitch pipeline/shader/tekstur, clock GPU, info perangkat; vulkan.cpp, gpulog.cpp).

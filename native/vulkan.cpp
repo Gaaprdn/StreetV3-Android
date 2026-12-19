@@ -632,7 +632,7 @@ std::string HudSqueeze(std::string src, bool always2d) {
                 std::string("    precise float4 p = oPos;\n    bool scr2d = ") + (always2d ? "true" : "(oPos.w == 0 || (ext.y > 0 && abs(oPos.w - 1) < 0.001))") + ";\n");
     ReplaceOnce(src, "    q.y = 1 - p.y * 2 / surf.y;\n",
                 "    q.y = 1 - p.y * 2 / surf.y;\n"
-                "    if (ext.x > 0 && ext.x < 1 && scr2d && abs(surf.x * 3 - surf.y * 4) < 1 && p.x > surf.x * 0.004 && p.x < surf.x * 0.996) q.x *= ext.x;\n");
+                "    if (ext.x > 0 && ext.x < 1 && scr2d && abs(surf.x * 3 - surf.y * 4) < 1 && (ext.z > 0 || (p.x > surf.x * 0.004 && p.x < surf.x * 0.996))) q.x *= ext.x;\n");
     return src;
 }
 
@@ -641,7 +641,7 @@ std::string HudSqueeze(std::string src, bool always2d) {
 // saat squeeze aktif (ext.y; sejak 0.2.1 TIDAK lagi harus tanpa depth, HUD game ini digambar dengan depth), proyeksi ortografis (w = 1), target 4:3, dan titiknya tidak di tepi (|x| < 0,992 w) supaya fade dan latar tetap penuh.
 std::string HudSqueezeClip(std::string src) {
     ReplaceOnce(src, "    o.pos = cp;\n",
-                "    if (ext.x > 0 && ext.x < 1 && ext.y > 0 && abs(cp.w - 1) < 1e-4 && abs(surf.x * 3 - surf.y * 4) < 1 && abs(cp.x) < 0.992 * cp.w) cp.x *= ext.x;\n"
+                "    if (ext.x > 0 && ext.x < 1 && ext.y > 0 && abs(cp.w - 1) < 1e-4 && abs(surf.x * 3 - surf.y * 4) < 1 && (ext.z > 0 || abs(cp.x) < 0.992 * cp.w)) cp.x *= ext.x;\n"
                 "    o.pos = cp;\n");
     return src;
 }
@@ -821,7 +821,7 @@ void EnsureProgramHash(const State& s) {
 constexpr uint64_t kDeclarationSalt = 0x10000;
 constexpr uint64_t kPretransformedSalt = 0x5A5A;
 constexpr uint64_t kPointsSalt = 0x9017;
-constexpr uint64_t kHudSqueezeSalt = 0x4855443435ull;  // 0.2.2: no salt change needed (shader text same); 0.2.1: w==1 HUD no longer needs depth off; 0.1.4: vertex shaders with the HUD squeeze (now also the fixed function ortho path)
+constexpr uint64_t kHudSqueezeSalt = 0x4855443436ull;  // 0.2.3: ext.z = the edge exception is decided per draw (shader text changed). Before:  // 0.2.2: no salt change needed (shader text same); 0.2.1: w==1 HUD no longer needs depth off; 0.1.4: vertex shaders with the HUD squeeze (now also the fixed function ortho path)
 constexpr uint64_t kPixelKeySalt = 0x9E3779B97F4A7C15ull;
 
 uint64_t VertexKey(const State& s, const Assembled& a, const DrawShaders& sh) {
@@ -4285,12 +4285,76 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
             next = now + std::chrono::seconds(2);
         }
     }
+    // 0.2.3 (HUD LOG, hanya log): draw MENU (di luar pertandingan) yang kena pemampatan HUD di target 4:3. Tiap jenis (stride, XYZRHW,
+    // program vertex, format/ukuran tekstur) dicatat 3 draw pertamanya dengan 4 vertex pertama, supaya terlihat draw mana yang teksnya
+    // masih melebar ("Help", "SP" di layar hasil). Tanpa HUD LOG tidak melakukan apa-apa.
+    if (c.ext[0] < 1.0f && hudlog::On() && !game::InMatch() && a.buffer_count && a.buffers[0].src && a.buffers[0].stride >= 12 &&
+        std::abs(size.w * 3.0f - size.h * 4.0f) < 1) {
+        TextureDesc md{};
+        const bool has_tex = s.textures[0] && Describe(s.textures[0], md);
+        struct MenuKey {
+            uint32_t stride, flags, fmt, wh;
+        } mk{a.buffers[0].stride, uint32_t(a.pretransformed) | uint32_t(sh.prog ? 2 : 0) | uint32_t(a.topology) << 4,
+             has_tex ? md.format : 0xFFFFu, has_tex ? (md.width | md.height << 16) : 0u};
+        if (hudlog::Budget(Hash(&mk, sizeof(mk), 0x4D454E55ull), 3)) {
+            char vs_text[256] = {};
+            const uint32_t stride = a.buffers[0].stride;
+            const uint32_t nv = std::min<uint32_t>(a.buffers[0].bytes / stride, 4);
+            int at = 0;
+            for (uint32_t v = 0; v < nv && at < 200; v++) {
+                float f[4] = {0, 0, 0, 0};
+                std::memcpy(f, a.buffers[0].src + size_t(v) * stride, std::min<uint32_t>(stride, 16));
+                at += std::snprintf(vs_text + at, sizeof(vs_text) - size_t(at), " v%u=(%.1f,%.1f,%.2f,%.2f)", v, double(f[0]), double(f[1]), double(f[2]), double(f[3]));
+            }
+            hudlog::Line("menuk: stride=%u nverts=%u xrhw=%d prog=%d topo=%u tex0=%s fmt=%02X %ux%u blend=%d zen=%d zw=%d surf=%ux%u k=%.3f%s", stride,
+                         a.vertex_count, a.pretransformed ? 1 : 0, sh.prog ? 1 : 0, unsigned(a.topology), has_tex ? "y" : "n", unsigned(mk.fmt & 0xFFFFu),
+                         has_tex ? md.width : 0u, has_tex ? md.height : 0u, SimpleState(s, kMBlendEnable) ? 1 : 0, s.rs[kRsZEnable] ? 1 : 0,
+                         SimpleState(s, kMZWriteEnable) ? 1 : 0, size.w, size.h, double(c.ext[0]), vs_text);
+        }
+    }
     FillFogConstants(s, c);
     FillCombinerConstants(s, c);
     FillTextureConstants(s, stages, c);
     if (sh.fixed_transform) {
         FillTransformConstants(s, size, c);
         FillLightConstants(s, sh.fk, c);
+    }
+    // 0.2.3: the squeeze's edge exception per DRAW, not per vertex. Per vertex, a quad that ends at the frame's right edge (the MAIN MENU
+    // title, the hoop art, "Help": strips padded to the edge) kept its right vertices put while the left ones were squeezed, so the
+    // picture came out 1.5 to 3 times too wide (user's 4:3 vs FULL SCREEN screenshots). Now a fixed function or XYZRHW draw whose
+    // vertices span BOTH side edges (backgrounds, fades) is left whole (ext.x = 1) and every other draw is squeezed whole (ext.z = 1).
+    // Not decided (ext.z = 0, the old per vertex rule): vertex programs, converted or raw-less vertices, 3D (w is not 1).
+    if (c.ext[0] < 1.0f && !sh.prog && a.regs & 1 && std::abs(size.w * 3.0f - size.h * 4.0f) < 1) {
+        const VertexElement& pe = a.elements[0];
+        const bool fmt_ok = pe.format == DXGI_FORMAT_R32G32B32_FLOAT || pe.format == DXGI_FORMAT_R32G32B32A32_FLOAT;
+        const VertexBuffer& pb = a.buffers[pe.buffer];
+        const uint32_t pn = a.vertex_count;
+        if (fmt_ok && a.vertices.empty() && pb.src && pb.stride >= 12 && pn && pn <= 4096 && uint64_t(pn) * pb.stride <= pb.bytes) {
+            float lo = 1e30f, hi = -1e30f;
+            bool ortho = true;
+            for (uint32_t v = 0; v < pn && ortho; v++) {
+                float f[3];
+                std::memcpy(f, pb.src + size_t(v) * pb.stride + pe.offset, sizeof(f));
+                float nx, w = 1.0f;
+                if (a.pretransformed) {
+                    nx = f[0] * 2.0f / float(size.w) - 1.0f;
+                } else {
+                    const float* m = c.wvp;  // transposed: clip.x = m0 x + m1 y + m2 z + m3, clip.w = m12 x + m13 y + m14 z + m15
+                    const float cx = f[0] * m[0] + f[1] * m[1] + f[2] * m[2] + m[3];
+                    w = f[0] * m[12] + f[1] * m[13] + f[2] * m[14] + m[15];
+                    if (std::abs(w - 1.0f) >= 1e-4f) {
+                        ortho = false;
+                        break;
+                    }
+                    nx = cx / w;
+                }
+                lo = std::min(lo, nx), hi = std::max(hi, nx);
+            }
+            if (ortho) {
+                c.ext[2] = 1.0f;
+                if (lo <= -0.992f && hi >= 0.992f) c.ext[0] = 1.0f;  // spans both side edges: a background or a fade, left whole
+            }
+        }
     }
     std::memcpy(c.vattr, s.vattr.data(), sizeof(c.vattr));
     // the vertex constants as the last draw's: its copy in this frame's ring serves

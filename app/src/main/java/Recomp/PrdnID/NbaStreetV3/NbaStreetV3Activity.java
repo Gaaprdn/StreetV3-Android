@@ -402,6 +402,22 @@ public class NbaStreetV3Activity extends SDLActivity {
         return false;
     }
 
+    // 0.2.7: the banner's second line is the release's own change list from GitHub (UpdateChecker.Release.changes, the "What's Changed"
+    // bullets of the release notes): at most 5 lines of 110 characters so the banner stays small; without a list the old fixed sentence.
+    private String bannerChanges(UpdateChecker.Release r) {
+        if (r.changes == null || r.changes.trim().isEmpty()) return getString(R.string.update_banner_sub);
+        StringBuilder sb = new StringBuilder();
+        String[] lines = r.changes.trim().split("\\n");
+        for (int i = 0; i < lines.length && i < 5; i++) {
+            String l = lines[i].trim();
+            if (l.length() > 110) l = l.substring(0, 109).trim() + "…";
+            if (i > 0) sb.append('\n');
+            sb.append(l);
+        }
+        if (lines.length > 5) sb.append("\n• …");
+        return sb.toString();
+    }
+
     // 0.1.26: THE START SCREEN (StreetScreen, the user's reference look). With the game: LANJUT starts it (the native side
     // waits for it). Without: the same screen says where to put the game, and the main button is IMPORT GAME. The update
     // banner shows here instead of a dialog.
@@ -414,8 +430,8 @@ public class NbaStreetV3Activity extends SDLActivity {
         final boolean has = gameInPlace();
         StreetScreen s = new StreetScreen(this).title(getString(R.string.start_title));
         if (has) {
+            // 0.2.6: no folder plate once the game is in place (user's request); without the game the plate below stays
             s.text(getString(R.string.start_text))
-             .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied), null)
              .primary(getString(R.string.btn_continue), R.drawable.ic_play, () -> {
                  started = true;
                  if (!mBrokenLibraries) nativeStartGame();
@@ -428,7 +444,7 @@ public class NbaStreetV3Activity extends SDLActivity {
         if (update != null) {
             final UpdateChecker.Release r = update;
             bannerShown = true;
-            s.banner(getString(R.string.update_banner_title, r.tag), getString(R.string.update_banner_sub),
+            s.banner(getString(R.string.update_banner_title, r.tag), bannerChanges(r),
                     getString(R.string.download), () -> open(r.page));
         }
         dialog = s.show();

@@ -1,3 +1,12 @@
+## 0.2.4 (Beta, belum dirilis, nomor tetap atas permintaan pengguna)
+
+- Perbaikan widescreen menu: judul "MAIN MENU", gambar ring/bola, "Help" di bar bawah, dan "SP" di layar CONGRATULATIONS tidak lagi melebar di FULL SCREEN. Penyebab: pengecualian tepi pemampatan HUD berlaku per vertex, jadi quad yang memanjang sampai tepi kanan bingkai hanya terpampat sisi kirinya. Kini draw yang menjangkau KEDUA tepi (latar, fade) dibiarkan utuh dan draw lain dimampatkan utuh (fixed-function ortografis dan XYZRHW; program vertex tetap aturan lama).
+- HUD LOG menulis baris `menuk:` untuk draw menu di target 4:3 yang kena pemampatan HUD (stride, tekstur, 4 vertex pertama), untuk diagnosis bila masih ada teks yang melebar.
+- Layar awal: judul kapital "NBA STREET V3 (USA)" dan deskripsi baru (recomp tidak resmi oleh Prdn. Team, tidak berafiliasi dengan EA/NBA, gunakan disc resmi milikmu, tanpa file game).
+- Layar awal (game sudah terpasang): plat path dengan tombol SALIN dihapus; tanpa game plat itu tetap tampil.
+- Banner "UPDATE TERSEDIA" menampilkan daftar perubahan dari catatan rilis GitHub (maks 5 baris); tanpa daftar, kalimat lama.
+- Memuat juga 0.2.2 dan 0.2.1 di bawah.
+
 ## 0.2.2 (Beta, belum dirilis)
 
 - Menu (Main Menu, submenu, dll.) tidak lagi ketarik melebar di FULL SCREEN: pemampatan HUD ke bentuk 4:3 kini berlaku di luar pertandingan juga. Latar penuh, fade, dan video yang menyentuh tepi bingkai tetap memenuhi layar.
