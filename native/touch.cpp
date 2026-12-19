@@ -2599,6 +2599,13 @@ void Apply(int port, input::Pad& pad) {
         pad.rx = int16_t(std::clamp(g_rstick_x, -1.0f, 1.0f) * 32767.0f);
         pad.ry = int16_t(std::clamp(g_rstick_y, -1.0f, 1.0f) * 32767.0f);
     }
+    // 0.1.31 (permintaan pengguna 2026-12-19): Gamebreaker cukup tekan B. Saat meter penuh B menjadi kombo Gamebreaker
+    // (B + dua turbo = B + LT + RT, panduan NBA Street V3); di luar itu B tetap shoot/dunk. Dipasang setelah semua sumber
+    // (sentuh dan pad fisik) tersusun, jadi B pad fisik ikut; hanya saat menyerang di dalam pertandingan.
+    if (match_play && !g_defending.load() && pad.analog[kAnalogB] > 0x80 && game::GamebreakerReady()) {
+        used = true;
+        pad.analog[kAnalogLT] = pad.analog[kAnalogRT] = 0xFF;
+    }
     g_sprint_label = match_play && pad.analog[kAnalogRT] > 0x80;  // the touch sprint and a pad's R alike
     if (used) pad.connected = true;
 }
@@ -2927,6 +2934,62 @@ void DrawXboxControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
     }
 }
 
+// 0.2.0 (permintaan pengguna 2026-12-19): B menyala berapi-api selama meter Gamebreaker penuh (GamebreakerReady). Digambar
+// dengan primitif ImGui saja (tanpa aset): halo oranye yang berdenyut, 16 lidah api tiga lapis (merah, oranye, kuning) yang
+// bergoyang dan memanjang ke atas, bunga api naik. Waktu dari ImGui::GetTime(), jadi tidak butuh status tambahan.
+float FlameFlicker(int k, float t) {  // 0..1, berbeda tiap lidah
+    return 0.5f + 0.5f * std::sin(t * (7.0f + float(k % 5)) + float(k) * 2.3f) * std::sin(t * 3.7f + float(k) * 1.7f);
+}
+
+void GamebreakerFlames(ImDrawList* dl, ImVec2 c, float r) {
+    constexpr int kTongues = 16;
+    constexpr float kPi = 3.14159265f;
+    const float t = float(ImGui::GetTime());
+    const float pulse = 0.5f + 0.5f * std::sin(t * 6.0f);
+    for (int h = 4; h >= 1; h--) dl->AddCircleFilled(c, r * (1.0f + 0.15f * float(h) + 0.05f * pulse), Fade(255, 90, 0, 20 + int(10.0f * pulse)), 48);
+    struct Layer {
+        float scale;
+        int r, g, b, a;
+    };
+    const Layer layers[3] = {{1.0f, 225, 35, 0, 190}, {0.72f, 255, 140, 0, 215}, {0.44f, 255, 232, 90, 235}};
+    for (const Layer& L : layers) {
+        for (int k = 0; k < kTongues; k++) {
+            const float ang = 2.0f * kPi * float(k) / float(kTongues) + 0.12f * std::sin(t * 2.0f + float(k));
+            const float rx = std::cos(ang), ry = std::sin(ang);  // radial, y down
+            const float up = -ry;                                // 1 at the top, -1 at the bottom: fire rises
+            const float len = r * L.scale * (0.5f + 0.5f * FlameFlicker(k, t)) * (0.75f + 0.45f * up);
+            float dx = rx * 0.7f + 0.28f * std::sin(t * 7.0f + float(k) * 1.3f), dy = ry * 0.7f - 0.7f;
+            const float dn = std::sqrt(dx * dx + dy * dy);
+            dx /= dn;
+            dy /= dn;
+            const float tx = -ry, ty = rx;                       // along the rim
+            const float w = r * 0.22f * (0.45f + 0.55f * L.scale);
+            const ImVec2 bp(c.x + rx * r * 0.86f, c.y + ry * r * 0.86f);
+            const ImVec2 left(bp.x + tx * w, bp.y + ty * w), right(bp.x - tx * w, bp.y - ty * w);
+            const ImVec2 mid(bp.x + dx * len * 0.5f, bp.y + dy * len * 0.5f);
+            const ImVec2 ml(mid.x + tx * w * 1.05f, mid.y + ty * w * 1.05f), mr(mid.x - tx * w * 1.05f, mid.y - ty * w * 1.05f);
+            const ImVec2 tip(bp.x + dx * len, bp.y + dy * len);
+            const ImU32 col = Fade(L.r, L.g, L.b, L.a);
+            dl->AddTriangleFilled(left, ml, mr, col);
+            dl->AddTriangleFilled(left, mr, right, col);
+            dl->AddTriangleFilled(ml, tip, mr, col);
+        }
+    }
+    for (int k = 0; k < 7; k++) {  // sparks rising off the button
+        const float p = std::fmod(t * 0.85f + float(k) * 0.143f, 1.0f);
+        const float x = c.x + r * 1.15f * std::sin(float(k) * 2.1f + t * 1.3f) * (0.4f + 0.6f * p);
+        const float y = c.y - r * (0.7f + 1.5f * p);
+        dl->AddCircleFilled(ImVec2(x, y), r * 0.07f * (1.0f - p) + 0.8f, Fade(255, 220, 90, int(230.0f * (1.0f - p))), 10);
+    }
+}
+
+// over the button's picture: a hot rim and a warm tint, pulsing with the flames
+void GamebreakerGlow(ImDrawList* dl, ImVec2 c, float r) {
+    const float pulse = 0.5f + 0.5f * std::sin(float(ImGui::GetTime()) * 6.0f);
+    dl->AddCircleFilled(c, r * 0.96f, Fade(255, 110, 0, 28 + int(34.0f * pulse)), 48);
+    dl->AddCircle(c, r * 1.02f, Fade(255, 205, 70, 150 + int(90.0f * pulse)), 48, r * 0.07f);
+}
+
 // a control in its shape: glass, its edge, its icon or label, a face button's caption under it. fade is the share
 // (of 100) a hidden control shows at in the editor
 // a face button's move under it, in a dark band to read over the game
@@ -3037,7 +3100,11 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
         const float opacity = g_opacity;
         if (((g_look_match || MenuFace(i)) && !g_xbox && b.press >= kAnalogA && b.press <= kAnalogY)) g_opacity *= kSkinAlpha;
         ImU32 tint = ArtTint(on, fade);
+        // 0.2.0: B berapi-api bila menekannya kini memicu Gamebreaker (meter penuh, menyerang, di dalam pertandingan)
+        const bool fire = b.press == kAnalogB && g_look_match && !g_editing && !g_xbox && !g_defending.load() && game::GamebreakerReady();
+        if (fire) GamebreakerFlames(dl, ImVec2(cx, cy), hh);
         DrawArt(dl, *art, ImVec2(cx, cy), on ? hh * 0.92f : hh, tint);
+        if (fire) GamebreakerGlow(dl, ImVec2(cx, cy), hh);
         g_opacity = opacity;
         if (!menu_caption.empty()) DrawCaption(dl, i, cx, cy, fade, menu_caption.c_str());
         return;

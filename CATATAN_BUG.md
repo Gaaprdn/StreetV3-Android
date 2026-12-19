@@ -1,9 +1,22 @@
 # Catatan bug dan riwayat
 
 ## Status
-Versi 0.1.24 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+Versi 0.2.0 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
+- 2026-12-19 (0.2.0, update besar, permintaan pengguna: animasi tombol B menyala/berapi-api saat Gamebreaker aktif): native/touch.cpp: GamebreakerFlames (halo, 16 lidah api x 3 lapis, 7 bunga api, bergerak dengan ImGui::GetTime())
+  dan GamebreakerGlow (cincin dan semburat hangat di atas gambar), dipanggil di DrawControl sekitar DrawArt bila tombol = B, g_look_match, bukan Edit Layout, bukan tema XBOX, tidak bertahan, dan game::GamebreakerReady().
+  Memakai kondisi yang SAMA dengan kombo B di Apply (0.1.31), jadi api menyala tepat saat B memicu Gamebreaker. Belum dikompilasi penuh dan belum dilihat di HP. Yang perlu dinilai pengguna: ukuran/kecerahan api,
+  kecepatan goyang (konstanta di GamebreakerFlames), dan beban GPU (sekitar 100 segitiga per frame, hanya saat siap). B pad fisik tidak punya gambar, jadi tidak ada api.
+- 2026-12-19 (0.1.31, permintaan pengguna: Gamebreaker cukup tekan B; default.xbe USA SHA-1 d7676ac8... dikirim pengguna): B menjadi kombo B + LT + RT saat meter Gamebreaker tim pengguna penuh.
+  TERUKUR di default.xbe: 0x28840 (dua tim) dan 0x17DF0 (satu tim) menyatakan penuh bila float [[S+0x18+tim*4]+0xC] >= 50000.0 (konstanta 0x3AE63C), S = u32[0x44CE58],
+  dan byte [S+0x2D] != 0 (aturan Gamebreaker menyala). 0x17DF0 dipanggil dengan [pemain+0x28C] di 0x2D1B3, 0x3FC52, 0x511C6, 0x1E354F, jadi indeks tim = field yang sama
+  dengan holder_team/my_team di possession_log.cpp. Kode: possession_log.cpp (GamebreakerReady, g_gb_team diisi UpdateBall dari r.my_team), options.h (deklarasi),
+  touch.cpp Apply (setelah semua sumber tersusun: bila di match, tidak bertahan, B ditekan dan GamebreakerReady(), LT dan RT ikut 0xFF).
+  Kombo B + dua turbo diambil dari panduan GameCube/PS2 NBA Street V3 (almarsguides), BUKAN diukur di XBE. Belum dikompilasi penuh (possession_log.cpp lolos g++ -fsyntax-only) dan belum diuji di HP.
+  Cara uji: isi meter sampai penuh, pegang bola, tekan B (sentuh atau pad); hud_diag.log (HUD LOG) menulis `gamebreaker: v1 siap=1 tim=.. meter=..`. Bila siap=1 tetapi Gamebreaker tidak keluar:
+  kombo salah (coba turbo lain), atau tim terbalik (lihat tim= dan baris `bola: v5` timku=). Bila siap tetap 0 saat meter penuh: tim pengguna terbalik atau meter bukan di alamat ini.
+  DUGAAN: selama Gamebreaker berlangsung meter mungkin tetap penuh, jadi B tetap B + LT + RT sampai meter reset (belum diketahui, lihat log).
 - 2026-12-19 (0.1.30): judul layar awal "NBA Street V3 (USA)", deskripsi tinggal Unofficial Recomp by PRDN Studios; build.yml (.github diubah ATAS PERMINTAAN pengguna) ditambah langkah rilis otomatis ke PrdnID/NSV3-Android. Belum dijalankan. Catatan: ekstrak.yml melewati .github/ di zip, jadi build.yml harus dipasang manual (commit langsung). Perlu secret RELEASE_TOKEN bila repo sumber bukan NSV3-Android.
 - 2026-12-19 (0.1.29): LANJUT dibesarkan, deskripsi layar awal + path game, repo update PrdnID/NSV3-Android. Belum dibuild/diuji di HP; DUGAAN: region "(USA)" ditulis tetap (belum dibaca dari XBE). Tidak ada file dihapus.
 - 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;

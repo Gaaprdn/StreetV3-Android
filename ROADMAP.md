@@ -54,3 +54,7 @@ Diperbarui 2026-12-18: semua tahap selesai (konfirmasi pengguna); 8 dibatalkan; 
 - [x] **10. Performa, nama/ikon/gambar aplikasi, dan rilis**.
 - [ ] **11. Ikon match hanya saat pertandingan** (0.1.17, WAJIB): `InMatch()` kini butuh status pertandingan hidup, MATCH LAYOUT ON dibuang.
       Selesai: stik, Turbo, Block/Steal/Switch tidak tampil di menu, pause, logo, loading; tampil penuh saat bermain. Kirim: build APK, screenshot menu dan match, hud_diag.log (baris `match:`).
+- [ ] **12. Gamebreaker cukup tekan B** (0.1.31): B menjadi B + LT + RT saat meter tim pengguna penuh (>= 50000 di [[[0x44CE58]+0x18+tim*4]+0xC]).
+      Selesai: meter penuh lalu B memicu Gamebreaker; meter belum penuh B tetap shoot/dunk. Kirim: hud_diag.log (baris `gamebreaker:` dan `bola: v5`).
+- [ ] **13. Api di tombol B saat Gamebreaker siap** (0.2.0): halo, lidah api, bunga api di sekitar B selama GamebreakerReady().
+      Selesai: api tampil tepat saat B memicu Gamebreaker dan padam saat meter belum penuh. Kirim: screenshot atau rekaman layar, hud_diag.log (baris `gamebreaker:`).

@@ -1,3 +1,13 @@
+## 0.2.0 (Beta, belum dirilis)
+
+- Tombol B menyala berapi-api selama Gamebreaker siap: halo oranye berdenyut, lidah api tiga lapis (merah, oranye, kuning) yang bergoyang dan menjulang ke atas, bunga api yang naik, serta cincin panas di atas gambar tombol. Api padam saat meter belum penuh, saat bertahan, dan di luar pertandingan. Digambar dengan ImGui saja, tanpa aset baru.
+- Memuat juga 0.1.31 di bawah (B = kombo Gamebreaker), yang belum sempat dirilis.
+
+## 0.1.31 (Beta, belum dirilis)
+
+- Gamebreaker cukup tekan B: saat meter Gamebreaker tim kamu penuh, tombol B (di layar sentuh maupun B pad fisik) otomatis menjadi kombo Gamebreaker B + LT + RT; saat meter belum penuh, B tetap shoot/dunk seperti biasa. Hanya berlaku saat menyerang di dalam pertandingan dan bila aturan Gamebreaker menyala (mode "No Gamebreakers" tidak terpengaruh).
+- Meter dibaca langsung dari memori game (alamat terukur di default.xbe): float [[[0x44CE58]+0x18+tim*4]+0xC] >= 50000. Log hud_diag.log menulis baris `gamebreaker: v1 siap=... tim=... meter=...` tiap status berubah.
+
 ## 0.1.30 (Beta, belum dirilis)
 
 - Layar awal: judul di atas kini "NBA Street V3 (USA)"; deskripsi tinggal "Unofficial Recomp by PRDN Studios" (baris nama game di deskripsi dihapus); path game dan SALIN tetap.

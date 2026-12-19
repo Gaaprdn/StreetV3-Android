@@ -5,9 +5,11 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.30"
+#define APP_VERSION "0.2.0"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.2.0 (2026-12-19, update besar, permintaan pengguna): tombol B berapi-api (halo, lidah api, bunga api) selama meter Gamebreaker penuh; memuat juga 0.1.31 (B = kombo Gamebreaker) (touch.cpp: GamebreakerFlames, GamebreakerGlow).
+// 0.1.31 (2026-12-19): Gamebreaker cukup tekan B: saat meter penuh, B (sentuh dan pad fisik) menjadi B + LT + RT, di luar itu B tetap shoot/dunk (touch.cpp: Apply; possession_log.cpp: GamebreakerReady).
 // 0.1.30 (2026-12-19): layar awal: judul jadi "NBA Street V3 (USA)", deskripsi tinggal "Unofficial Recomp by PRDN Studios"; build.yml merilis otomatis ke PrdnID/NSV3-Android.
 // 0.1.29 (2026-12-19): layar awal: tombol LANJUT lebih besar; deskripsi jadi "NBA Street V3 (USA) / Unofficial Recomp by PRDN Studios" + path game (plat SALIN) juga saat game sudah ada; cek update memakai repo PrdnID/NSV3-Android.
 // 0.1.28 (2026-12-19): kotak pesan native (game gagal start, rilis game berbeda) kini StreetScreen lewat host::Message; tombol SALIN path kembali (path plate di StreetScreen).

@@ -183,6 +183,8 @@ BallRaw ReadBall() {
 // karena kita. Tiap umpan seperti itu menjadi satu suara untuk tim pemegang bola; tim dengan >= 3 suara dan unggul >= 2 dianggap tim
 // pengguna. (Umpan AI lawan kadang ikut terhitung, tetapi jauh lebih jarang daripada umpan kita.)
 bool g_a_edge = false;  // A baru ditekan (diisi NotePadA, dibaca UpdateBall; kedua-duanya dari utas pad port 0)
+// 0.1.31: tim pengguna di domain pemain+0x28C (domain yang sama dengan indeks meter Gamebreaker), -1 bila belum terbaca
+std::atomic<int> g_gb_team{-1};
 struct Learn {
     int votes[2] = {0, 0};
     bool armed = false;
@@ -223,6 +225,7 @@ void UpdateBall() {
     // 0.1.17: InMatch() butuh bukti "hidup" dari memori game, bukan hanya nama file: pemain dan pemegang bola pertandingan terbaca
     // (terukur di hud_diag.log 0.1.1: pemegang 0..5, tim 0/1 saat bertanding)
     game::NoteMatchLive(r.slot >= 0 && r.holder >= 0 && r.holder < 6 && (r.holder_team == 0 || r.holder_team == 1));
+    g_gb_team = (r.my_team == 0 || r.my_team == 1) ? r.my_team : -1;  // 0.1.31: dasar GamebreakerReady()
     LearnTick(r);
     static std::mutex lock;
     static BallRaw last;
@@ -331,6 +334,33 @@ void PauseObservePad(bool a_down, bool b_down, bool up_down, bool down_down) {
 int PauseDepth() { return g_pause_open.load() ? g_pause_depth.load() : 0; }
 void ResetPossessionRole() {}
 void PollPossession() { UpdateBall(); }
+// 0.1.31 (permintaan pengguna 2026-12-19: Gamebreaker cukup tekan B). TERUKUR di default.xbe (SHA-1 d7676ac8...):
+//   0x28840 (kedua tim) dan 0x17DF0 (satu tim) menyatakan meter penuh bila float [[S+0x18+tim*4]+0xC] >= 50000.0 (konstanta 0x3AE63C),
+//   S = u32[0x44CE58], dan hanya bila byte [S+0x2D] != 0 (aturan Gamebreaker menyala; mati di mode "No Gamebreakers").
+//   Indeks tim = pemain+0x28C: 0x17DF0 dipanggil dengan [pemain+0x28C] di 0x2D1B3, 0x3FC52, 0x511C6, 0x1E354F; itu field yang sama
+//   dengan holder_team/my_team di ReadBall. Dipakai native/touch.cpp: B menjadi B+LT+RT saat true (kombo Gamebreaker B + dua turbo).
+// DUGAAN (belum diuji di HP): tim pengguna my_team benar; kombo B+LT+RT memicu Gamebreaker (panduan GC/PS2: B + dua turbo).
+bool GamebreakerReady() {
+    const int team = g_gb_team.load();
+    bool ready = false;
+    float meter = -1.0f;
+    if (team == 0 || team == 1) {
+        if (const uint32_t st = Word(0x0044CE58)) {
+            uint8_t on = 0;
+            if (GuestRead(st + 0x2D, &on, 1) && on) {
+                if (const uint32_t t = Word(st + 0x18 + uint32_t(team) * 4)) {
+                    const uint32_t bits = Word(t + 0xC);
+                    std::memcpy(&meter, &bits, 4);
+                    ready = meter >= 50000.0f;
+                }
+            }
+        }
+    }
+    static std::atomic<int> was{-1};
+    if (was.exchange(int(ready)) != int(ready))
+        hudlog::Line("gamebreaker: v1 siap=%d tim=%d meter=%.0f", int(ready), team, double(meter));
+    return ready;
+}
 bool InMatch();  // src/game/match_state.cpp (common/options.h): tidak ikut di-include di sini; error build 0.1.3 "undeclared identifier InMatch"
 void NotePadA(bool a_down) {  // native/input.cpp, utas pad port 0, tiap bacaan: A baru ditekan di dalam pertandingan
     static bool was = false;
