@@ -5,9 +5,10 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.1.28"
+#define APP_VERSION "0.1.29"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE "Beta"
+// 0.1.29 (2026-12-19): layar awal: tombol LANJUT lebih besar; deskripsi jadi "NBA Street V3 (USA) / Unofficial Recomp by PRDN Studios" + path game (plat SALIN) juga saat game sudah ada; cek update memakai repo PrdnID/NSV3-Android.
 // 0.1.28 (2026-12-19): kotak pesan native (game gagal start, rilis game berbeda) kini StreetScreen lewat host::Message; tombol SALIN path kembali (path plate di StreetScreen).
 // 0.1.27 (2026-12-19): tahap 2 layar baru: progres impor, batalkan impor, impor gagal/selesai, data game salah, akses penyimpanan, update, kredit, laporan bug/macet semuanya StreetScreen; StreetDialog dan GlassDialog dihapus.
 // 0.1.26 (2026-12-19): LAYAR AWAL baru bergaya screenshot pengguna (StreetScreen.java): LANJUT memulai game (native menunggu nativeStartGame), tanpa game tombolnya IMPORT GAME; GITHUB, DONASI, banner update. Tahap 1 dari 2; dialog impor/gagal/data salah menyusul di tahap 2.

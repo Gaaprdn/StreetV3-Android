@@ -29,7 +29,7 @@ def passedName = project.hasProperty("versionName") ? project.versionName.toStri
 def githubRepo = project.hasProperty("githubRepo") ? project.githubRepo.toString() : ""
 // Repo bawaan cek pembaruan (permintaan pengguna 2026-12-15): dipakai bila -PgithubRepo tidak diberikan, termasuk build
 // devbug. Cek pembaruan HANYA MEMBACA rilis terbaru (GET); build devbug tetap tidak boleh dirilis ke repo itu (D1).
-def defaultGithubRepo = ""
+def defaultGithubRepo = "PrdnID/NSV3-Android"  // 0.1.29: https://github.com/PrdnID/NSV3-Android
 // Pagar devbug: workflow rilis publik selalu memberi -PgithubRepo (dan -PversionName dari tag). Build devbug yang
 // menerimanya berarti sedang dikirim ke jalur rilis publik, jadi dihentikan di sini.
 if (isDevbug && (githubRepo.trim() || passedName)) {

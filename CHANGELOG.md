@@ -1,3 +1,9 @@
+## 0.1.29 (Beta, belum dirilis)
+
+- Layar awal: tombol utama LANJUT (dan IMPOR GAME) dibesarkan: tulisan 20 -> 30, ikon 26 -> 36, tinggi tombol 62 -> 82.
+- Deskripsi layar awal diganti: "NBA Street V3 (USA)" / "Unofficial Recomp by PRDN Studios", lalu path folder game di plat dengan tombol SALIN (kini juga tampil saat game sudah ada, bukan hanya saat game belum ada).
+- Link update: cek pembaruan dan tombol UNDUH di banner kini memakai https://github.com/PrdnID/NSV3-Android (bawaan app/build.gradle: defaultGithubRepo; workflow rilis tetap bisa menimpanya lewat -PgithubRepo).
+
 ## 0.1.28 (Beta, belum dirilis)
 
 - Pesan dari sisi native (game gagal dimulai; rilis game berbeda dari build, Ya/Tidak) tidak lagi memakai kotak sistem: tampil di skin StreetScreen yang sama (native/update.cpp: host::Message, Activity: showNativeMessage). Pilihan aman (Tidak) jadi tombol utama.

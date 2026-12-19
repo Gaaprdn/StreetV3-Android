@@ -415,6 +415,7 @@ public class NbaStreetV3Activity extends SDLActivity {
         StreetScreen s = new StreetScreen(this);
         if (has) {
             s.text(getString(R.string.start_text))
+             .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied), null)
              .primary(getString(R.string.btn_continue), R.drawable.ic_play, () -> {
                  started = true;
                  if (!mBrokenLibraries) nativeStartGame();

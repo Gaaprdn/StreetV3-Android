@@ -379,10 +379,12 @@ final class StreetScreen implements DialogHandle {
             row.addView(s, lp(-2, h, 0, 0, 14, 0));
         }
         if (label1 != null) {
-            View p = button(label1, icon1, 0xFFF77D12, 0xFFFFB45A, 0xFFFFFFFF, 20, 0f);
+            // 0.1.29: the main button (LANJUT) is bigger: larger words and icon, taller pill (user: "tulisan lanjut terlalu kecil")
+            View p = button(label1, icon1, 0xFFF77D12, 0xFFFFB45A, 0xFFFFFFFF, 30, 0f, 36);
             p.setBackground(focusable(orange(), 0xFFFFFFFF));
+            p.setMinimumWidth((int) (230 * u));
             p.setOnClickListener(v -> press(run1));
-            row.addView(p, lp(-2, h, 0, 0, 0, 0));
+            row.addView(p, lp(-2, (int) (82 * u), 0, 0, 0, 0));
             first = p;
         }
         return row;
@@ -390,6 +392,10 @@ final class StreetScreen implements DialogHandle {
 
     // a pill with an optional icon and its label in capitals
     private View button(CharSequence label, int iconRes, int fill, int stroke, int ink, float size, float strokeW) {
+        return button(label, iconRes, fill, stroke, ink, size, strokeW, 26);
+    }
+
+    private View button(CharSequence label, int iconRes, int fill, int stroke, int ink, float size, float strokeW, float iconSize) {
         LinearLayout b = new LinearLayout(activity);
         b.setOrientation(LinearLayout.HORIZONTAL);
         b.setGravity(Gravity.CENTER);
@@ -399,7 +405,7 @@ final class StreetScreen implements DialogHandle {
         if (iconRes != 0) {
             ImageView i = new ImageView(activity);
             i.setImageResource(iconRes);
-            b.addView(i, lp((int) (26 * u), (int) (26 * u), 0, 0, 12, 0));
+            b.addView(i, lp((int) (iconSize * u), (int) (iconSize * u), 0, 0, 12, 0));
         }
         TextView t = label(String.valueOf(label).toUpperCase(java.util.Locale.getDefault()), size, ink, bold);
         t.setLetterSpacing(0.06f);
