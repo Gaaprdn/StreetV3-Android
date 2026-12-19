@@ -4,6 +4,7 @@
 Versi 0.1.24 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
 
 ## Riwayat
+- 2026-12-19 (0.1.30): judul layar awal "NBA Street V3 (USA)", deskripsi tinggal Unofficial Recomp by PRDN Studios; build.yml (.github diubah ATAS PERMINTAAN pengguna) ditambah langkah rilis otomatis ke PrdnID/NSV3-Android. Belum dijalankan. Catatan: ekstrak.yml melewati .github/ di zip, jadi build.yml harus dipasang manual (commit langsung). Perlu secret RELEASE_TOKEN bila repo sumber bukan NSV3-Android.
 - 2026-12-19 (0.1.29): LANJUT dibesarkan, deskripsi layar awal + path game, repo update PrdnID/NSV3-Android. Belum dibuild/diuji di HP; DUGAAN: region "(USA)" ditulis tetap (belum dibaca dari XBE). Tidak ada file dihapus.
 - 2026-12-17 (tahap 0): basis dari FIFA Street 2; ganti nama ke NbaStreetV3; kosongkan hook dan override;
   repo cek pembaruan dikosongkan; XBE terenkripsi FIFA dan dokumen lama dibuang.

@@ -1,3 +1,8 @@
+## 0.1.30 (Beta, belum dirilis)
+
+- Layar awal: judul di atas kini "NBA Street V3 (USA)"; deskripsi tinggal "Unofficial Recomp by PRDN Studios" (baris nama game di deskripsi dihapus); path game dan SALIN tetap.
+- Rilis otomatis: .github/workflows/build.yml membaca versi dari src/common/version.h, membangun APK dengan versi itu (-PversionName, -PgithubRepo=PrdnID/NSV3-Android), lalu membuat rilis v<versi> di https://github.com/PrdnID/NSV3-Android bila belum ada, berisi NbaStreetV3.apk dan catatan dari CHANGELOG.md.
+
 ## 0.1.29 (Beta, belum dirilis)
 
 - Layar awal: tombol utama LANJUT (dan IMPOR GAME) dibesarkan: tulisan 20 -> 30, ikon 26 -> 36, tinggi tombol 62 -> 82.

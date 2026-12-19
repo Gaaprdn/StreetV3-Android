@@ -412,7 +412,7 @@ public class NbaStreetV3Activity extends SDLActivity {
             else return;
         }
         final boolean has = gameInPlace();
-        StreetScreen s = new StreetScreen(this);
+        StreetScreen s = new StreetScreen(this).title(getString(R.string.start_title));
         if (has) {
             s.text(getString(R.string.start_text))
              .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied), null)
