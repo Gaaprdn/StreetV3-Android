@@ -127,7 +127,9 @@ jobs:
             echo "## What's Changed"
             awk -v v="## $APP_VER " 'index($0,v)==1{f=1;next} /^## /{f=0} f&&/^- /{sub(/^- /,"* ");print}' CHANGELOG.md
           } > notes.md
-          gh release create "$TAG" "$APK_NAME" --repo "$RELEASE_REPO" --target "${GITHUB_SHA}" \
+          # tanpa --target: repo sumber (Gaaprdn/StreetV3-Android) beda dengan repo rilis, SHA-nya tidak ada di sana (HTTP 422 target_commitish);
+          # tag dibuat di branch bawaan repo rilis, yang harus sudah punya minimal 1 commit
+          gh release create "$TAG" "$APK_NAME" --repo "$RELEASE_REPO" \
             --title "NBA Street V3 for Android $TAG" --notes-file notes.md
 
       # game.toml berisi [symbols], dipakai di tahap 3
