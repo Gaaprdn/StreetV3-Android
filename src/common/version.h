@@ -5,7 +5,8 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.2.5"
+// 0.2.6 (2026-12-20): kotak hitam transparan 4:3 di pertandingan: draw layar penuh lewat program vertex dengan x mentah bukan piksel tidak lagi dimampatkan utuh (vulkan.cpp).
+#define APP_VERSION "0.2.6"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE ""  // 0.2.5 (permintaan pengguna): label (Beta) dihapus dari chip versi
 // 0.2.5 (2026-12-20): perbaikan widescreen menu untuk program vertex (judul MAIN MENU, "Help"), GPU lebih ringan (tap glow/blur, present tanpa clear), label (Beta) dihapus (vulkan.cpp, menu.cpp).

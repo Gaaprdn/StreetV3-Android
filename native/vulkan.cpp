@@ -4326,10 +4326,10 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     // vertices span BOTH side edges (backgrounds, fades) is left whole (ext.x = 1) and every other draw is squeezed whole (ext.z = 1).
     // Not decided (ext.z = 0, the old per vertex rule): vertex programs, converted or raw-less vertices, 3D (w is not 1).
     // 0.2.4 (HUD LOG): zwhy = kenapa keputusan per draw (ext.z) tidak diambil: 0 diputuskan, 1 program vertex, 2 tanpa posisi mentah,
-    // 3 vertex tak terbaca, 4 bukan ortografis (w != 1). zlo/zhi = rentang x klip, zwmin/zwmax = rentang w (log menuz:).
+    // 3 vertex tak terbaca, 4 bukan ortografis (w != 1), 5 (0.2.6) x mentah program vertex bukan piksel (lebar < 8 px). zlo/zhi = rentang x klip, zwmin/zwmax = rentang w (log menuz:).
     const bool z_try = c.ext[0] < 1.0f && std::abs(size.w * 3.0f - size.h * 4.0f) < 1;
     int zwhy = 0;
-    float zlo = 0, zhi = 0, zwmin = 1, zwmax = 1;
+    float zlo = 0, zhi = 0, zwmin = 1, zwmax = 1, zrlo = 0, zrhi = 0;
     // 0.2.5: vertex programs too. hud_diag.log 0.2.4: all 258 menu draws had prog=1 (why=1), so the per draw rule below never ran and
     // the old per vertex rule split every quad that touches one edge (MAIN MENU title, "Help"). The program's input position is the
     // screen pixel (menuk: v0=(528,36,0)) and the shader squeezes only vertices whose oPos.w is 0, so the raw x decides the draw.
@@ -4350,6 +4350,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         if (!(fmt_ok && a.vertices.empty() && pb.src && pb.stride >= 12 && pn && pn <= 4096 && uint64_t(pn) * pb.stride <= pb.bytes)) zwhy = 3;
         if (fmt_ok && a.vertices.empty() && pb.src && pb.stride >= 12 && pn && pn <= 4096 && uint64_t(pn) * pb.stride <= pb.bytes) {
             float lo = 1e30f, hi = -1e30f;
+            float rlo = 1e30f, rhi = -1e30f;  // 0.2.6: raw x (px) as the buffer holds it, to tell screen pixels from unit coordinates
             zwmin = 1e30f, zwmax = -1e30f;
             bool ortho = true;
             for (uint32_t v = 0; v < pn && ortho; v++) {
@@ -4357,6 +4358,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
                 std::memcpy(f, pb.src + size_t(v) * pb.stride + pe.offset, sizeof(f));
                 float nx, w = 1.0f;
                 if (a.pretransformed || sh.prog) {
+                    rlo = std::min(rlo, f[0]), rhi = std::max(rhi, f[0]);
                     nx = f[0] * 2.0f / float(size.w) - 1.0f;
                     // raw x outside the frame (16 px of slack): the program moves it (movie 107..747, widescreen fills up to 883), so the
                     // raw position is not the screen's: undecided, the old per vertex rule stays
@@ -4377,9 +4379,17 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
                 }
                 lo = std::min(lo, nx), hi = std::max(hi, nx);
             }
-            zlo = lo, zhi = hi;
+            zlo = lo, zhi = hi, zrlo = rlo, zrhi = rhi;
             if (a.pretransformed || sh.prog) zwmin = zwmax = 1.0f;
             if (!ortho) zwhy = 4;
+            // 0.2.6: a vertex program's raw x is only the screen's pixel when it spans a plausible width. A full frame quad whose raw
+            // coordinates are unit ones (0..1, -1..1, 0..2: the program scales them) looked like "a 1 px quad inside the frame", was
+            // decided as not spanning both edges and got squeezed whole into the 4:3 middle: the dark translucent box in a match (the
+            // same mistake as the intro movie in 0.2.5). Raw extent under 8 px: undecided, the old per vertex rule (edges stay put).
+            if (ortho && sh.prog && rhi - rlo < 8.0f) {
+                ortho = false;
+                zwhy = 5;
+            }
             if (ortho) {
                 c.ext[2] = 1.0f;
                 if (lo <= -0.992f && hi >= 0.992f) c.ext[0] = 1.0f;  // spans both side edges: a background or a fade, left whole
@@ -4396,8 +4406,8 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
         } zk{uint32_t(zwhy), a.buffers[0].stride, uint32_t(a.pretransformed) | uint32_t(c.ext[0] >= 1.0f ? 2 : 0) | uint32_t(a.index_count ? 4 : 0),
              z_tex ? (zd.width | zd.height << 16) : 0u};
         if (hudlog::Budget(Hash(&zk, sizeof(zk), 0x4D454E5Aull), 4)) {
-            hudlog::Line("menuz: why=%d nverts=%u idx=%u xrhw=%d prog=%d topo=%u x=[%.3f..%.3f] w=[%.5f..%.5f] kept_whole=%d ext2=%.0f tex0=%ux%u fmt=%02X stride=%u",
-                         zwhy, a.vertex_count, a.index_count, a.pretransformed ? 1 : 0, sh.prog ? 1 : 0, unsigned(a.topology), double(zlo), double(zhi),
+            hudlog::Line("menuz: why=%d nverts=%u idx=%u xrhw=%d prog=%d topo=%u x=[%.3f..%.3f] rawx=[%.1f..%.1f] w=[%.5f..%.5f] kept_whole=%d ext2=%.0f tex0=%ux%u fmt=%02X stride=%u",
+                         zwhy, a.vertex_count, a.index_count, a.pretransformed ? 1 : 0, sh.prog ? 1 : 0, unsigned(a.topology), double(zlo), double(zhi), double(zrlo), double(zrhi),
                          double(zwmin), double(zwmax), c.ext[0] >= 1.0f ? 1 : 0, double(c.ext[2]), z_tex ? zd.width : 0u, z_tex ? zd.height : 0u,
                          z_tex ? unsigned(zd.format & 0xFFFFu) : 0u, a.buffers[0].stride);
         }

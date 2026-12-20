@@ -1,3 +1,8 @@
+## 0.2.6
+
+- Perbaikan kotak hitam transparan selebar 4:3 di tengah layar saat pertandingan (FULL SCREEN): kuad layar penuh yang digambar lewat program vertex dengan koordinat mentah bukan piksel (mis. 0..1) dianggap draw kecil di dalam bingkai lalu dimampatkan utuh ke tengah. Draw program vertex dengan lebar x mentah di bawah 8 px kini tidak diputuskan per draw dan memakai aturan per vertex (tepi tetap menutupi bingkai).
+- HUD LOG: baris `menuz:` memuat `rawx=[min..max]` dan `why=5` untuk draw jenis ini.
+
 ## 0.2.5
 
 - Perbaikan widescreen menu (judul "MAIN MENU", "Help"): keputusan pemampatan HUD per draw kini juga berlaku untuk draw dengan program vertex, yang dipakai semua draw menu (sebelumnya hanya fixed-function, jadi perbaikan 0.2.4 tidak pernah jalan). Draw yang menjangkau kedua tepi tetap penuh, draw lain dimampatkan utuh.
