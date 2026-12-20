@@ -1,0 +1,164 @@
+diff -ruN a/CATATAN_BUG.md b/CATATAN_BUG.md
+--- a/CATATAN_BUG.md	2026-12-20 00:22:53.000000000 +0000
++++ b/CATATAN_BUG.md	2026-12-20 02:10:06.197043434 +0000
+@@ -1,9 +1,13 @@
+ # Catatan bug dan riwayat
+ 
+ ## Status
+-Versi 0.2.4 Beta. Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
++Versi 0.2.5 (tanpa label Beta). Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+ 
+ ## Riwayat
++- 2026-12-20 (0.2.5, label Beta dihapus dari chip versi: version.h APP_VERSION_STAGE kosong, menu.cpp hanya menampilkan "(...)" bila tidak kosong; belum dikompilasi)
++- 2026-12-20 (0.2.5, permintaan pengguna: "fix widescreen dan buat gpu lebih ringan"; hud_diag.log + gpu_diag.log): TERUKUR dari hud_diag.log: 258 dari 258 baris `menuz:` berisi why=1, prog=1, xrhw=0, kept_whole=0, jadi keputusan per draw 0.2.3/0.2.4 (ext.z) tidak pernah jalan: semua draw menu memakai program vertex dan jatuh ke aturan lama per vertex (tepi 0,4%). Posisi masukan program = piksel layar (menuk: v0=(528,36,0)).
++  Perubahan (native/vulkan.cpp): keputusan per draw kini juga untuk program vertex (x mentah dibaca dari buffer; menjangkau kedua tepi = utuh, selain itu dimampatkan utuh; |x| di luar 8 lebar target = tidak diputuskan). menuz: juga ditulis saat pertandingan (maks 4 per jenis). GPU: (a) di bawah GRAPHICS QUALITY MAX tap kotak glow/blur dibatasi 3x3 (FillTexelConstants), (b) present tanpa clear bila gambar menutup seluruh swap image. Belum dikompilasi, belum diuji di HP.
++  DUGAAN: posisi mentah = posisi akhir (bila program menambah offset, keputusan bisa meleset); latar menu dari beberapa quad yang masing-masing menyentuh satu tepi kini memampat dan bisa memunculkan celah. Tidak diubah: pass HUD kedua (13-17 draw blend, 1,7-3,7 ms) dan 26 pass sekali frame di transisi menu (80 Mpx); fps 45 di akhir log bukan beban GPU (GPU 9-12 ms), dugaan CPU/pacing. Kirim hud_diag.log lagi: `menuz:` harus why=0.
+ - 2026-12-20 (0.2.4, permintaan pengguna: "masih bug", screenshot Main Menu FULL SCREEN 2400x1080 + hud_diag.log + gpu_diag.log): TERUKUR dari screenshot: judul MAIN MENU masih melebar (x 860..1870, lebar 1010 px, melewati tepi panel di 1640) dan "Help" masih melebar (x 1725..1955, ~230 px); teks lain (OPTIONS, Select, GAME ON...) normal, jadi pemampatan HUD bekerja untuk sebagian besar draw tapi tidak untuk dua ini. Kiri judul (860) sama dengan posisi di 4:3 (terpampat benar), kanan tidak (dugaan: ujung kanan tidak terpampat). TERUKUR dari log: TIDAK ADA satu pun baris `menuk:`; sebabnya di kode: `hudlog::On()` selalu false di build resmi (hudlog.cpp:140), padahal `menuk:` mensyaratkannya, jadi diagnosis 0.2.3 tidak pernah bisa menghasilkan data (opsi hud_log sendiri aktif: baris lain tertulis). Penyebab melebar BELUM terbukti; hitungan geometri dari screenshot tidak cocok dengan satu aturan sederhana (judul: kanan ~1,17x posisi 4:3 yang diperkirakan, "Help": ~0,76x). Perubahan (native/vulkan.cpp): `menuk:` kini memakai `game::Opt().hud_log`; baris baru `menuz:` per jenis draw menu di target 4:3 (4 pertama): why (0 diputuskan per draw, 1 program vertex, 2 tanpa posisi mentah, 3 vertex tak terbaca, 4 w != 1), rentang x klip, rentang w, kept_whole, ext2, ukuran/format tekstur. Perilaku render TIDAK diubah. Belum dibuild. LANGKAH BERIKUT: pasang, buka Main Menu FULL SCREEN beberapa detik, kirim hud_diag.log (baris `menuk:` dan `menuz:`); dari `why=` dan `tex0=` terlihat jalur draw judul dan "Help", lalu perbaikan ditargetkan ke jalur itu.
+ - 2026-12-20 (0.2.4, permintaan pengguna: banner "UPDATE TERSEDIA" bisa dipakai untuk pengumuman, mis. "Ada voting game di Telegram", dengan tulisan dan tujuan tombol yang ia tentukan): file baru `NoticeChecker.java` membaca `https://raw.githubusercontent.com/<repo>/HEAD/notice.json` (repo = R.string.github_repo) di thread sendiri tiap peluncuran; kolom `aktif`, `id`, `judul`, `isi`, `tombol`, `tautan` (hanya http/https; tautan kosong = tanpa tombol). `StreetScreen.banner` punya bentuk baru dengan ikon (0 = tanpa ikon) dan tombol opsional. `NbaStreetV3Activity.showStart`: pengumuman didahulukan dari banner update; `bannerShown` jadi String agar banner dibangun ulang bila isi berganti. File contoh `notice.json` di root repo. Belum dibuild. DUGAAN: raw.githubusercontent menyimpan cache sekitar 5 menit, jadi perubahan file tidak langsung terlihat. Hanya tampil di layar awal, bukan notifikasi Android di luar aplikasi.
+ - 2026-12-20 (permintaan pengguna): nomor versi disatukan jadi 0.2.4 (tetap). Perubahan 0.2.3 sampai 0.2.7 di catatan di bawah (log menuk, pemampatan per draw, teks layar awal, plat path dihapus, banner changelog) semuanya kini berlabel 0.2.4. Bila build lama bernomor 0.2.5-0.2.7 sempat terpasang, versi turun ke 0.2.4: pasang ulang bila Android menolak (versionCode dari run_number workflow, jadi tidak terpengaruh).
+diff -ruN a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md	2026-12-20 00:22:53.000000000 +0000
++++ b/CHANGELOG.md	2026-12-20 02:10:06.196707748 +0000
+@@ -1,3 +1,11 @@
++## 0.2.5
++
++- Perbaikan widescreen menu (judul "MAIN MENU", "Help"): keputusan pemampatan HUD per draw kini juga berlaku untuk draw dengan program vertex, yang dipakai semua draw menu (sebelumnya hanya fixed-function, jadi perbaikan 0.2.4 tidak pernah jalan). Draw yang menjangkau kedua tepi tetap penuh, draw lain dimampatkan utuh.
++- GPU lebih ringan: di bawah GRAPHICS QUALITY MAX tap kotak glow/blur dibatasi 3x3, dan blit akhir tidak lagi melakukan clear bila gambar menutup seluruh layar.
++- HUD LOG: baris `menuz:` kini juga ditulis saat pertandingan.
++- Label "(Beta)" dihapus dari versi di panel pengaturan: kini tampil "v0.2.5".
++- Memuat juga 0.2.4 di bawah.
++
+ ## 0.2.4 (Beta, belum dirilis, nomor tetap atas permintaan pengguna)
+ 
+ - Perbaikan widescreen menu: judul "MAIN MENU", gambar ring/bola, "Help" di bar bawah, dan "SP" di layar CONGRATULATIONS tidak lagi melebar di FULL SCREEN. Penyebab: pengecualian tepi pemampatan HUD berlaku per vertex, jadi quad yang memanjang sampai tepi kanan bingkai hanya terpampat sisi kirinya. Kini draw yang menjangkau KEDUA tepi (latar, fade) dibiarkan utuh dan draw lain dimampatkan utuh (fixed-function ortografis dan XYZRHW; program vertex tetap aturan lama).
+diff -ruN a/ROADMAP.md b/ROADMAP.md
+--- a/ROADMAP.md	2026-12-20 00:22:53.000000000 +0000
++++ b/ROADMAP.md	2026-12-20 02:07:26.271370162 +0000
+@@ -58,3 +58,28 @@
+       Selesai: meter penuh lalu B memicu Gamebreaker; meter belum penuh B tetap shoot/dunk. Kirim: hud_diag.log (baris `gamebreaker:` dan `bola: v5`).
+ - [ ] **13. Api di tombol B saat Gamebreaker siap** (0.2.0): halo, lidah api, bunga api di sekitar B selama GamebreakerReady().
+       Selesai: api tampil tepat saat B memicu Gamebreaker dan padam saat meter belum penuh. Kirim: screenshot atau rekaman layar, hud_diag.log (baris `gamebreaker:`).
++
++### Optimasi GPU (kerjakan berurutan, satu per sesi; dasar angka: gpu_diag.log 0.2.4, Pixel 7a, Mali-G710)
++Titik awal TERUKUR: pertandingan 1080 (1440x1080) rata-rata 59,2 fps, GPU 10,4 ms/frame, beban 62% (puncak 75%), 220-260 draw/frame.
++Pertandingan 720: beban 43% (screenshot pengguna, 61 fps, suhu 36 C). Pass termahal: 3D 1440x1080 2,7-3,7 ms; pass HUD kedua (13-17 draw blend)
++1,7-3,7 ms; present (blit + UI) 2,0-2,5 ms; pass c 320x240 1,4-2,4 ms; transisi menu sampai 26 pass/frame (80 Mpx, 12 ms).
++Aturan: satu perubahan per build, bandingkan gpu_diag.log sebelum dan sesudah (draw dan Mpx harus sama, hanya ms yang berubah).
++
++- [ ] **14. Optimasi GPU** (target: pertandingan 720 dari 43% ke 28-35%; 1080 dari 62% ke 42-51%)
++      - [x] 14a. Penghematan ringan (0.2.5, kode sudah ditulis di native/vulkan.cpp, BELUM dikompilasi/diuji): tap glow/blur maks 3x3 di bawah
++            GRAPHICS QUALITY MAX; present tanpa clear bila gambar menutup swap image.
++            Selesai: build sukses, gpu_diag.log menunjukkan pass `c 320x240` dan `present` lebih murah (perkiraan 0,3-0,6 ms/frame), gambar tidak berubah nyata.
++            Kirim: gpu_diag.log, screenshot.
++      - [ ] 14b. Ukur dasar lagi di 720 dan 1080 dengan build 0.2.5 (gpu_diag.log 1-2 menit pertandingan tiap resolusi). Selesai: angka dasar baru tercatat di sini.
++      - [ ] 14c. Bloom diperbarui tiap 2 frame (rantai 320x240 -> 160x120 -> 80x60): pakai hasil frame sebelumnya di frame genap. Perkiraan hemat ~0,7 ms.
++            Selesai: pass c 320x240 muncul separuh frame, glow tidak berkedip terlihat. Risiko: glow tertinggal pada kamera cepat.
++      - [ ] 14d. Skala dinamis: turunkan baris render (mis. 1080 -> 900) bila GPU ms > ~13 selama beberapa frame, naikkan bila < ~9; langkah kecil dengan histeresis
++            agar tidak bergetar. Hemat 0 di rata-rata, 1-3 ms di puncak. Selesai: tidak ada frame > 16,7 ms (kolom `>16.7ms=` di gpu_diag.log) di adegan berat.
++      - [ ] 14e. Gabung pass HUD kedua ke pass 3D utama (hindari store lalu load ulang frame 1440x1080 di Mali). Potensi terbesar, 1-3 ms, juga paling berisiko.
++            Selesai: jumlah pass per frame turun (pass.avg), HUD dan tata urutan gambar tidak berubah. Kerjakan terakhir, setelah 14b-14d stabil.
++      - [ ] 14f. Transisi menu: cari sebab 26 pass/frame (80 Mpx) di log menu (t=80 dtk), lalu kurangi pass yang berulang atau skala target transisi.
++            Kirim: gpu_diag.log dengan HUD LOG menyala saat membuka dan menutup menu.
++      - [ ] 14g. Selidiki fps 45 saat GPU 9-12 ms (akhir gpu_diag.log): DUGAAN CPU/emulasi atau pacing vsync, bukan GPU. Tambah ukuran waktu frame CPU di GPU LOG.
++            Selesai: sebab terbukti dengan angka. Bukan tugas GPU bila ternyata CPU.
++      - [ ] 14h. Clock dan suhu GPU: sysfs ditolak SELinux di Pixel (`clock: gpu tidak terbaca`). Cari sumber lain (ADPF/thermal API Android) agar throttling bisa dibuktikan.
++            Selesai: baris `clock:` berisi angka.
+diff -ruN a/native/vulkan.cpp b/native/vulkan.cpp
+--- a/native/vulkan.cpp	2026-12-20 00:22:53.000000000 +0000
++++ b/native/vulkan.cpp	2026-12-20 01:58:32.627543818 +0000
+@@ -908,6 +908,7 @@
+         float fw = blur ? kBlurTapTexels : kGlowBoxTexels;
+         float per_texel = blur ? 1.0f : 0.5f;
+         float n = std::ceil(fw * stages.wide[i] * per_texel);
++        if (!game::SecondaryFull()) n = std::min(n, 3.0f);  // 0.2.5: below MAX at most 3x3 taps per effect pass (was 4x4 at 2.25x)
+         c.spread[i][0] = fw / (n * float(d.width) * k);
+         c.spread[i][1] = fw / (n * float(d.height) * k);
+         c.spread[i][2] = n;
+@@ -4329,9 +4330,11 @@
+     const bool z_try = c.ext[0] < 1.0f && std::abs(size.w * 3.0f - size.h * 4.0f) < 1;
+     int zwhy = 0;
+     float zlo = 0, zhi = 0, zwmin = 1, zwmax = 1;
+-    if (z_try && sh.prog) zwhy = 1;
+-    else if (z_try && !(a.regs & 1)) zwhy = 2;
+-    if (z_try && !sh.prog && a.regs & 1) {
++    // 0.2.5: vertex programs too. hud_diag.log 0.2.4: all 258 menu draws had prog=1 (why=1), so the per draw rule below never ran and
++    // the old per vertex rule split every quad that touches one edge (MAIN MENU title, "Help"). The program's input position is the
++    // screen pixel (menuk: v0=(528,36,0)) and the shader squeezes only vertices whose oPos.w is 0, so the raw x decides the draw.
++    if (z_try && !(a.regs & 1)) zwhy = 2;
++    if (z_try && a.regs & 1) {
+         const VertexElement& pe = a.elements[0];
+         const bool fmt_ok = pe.format == DXGI_FORMAT_R32G32B32_FLOAT || pe.format == DXGI_FORMAT_R32G32B32A32_FLOAT;
+         const VertexBuffer& pb = a.buffers[pe.buffer];
+@@ -4345,8 +4348,12 @@
+                 float f[3];
+                 std::memcpy(f, pb.src + size_t(v) * pb.stride + pe.offset, sizeof(f));
+                 float nx, w = 1.0f;
+-                if (a.pretransformed) {
++                if (a.pretransformed || sh.prog) {
+                     nx = f[0] * 2.0f / float(size.w) - 1.0f;
++                    if (sh.prog && std::abs(nx) > 8.0f) {  // not screen pixels (3D or a transformed model): undecided
++                        ortho = false;
++                        break;
++                    }
+                 } else {
+                     const float* m = c.wvp;  // transposed: clip.x = m0 x + m1 y + m2 z + m3, clip.w = m12 x + m13 y + m14 z + m15
+                     const float cx = f[0] * m[0] + f[1] * m[1] + f[2] * m[2] + m[3];
+@@ -4361,7 +4368,7 @@
+                 lo = std::min(lo, nx), hi = std::max(hi, nx);
+             }
+             zlo = lo, zhi = hi;
+-            if (a.pretransformed) zwmin = zwmax = 1.0f;
++            if (a.pretransformed || sh.prog) zwmin = zwmax = 1.0f;
+             if (!ortho) zwhy = 4;
+             if (ortho) {
+                 c.ext[2] = 1.0f;
+@@ -4371,7 +4378,7 @@
+     }
+     // 0.2.4 (HUD LOG): menuz: per jenis draw menu di target 4:3 (4 pertama): keputusan, rentang x/w, tekstur. Dengan ini terlihat draw mana
+     // (judul MAIN MENU, "Help") yang lolos dari pemampatan dan kenapa. Hanya log.
+-    if (z_try && game::Opt().hud_log && !game::InMatch() && a.buffer_count && a.buffers[0].stride >= 12) {
++    if (z_try && game::Opt().hud_log && a.buffer_count && a.buffers[0].stride >= 12) {
+         TextureDesc zd{};
+         const bool z_tex = s.textures[0] && Describe(s.textures[0], zd);
+         struct ZKey {
+@@ -5136,7 +5143,9 @@
+     VkRenderingAttachmentInfoKHR ca{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR};
+     ca.imageView = swap_views_[index];
+     ca.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+-    ca.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
++    // 0.2.5: letterbox bars need the black clear; a picture that covers the whole swap image overwrites it, so the clear is dropped
++    const bool covers = pipe && vw >= w - 0.5f && vh >= h - 0.5f;
++    ca.loadOp = covers ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_CLEAR;
+     ca.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+     ca.clearValue.color = {{0, 0, 0, 1}};
+     VkRenderingInfoKHR ri{VK_STRUCTURE_TYPE_RENDERING_INFO_KHR};
+diff -ruN a/src/common/menu.cpp b/src/common/menu.cpp
+--- a/src/common/menu.cpp	2026-12-20 00:22:53.000000000 +0000
++++ b/src/common/menu.cpp	2026-12-20 02:10:06.196507548 +0000
+@@ -1139,7 +1139,9 @@
+     {
+         // the version in a dark red chip, after the credit
+         const float cx0 = 114 + TextWidth("Port by PrdnID", kCreditText) / g_art_s + 22;
+-        const char* vt = "v" APP_VERSION_FULL " (" APP_VERSION_STAGE ")";  // 2026-12-18: "v0.1.0 (Beta)"
++        // 0.2.5: label tahap hanya bila APP_VERSION_STAGE tidak kosong ("v0.2.5"; sebelumnya "v0.1.0 (Beta)")
++        const std::string vt_s = std::string("v") + APP_VERSION_FULL + (APP_VERSION_STAGE[0] ? " (" APP_VERSION_STAGE ")" : "");
++        const char* vt = vt_s.c_str();
+         float vs = kVersionText;
+         const float vw = TextWidth(vt, vs) / g_art_s, chip_w = std::max(117.0f, vw + 34);
+         ImGui::GetWindowDrawList()->AddRectFilled(At(cx0, 556), At(cx0 + chip_w, 600), IM_COL32(82, 36, 44, 255), 22 * g_art_s);
+diff -ruN a/src/common/version.h b/src/common/version.h
+--- a/src/common/version.h	2026-12-20 00:22:53.000000000 +0000
++++ b/src/common/version.h	2026-12-20 02:10:06.196213533 +0000
+@@ -5,9 +5,10 @@
+ // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
+ // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
+ // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
+-#define APP_VERSION "0.2.4"
++#define APP_VERSION "0.2.5"
+ // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
+-#define APP_VERSION_STAGE "Beta"
++#define APP_VERSION_STAGE ""  // 0.2.5 (permintaan pengguna): label (Beta) dihapus dari chip versi
++// 0.2.5 (2026-12-20): perbaikan widescreen menu untuk program vertex (judul MAIN MENU, "Help"), GPU lebih ringan (tap glow/blur, present tanpa clear), label (Beta) dihapus (vulkan.cpp, menu.cpp).
+ // 0.2.2 (2026-12-20, nomor tetap atas permintaan pengguna): GPU LOG lebih rinci (gpu_diag.log: waktu GPU per pass dan isinya, sebaran waktu frame, hitch pipeline/shader/tekstur, clock GPU, info perangkat; vulkan.cpp, gpulog.cpp).
+ // 0.2.2 (2026-12-20): menu (main menu, dll.) juga tidak ketarik di FULL SCREEN: pemampatan HUD berlaku di luar pertandingan juga (vulkan.cpp: HudSqueezeFactor).
+ // 0.2.1 (2026-12-20): scoreboard/HUD tidak lagi ketarik di FULL SCREEN: pemampatan HUD (HudSqueeze) tidak lagi mensyaratkan draw tanpa depth, karena HUD game ini digambar dengan depth (vulkan.cpp).

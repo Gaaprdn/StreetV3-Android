@@ -5,9 +5,10 @@
 // CHANGELOG.md. Workflow GitHub membuat rilis v<APP_VERSION> otomatis bila rilis itu belum ada.
 // 2026-12-18 (permintaan pengguna): mulai dari 0.1.0 (Beta), kini 0.1.4; SETIAP update berikutnya menaikkan versi (0.1.1, 0.1.2, ...),
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
-#define APP_VERSION "0.2.4"
+#define APP_VERSION "0.2.5"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
-#define APP_VERSION_STAGE "Beta"
+#define APP_VERSION_STAGE ""  // 0.2.5 (permintaan pengguna): label (Beta) dihapus dari chip versi
+// 0.2.5 (2026-12-20): perbaikan widescreen menu untuk program vertex (judul MAIN MENU, "Help"), GPU lebih ringan (tap glow/blur, present tanpa clear), label (Beta) dihapus (vulkan.cpp, menu.cpp).
 // 0.2.2 (2026-12-20, nomor tetap atas permintaan pengguna): GPU LOG lebih rinci (gpu_diag.log: waktu GPU per pass dan isinya, sebaran waktu frame, hitch pipeline/shader/tekstur, clock GPU, info perangkat; vulkan.cpp, gpulog.cpp).
 // 0.2.2 (2026-12-20): menu (main menu, dll.) juga tidak ketarik di FULL SCREEN: pemampatan HUD berlaku di luar pertandingan juga (vulkan.cpp: HudSqueezeFactor).
 // 0.2.1 (2026-12-20): scoreboard/HUD tidak lagi ketarik di FULL SCREEN: pemampatan HUD (HudSqueeze) tidak lagi mensyaratkan draw tanpa depth, karena HUD game ini digambar dengan depth (vulkan.cpp).

@@ -1,3 +1,11 @@
+## 0.2.5
+
+- Perbaikan widescreen menu (judul "MAIN MENU", "Help"): keputusan pemampatan HUD per draw kini juga berlaku untuk draw dengan program vertex, yang dipakai semua draw menu (sebelumnya hanya fixed-function, jadi perbaikan 0.2.4 tidak pernah jalan). Draw yang menjangkau kedua tepi tetap penuh, draw lain dimampatkan utuh.
+- GPU lebih ringan: di bawah GRAPHICS QUALITY MAX tap kotak glow/blur dibatasi 3x3, dan blit akhir tidak lagi melakukan clear bila gambar menutup seluruh layar.
+- HUD LOG: baris `menuz:` kini juga ditulis saat pertandingan.
+- Label "(Beta)" dihapus dari versi di panel pengaturan: kini tampil "v0.2.5".
+- Memuat juga 0.2.4 di bawah.
+
 ## 0.2.4 (Beta, belum dirilis, nomor tetap atas permintaan pengguna)
 
 - Perbaikan widescreen menu: judul "MAIN MENU", gambar ring/bola, "Help" di bar bawah, dan "SP" di layar CONGRATULATIONS tidak lagi melebar di FULL SCREEN. Penyebab: pengecualian tepi pemampatan HUD berlaku per vertex, jadi quad yang memanjang sampai tepi kanan bingkai hanya terpampat sisi kirinya. Kini draw yang menjangkau KEDUA tepi (latar, fade) dibiarkan utuh dan draw lain dimampatkan utuh (fixed-function ortografis dan XYZRHW; program vertex tetap aturan lama).

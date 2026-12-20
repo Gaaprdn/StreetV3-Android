@@ -908,6 +908,7 @@ void FillTexelConstants(int i, const TextureDesc& d, const DrawTextures& stages,
         float fw = blur ? kBlurTapTexels : kGlowBoxTexels;
         float per_texel = blur ? 1.0f : 0.5f;
         float n = std::ceil(fw * stages.wide[i] * per_texel);
+        if (!game::SecondaryFull()) n = std::min(n, 3.0f);  // 0.2.5: below MAX at most 3x3 taps per effect pass (was 4x4 at 2.25x)
         c.spread[i][0] = fw / (n * float(d.width) * k);
         c.spread[i][1] = fw / (n * float(d.height) * k);
         c.spread[i][2] = n;
@@ -4329,9 +4330,11 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     const bool z_try = c.ext[0] < 1.0f && std::abs(size.w * 3.0f - size.h * 4.0f) < 1;
     int zwhy = 0;
     float zlo = 0, zhi = 0, zwmin = 1, zwmax = 1;
-    if (z_try && sh.prog) zwhy = 1;
-    else if (z_try && !(a.regs & 1)) zwhy = 2;
-    if (z_try && !sh.prog && a.regs & 1) {
+    // 0.2.5: vertex programs too. hud_diag.log 0.2.4: all 258 menu draws had prog=1 (why=1), so the per draw rule below never ran and
+    // the old per vertex rule split every quad that touches one edge (MAIN MENU title, "Help"). The program's input position is the
+    // screen pixel (menuk: v0=(528,36,0)) and the shader squeezes only vertices whose oPos.w is 0, so the raw x decides the draw.
+    if (z_try && !(a.regs & 1)) zwhy = 2;
+    if (z_try && a.regs & 1) {
         const VertexElement& pe = a.elements[0];
         const bool fmt_ok = pe.format == DXGI_FORMAT_R32G32B32_FLOAT || pe.format == DXGI_FORMAT_R32G32B32A32_FLOAT;
         const VertexBuffer& pb = a.buffers[pe.buffer];
@@ -4345,8 +4348,12 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
                 float f[3];
                 std::memcpy(f, pb.src + size_t(v) * pb.stride + pe.offset, sizeof(f));
                 float nx, w = 1.0f;
-                if (a.pretransformed) {
+                if (a.pretransformed || sh.prog) {
                     nx = f[0] * 2.0f / float(size.w) - 1.0f;
+                    if (sh.prog && std::abs(nx) > 8.0f) {  // not screen pixels (3D or a transformed model): undecided
+                        ortho = false;
+                        break;
+                    }
                 } else {
                     const float* m = c.wvp;  // transposed: clip.x = m0 x + m1 y + m2 z + m3, clip.w = m12 x + m13 y + m14 z + m15
                     const float cx = f[0] * m[0] + f[1] * m[1] + f[2] * m[2] + m[3];
@@ -4361,7 +4368,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
                 lo = std::min(lo, nx), hi = std::max(hi, nx);
             }
             zlo = lo, zhi = hi;
-            if (a.pretransformed) zwmin = zwmax = 1.0f;
+            if (a.pretransformed || sh.prog) zwmin = zwmax = 1.0f;
             if (!ortho) zwhy = 4;
             if (ortho) {
                 c.ext[2] = 1.0f;
@@ -4371,7 +4378,7 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     }
     // 0.2.4 (HUD LOG): menuz: per jenis draw menu di target 4:3 (4 pertama): keputusan, rentang x/w, tekstur. Dengan ini terlihat draw mana
     // (judul MAIN MENU, "Help") yang lolos dari pemampatan dan kenapa. Hanya log.
-    if (z_try && game::Opt().hud_log && !game::InMatch() && a.buffer_count && a.buffers[0].stride >= 12) {
+    if (z_try && game::Opt().hud_log && a.buffer_count && a.buffers[0].stride >= 12) {
         TextureDesc zd{};
         const bool z_tex = s.textures[0] && Describe(s.textures[0], zd);
         struct ZKey {
@@ -5136,7 +5143,9 @@ void VulkanBackend::DrawFrame(Target* t, uint32_t index) {
     VkRenderingAttachmentInfoKHR ca{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR};
     ca.imageView = swap_views_[index];
     ca.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    ca.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    // 0.2.5: letterbox bars need the black clear; a picture that covers the whole swap image overwrites it, so the clear is dropped
+    const bool covers = pipe && vw >= w - 0.5f && vh >= h - 0.5f;
+    ca.loadOp = covers ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_CLEAR;
     ca.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     ca.clearValue.color = {{0, 0, 0, 1}};
     VkRenderingInfoKHR ri{VK_STRUCTURE_TYPE_RENDERING_INFO_KHR};

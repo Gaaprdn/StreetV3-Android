@@ -58,3 +58,28 @@ Diperbarui 2026-12-18: semua tahap selesai (konfirmasi pengguna); 8 dibatalkan; 
       Selesai: meter penuh lalu B memicu Gamebreaker; meter belum penuh B tetap shoot/dunk. Kirim: hud_diag.log (baris `gamebreaker:` dan `bola: v5`).
 - [ ] **13. Api di tombol B saat Gamebreaker siap** (0.2.0): halo, lidah api, bunga api di sekitar B selama GamebreakerReady().
       Selesai: api tampil tepat saat B memicu Gamebreaker dan padam saat meter belum penuh. Kirim: screenshot atau rekaman layar, hud_diag.log (baris `gamebreaker:`).
+
+### Optimasi GPU (kerjakan berurutan, satu per sesi; dasar angka: gpu_diag.log 0.2.4, Pixel 7a, Mali-G710)
+Titik awal TERUKUR: pertandingan 1080 (1440x1080) rata-rata 59,2 fps, GPU 10,4 ms/frame, beban 62% (puncak 75%), 220-260 draw/frame.
+Pertandingan 720: beban 43% (screenshot pengguna, 61 fps, suhu 36 C). Pass termahal: 3D 1440x1080 2,7-3,7 ms; pass HUD kedua (13-17 draw blend)
+1,7-3,7 ms; present (blit + UI) 2,0-2,5 ms; pass c 320x240 1,4-2,4 ms; transisi menu sampai 26 pass/frame (80 Mpx, 12 ms).
+Aturan: satu perubahan per build, bandingkan gpu_diag.log sebelum dan sesudah (draw dan Mpx harus sama, hanya ms yang berubah).
+
+- [ ] **14. Optimasi GPU** (target: pertandingan 720 dari 43% ke 28-35%; 1080 dari 62% ke 42-51%)
+      - [x] 14a. Penghematan ringan (0.2.5, kode sudah ditulis di native/vulkan.cpp, BELUM dikompilasi/diuji): tap glow/blur maks 3x3 di bawah
+            GRAPHICS QUALITY MAX; present tanpa clear bila gambar menutup swap image.
+            Selesai: build sukses, gpu_diag.log menunjukkan pass `c 320x240` dan `present` lebih murah (perkiraan 0,3-0,6 ms/frame), gambar tidak berubah nyata.
+            Kirim: gpu_diag.log, screenshot.
+      - [ ] 14b. Ukur dasar lagi di 720 dan 1080 dengan build 0.2.5 (gpu_diag.log 1-2 menit pertandingan tiap resolusi). Selesai: angka dasar baru tercatat di sini.
+      - [ ] 14c. Bloom diperbarui tiap 2 frame (rantai 320x240 -> 160x120 -> 80x60): pakai hasil frame sebelumnya di frame genap. Perkiraan hemat ~0,7 ms.
+            Selesai: pass c 320x240 muncul separuh frame, glow tidak berkedip terlihat. Risiko: glow tertinggal pada kamera cepat.
+      - [ ] 14d. Skala dinamis: turunkan baris render (mis. 1080 -> 900) bila GPU ms > ~13 selama beberapa frame, naikkan bila < ~9; langkah kecil dengan histeresis
+            agar tidak bergetar. Hemat 0 di rata-rata, 1-3 ms di puncak. Selesai: tidak ada frame > 16,7 ms (kolom `>16.7ms=` di gpu_diag.log) di adegan berat.
+      - [ ] 14e. Gabung pass HUD kedua ke pass 3D utama (hindari store lalu load ulang frame 1440x1080 di Mali). Potensi terbesar, 1-3 ms, juga paling berisiko.
+            Selesai: jumlah pass per frame turun (pass.avg), HUD dan tata urutan gambar tidak berubah. Kerjakan terakhir, setelah 14b-14d stabil.
+      - [ ] 14f. Transisi menu: cari sebab 26 pass/frame (80 Mpx) di log menu (t=80 dtk), lalu kurangi pass yang berulang atau skala target transisi.
+            Kirim: gpu_diag.log dengan HUD LOG menyala saat membuka dan menutup menu.
+      - [ ] 14g. Selidiki fps 45 saat GPU 9-12 ms (akhir gpu_diag.log): DUGAAN CPU/emulasi atau pacing vsync, bukan GPU. Tambah ukuran waktu frame CPU di GPU LOG.
+            Selesai: sebab terbukti dengan angka. Bukan tugas GPU bila ternyata CPU.
+      - [ ] 14h. Clock dan suhu GPU: sysfs ditolak SELinux di Pixel (`clock: gpu tidak terbaca`). Cari sumber lain (ADPF/thermal API Android) agar throttling bisa dibuktikan.
+            Selesai: baris `clock:` berisi angka.
