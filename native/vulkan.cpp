@@ -4333,8 +4333,16 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
     // 0.2.5: vertex programs too. hud_diag.log 0.2.4: all 258 menu draws had prog=1 (why=1), so the per draw rule below never ran and
     // the old per vertex rule split every quad that touches one edge (MAIN MENU title, "Help"). The program's input position is the
     // screen pixel (menuk: v0=(528,36,0)) and the shader squeezes only vertices whose oPos.w is 0, so the raw x decides the draw.
+    // 0.2.5: movies are never decided here. hud_diag.log: the intro movie is a YUY2 (0x24) 640x480 quad with raw x = 107..747, not the
+    // screen's pixels (the program moves it), so the raw x said "inside the frame" and the movie got squeezed into the 4:3 middle.
+    // Movies (YUY2/UYVY textures) keep the old per vertex rule, i.e. they fill the frame as before.
+    bool z_movie = false;
+    if (z_try && sh.prog && s.textures[0]) {
+        TextureDesc yd{};
+        if (Describe(s.textures[0], yd)) z_movie = (yd.format & 0xFFFFu) == 0x24 || (yd.format & 0xFFFFu) == 0x25;
+    }
     if (z_try && !(a.regs & 1)) zwhy = 2;
-    if (z_try && a.regs & 1) {
+    if (z_try && a.regs & 1 && !z_movie) {
         const VertexElement& pe = a.elements[0];
         const bool fmt_ok = pe.format == DXGI_FORMAT_R32G32B32_FLOAT || pe.format == DXGI_FORMAT_R32G32B32A32_FLOAT;
         const VertexBuffer& pb = a.buffers[pe.buffer];
@@ -4350,7 +4358,9 @@ void VulkanBackend::Draw(const State& s, uint32_t prim, uint32_t start, uint32_t
                 float nx, w = 1.0f;
                 if (a.pretransformed || sh.prog) {
                     nx = f[0] * 2.0f / float(size.w) - 1.0f;
-                    if (sh.prog && std::abs(nx) > 8.0f) {  // not screen pixels (3D or a transformed model): undecided
+                    // raw x outside the frame (16 px of slack): the program moves it (movie 107..747, widescreen fills up to 883), so the
+                    // raw position is not the screen's: undecided, the old per vertex rule stays
+                    if (sh.prog && (nx < -1.05f || nx > 1.05f)) {
                         ortho = false;
                         break;
                     }

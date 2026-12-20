@@ -1,7 +1,7 @@
 diff -ruN a/CATATAN_BUG.md b/CATATAN_BUG.md
 --- a/CATATAN_BUG.md	2026-12-20 00:22:53.000000000 +0000
-+++ b/CATATAN_BUG.md	2026-12-20 02:54:48.076113269 +0000
-@@ -1,9 +1,14 @@
++++ b/CATATAN_BUG.md	2026-12-20 03:01:42.404510635 +0000
+@@ -1,9 +1,15 @@
  # Catatan bug dan riwayat
  
  ## Status
@@ -9,6 +9,7 @@ diff -ruN a/CATATAN_BUG.md b/CATATAN_BUG.md
 +Versi 0.2.5 (tanpa label Beta). Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
  
  ## Riwayat
++- 2026-12-20 (0.2.5, permintaan pengguna: video intro "terpotong" saat FULL SCREEN; 3 screenshot EA SPORTS BIG, THX, layar kuning; judul MAIN MENU dan Help sudah benar): TERUKUR dari hud_diag.log (baris 230): draw video = YUY2 (fmt 0x24) 640x480, prog=1, vertex mentah x=107..747 y=10..490, jadi program vertex menggeser posisi dan asumsi "x mentah = piksel layar" (perbaikan widescreen 0.2.5) salah untuk draw ini; kuadnya tidak menjangkau kedua tepi menurut x mentah, jadi dimampatkan utuh ke tengah (kotak 480..1920 di screenshot, latar game terlihat di kiri-kanan). Perbaikan: draw dengan tekstur YUY2/UYVY tidak diputuskan, dan draw prog yang x mentahnya di luar -1,05..1,05 (16 px) tidak diputuskan (aturan lama per vertex). DUGAAN: video kembali meregang penuh seperti 0.2.4 (bukan 4:3 di tengah); bila ingin 4:3 dengan bar hitam, kabari. Layar kuning polos dan warna oranye berlebihan di video EA BIG mungkin masalah lain (dekode YUY2 / warna), belum dianalisis. Belum dikompilasi.
 +- 2026-12-20 (0.2.5, permintaan pengguna: "informasi update tidak muncul, padahal sudah ada update"; screenshot layar awal hanya dengan banner NEXT PROJECT): TERUKUR dari kode: NbaStreetV3Activity.wantedBanner/showStart memilih pengumuman (notice.json, aktif=true) LEBIH DAHULU dan banner update hanya bila pengumuman mati, jadi update tersembunyi. Perubahan (permintaan pengguna): selama ada update hanya banner update yang tampil, pengumuman hanya bila tidak ada update (tanpa banner kedua). DUGAAN lain bila banner update tetap tak muncul: rilis GitHub terbaru tidak lebih tinggi dari versi terpasang (compare di UpdateChecker), atau tag itu pernah di-skip. notice.json masih berisi tautan contoh `https://t.me/GANTI_DENGAN_LINK_KAMU`, ganti dengan tautan Telegram sebenarnya. Belum dikompilasi.
 +- 2026-12-20 (0.2.5, label Beta dihapus dari chip versi: version.h APP_VERSION_STAGE kosong, menu.cpp hanya menampilkan "(...)" bila tidak kosong; belum dikompilasi)
 +- 2026-12-20 (0.2.5, permintaan pengguna: "fix widescreen dan buat gpu lebih ringan"; hud_diag.log + gpu_diag.log): TERUKUR dari hud_diag.log: 258 dari 258 baris `menuz:` berisi why=1, prog=1, xrhw=0, kept_whole=0, jadi keputusan per draw 0.2.3/0.2.4 (ext.z) tidak pernah jalan: semua draw menu memakai program vertex dan jatuh ke aturan lama per vertex (tepi 0,4%). Posisi masukan program = piksel layar (menuk: v0=(528,36,0)).
@@ -19,12 +20,13 @@ diff -ruN a/CATATAN_BUG.md b/CATATAN_BUG.md
  - 2026-12-20 (permintaan pengguna): nomor versi disatukan jadi 0.2.4 (tetap). Perubahan 0.2.3 sampai 0.2.7 di catatan di bawah (log menuk, pemampatan per draw, teks layar awal, plat path dihapus, banner changelog) semuanya kini berlabel 0.2.4. Bila build lama bernomor 0.2.5-0.2.7 sempat terpasang, versi turun ke 0.2.4: pasang ulang bila Android menolak (versionCode dari run_number workflow, jadi tidak terpengaruh).
 diff -ruN a/CHANGELOG.md b/CHANGELOG.md
 --- a/CHANGELOG.md	2026-12-20 00:22:53.000000000 +0000
-+++ b/CHANGELOG.md	2026-12-20 02:54:48.075670731 +0000
-@@ -1,3 +1,12 @@
++++ b/CHANGELOG.md	2026-12-20 03:01:42.349210629 +0000
+@@ -1,3 +1,13 @@
 +## 0.2.5
 +
 +- Perbaikan widescreen menu (judul "MAIN MENU", "Help"): keputusan pemampatan HUD per draw kini juga berlaku untuk draw dengan program vertex, yang dipakai semua draw menu (sebelumnya hanya fixed-function, jadi perbaikan 0.2.4 tidak pernah jalan). Draw yang menjangkau kedua tepi tetap penuh, draw lain dimampatkan utuh.
 +- GPU lebih ringan: di bawah GRAPHICS QUALITY MAX tap kotak glow/blur dibatasi 3x3, dan blit akhir tidak lagi melakukan clear bila gambar menutup seluruh layar.
++- Video intro (EA SPORTS BIG, THX, dll.) tidak lagi dimampatkan ke kotak 4:3 di tengah saat FULL SCREEN: draw video (tekstur YUY2/UYVY) dan draw yang posisi mentahnya di luar bingkai tidak diputuskan per draw dan memakai aturan lama.
 +- HUD LOG: baris `menuz:` kini juga ditulis saat pertandingan.
 +- Layar awal: selama ada update yang belum dipasang, hanya banner UPDATE yang tampil; pengumuman dari `notice.json` baru muncul bila tidak ada update. Sebelumnya pengumuman aktif menggantikan banner update, jadi update yang sudah ada tidak terlihat (NbaStreetV3Activity.wantedBanner/showStart).
 +- Label "(Beta)" dihapus dari versi di panel pengaturan: kini tampil "v0.2.5".
@@ -107,7 +109,7 @@ diff -ruN a/app/src/main/java/Recomp/PrdnID/NbaStreetV3/NbaStreetV3Activity.java
      }
 diff -ruN a/native/vulkan.cpp b/native/vulkan.cpp
 --- a/native/vulkan.cpp	2026-12-20 00:22:53.000000000 +0000
-+++ b/native/vulkan.cpp	2026-12-20 01:58:32.627543818 +0000
++++ b/native/vulkan.cpp	2026-12-20 03:01:42.348667266 +0000
 @@ -908,6 +908,7 @@
          float fw = blur ? kBlurTapTexels : kGlowBoxTexels;
          float per_texel = blur ? 1.0f : 0.5f;
@@ -116,7 +118,7 @@ diff -ruN a/native/vulkan.cpp b/native/vulkan.cpp
          c.spread[i][0] = fw / (n * float(d.width) * k);
          c.spread[i][1] = fw / (n * float(d.height) * k);
          c.spread[i][2] = n;
-@@ -4329,9 +4330,11 @@
+@@ -4329,9 +4330,19 @@
      const bool z_try = c.ext[0] < 1.0f && std::abs(size.w * 3.0f - size.h * 4.0f) < 1;
      int zwhy = 0;
      float zlo = 0, zhi = 0, zwmin = 1, zwmax = 1;
@@ -126,26 +128,36 @@ diff -ruN a/native/vulkan.cpp b/native/vulkan.cpp
 +    // 0.2.5: vertex programs too. hud_diag.log 0.2.4: all 258 menu draws had prog=1 (why=1), so the per draw rule below never ran and
 +    // the old per vertex rule split every quad that touches one edge (MAIN MENU title, "Help"). The program's input position is the
 +    // screen pixel (menuk: v0=(528,36,0)) and the shader squeezes only vertices whose oPos.w is 0, so the raw x decides the draw.
++    // 0.2.5: movies are never decided here. hud_diag.log: the intro movie is a YUY2 (0x24) 640x480 quad with raw x = 107..747, not the
++    // screen's pixels (the program moves it), so the raw x said "inside the frame" and the movie got squeezed into the 4:3 middle.
++    // Movies (YUY2/UYVY textures) keep the old per vertex rule, i.e. they fill the frame as before.
++    bool z_movie = false;
++    if (z_try && sh.prog && s.textures[0]) {
++        TextureDesc yd{};
++        if (Describe(s.textures[0], yd)) z_movie = (yd.format & 0xFFFFu) == 0x24 || (yd.format & 0xFFFFu) == 0x25;
++    }
 +    if (z_try && !(a.regs & 1)) zwhy = 2;
-+    if (z_try && a.regs & 1) {
++    if (z_try && a.regs & 1 && !z_movie) {
          const VertexElement& pe = a.elements[0];
          const bool fmt_ok = pe.format == DXGI_FORMAT_R32G32B32_FLOAT || pe.format == DXGI_FORMAT_R32G32B32A32_FLOAT;
          const VertexBuffer& pb = a.buffers[pe.buffer];
-@@ -4345,8 +4348,12 @@
+@@ -4345,8 +4356,14 @@
                  float f[3];
                  std::memcpy(f, pb.src + size_t(v) * pb.stride + pe.offset, sizeof(f));
                  float nx, w = 1.0f;
 -                if (a.pretransformed) {
 +                if (a.pretransformed || sh.prog) {
                      nx = f[0] * 2.0f / float(size.w) - 1.0f;
-+                    if (sh.prog && std::abs(nx) > 8.0f) {  // not screen pixels (3D or a transformed model): undecided
++                    // raw x outside the frame (16 px of slack): the program moves it (movie 107..747, widescreen fills up to 883), so the
++                    // raw position is not the screen's: undecided, the old per vertex rule stays
++                    if (sh.prog && (nx < -1.05f || nx > 1.05f)) {
 +                        ortho = false;
 +                        break;
 +                    }
                  } else {
                      const float* m = c.wvp;  // transposed: clip.x = m0 x + m1 y + m2 z + m3, clip.w = m12 x + m13 y + m14 z + m15
                      const float cx = f[0] * m[0] + f[1] * m[1] + f[2] * m[2] + m[3];
-@@ -4361,7 +4368,7 @@
+@@ -4361,7 +4378,7 @@
                  lo = std::min(lo, nx), hi = std::max(hi, nx);
              }
              zlo = lo, zhi = hi;
@@ -154,7 +166,7 @@ diff -ruN a/native/vulkan.cpp b/native/vulkan.cpp
              if (!ortho) zwhy = 4;
              if (ortho) {
                  c.ext[2] = 1.0f;
-@@ -4371,7 +4378,7 @@
+@@ -4371,7 +4388,7 @@
      }
      // 0.2.4 (HUD LOG): menuz: per jenis draw menu di target 4:3 (4 pertama): keputusan, rentang x/w, tekstur. Dengan ini terlihat draw mana
      // (judul MAIN MENU, "Help") yang lolos dari pemampatan dan kenapa. Hanya log.
@@ -163,7 +175,7 @@ diff -ruN a/native/vulkan.cpp b/native/vulkan.cpp
          TextureDesc zd{};
          const bool z_tex = s.textures[0] && Describe(s.textures[0], zd);
          struct ZKey {
-@@ -5136,7 +5143,9 @@
+@@ -5136,7 +5153,9 @@
      VkRenderingAttachmentInfoKHR ca{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR};
      ca.imageView = swap_views_[index];
      ca.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
