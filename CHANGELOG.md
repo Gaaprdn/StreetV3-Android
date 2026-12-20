@@ -3,6 +3,7 @@
 - Perbaikan widescreen menu (judul "MAIN MENU", "Help"): keputusan pemampatan HUD per draw kini juga berlaku untuk draw dengan program vertex, yang dipakai semua draw menu (sebelumnya hanya fixed-function, jadi perbaikan 0.2.4 tidak pernah jalan). Draw yang menjangkau kedua tepi tetap penuh, draw lain dimampatkan utuh.
 - GPU lebih ringan: di bawah GRAPHICS QUALITY MAX tap kotak glow/blur dibatasi 3x3, dan blit akhir tidak lagi melakukan clear bila gambar menutup seluruh layar.
 - HUD LOG: baris `menuz:` kini juga ditulis saat pertandingan.
+- Layar awal: selama ada update yang belum dipasang, hanya banner UPDATE yang tampil; pengumuman dari `notice.json` baru muncul bila tidak ada update. Sebelumnya pengumuman aktif menggantikan banner update, jadi update yang sudah ada tidak terlihat (NbaStreetV3Activity.wantedBanner/showStart).
 - Label "(Beta)" dihapus dari versi di panel pengaturan: kini tampil "v0.2.5".
 - Memuat juga 0.2.4 di bawah.
 

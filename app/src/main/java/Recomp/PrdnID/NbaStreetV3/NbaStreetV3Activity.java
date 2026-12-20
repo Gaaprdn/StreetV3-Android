@@ -424,10 +424,11 @@ public class NbaStreetV3Activity extends SDLActivity {
         return sb.toString();
     }
 
-    // 0.2.4: which banner the start screen should carry: the notice first, else the update, else none
+    // 0.2.5 (permintaan pengguna): which banner the start screen should carry: the update first; the notice only while there is
+    // no update to install (before 0.2.5 the notice came first and hid the update)
     private String wantedBanner() {
-        if (notice != null) return "notice:" + notice.id;
         if (update != null) return "update:" + update.tag;
+        if (notice != null) return "notice:" + notice.id;
         return null;
     }
 
@@ -454,16 +455,14 @@ public class NbaStreetV3Activity extends SDLActivity {
              .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied), null)
              .primary(getString(R.string.import_game), 0, this::startImport);
         }
-        if (notice != null) {
-            // 0.2.4: pengumuman didahulukan; banner update kembali bila pengumuman dimatikan (aktif=false)
-            final NoticeChecker.Notice nt = notice;
-            bannerShown = wantedBanner();
-            s.banner(nt.title, nt.text, nt.button, 0, nt.url.isEmpty() ? null : () -> open(nt.url));
-        } else if (update != null) {
+        // 0.2.5: selama ada update (belum dipasang) hanya banner update yang tampil; pengumuman baru muncul bila tidak ada update
+        bannerShown = wantedBanner();
+        if (update != null) {
             final UpdateChecker.Release r = update;
-            bannerShown = wantedBanner();
-            s.banner(getString(R.string.update_banner_title, r.tag), bannerChanges(r),
-                    getString(R.string.download), () -> open(r.page));
+            s.banner(getString(R.string.update_banner_title, r.tag), bannerChanges(r), getString(R.string.download), () -> open(r.page));
+        } else if (notice != null) {
+            final NoticeChecker.Notice nt = notice;
+            s.banner(nt.title, nt.text, nt.button, 0, nt.url.isEmpty() ? null : () -> open(nt.url));
         }
         dialog = s.show();
     }

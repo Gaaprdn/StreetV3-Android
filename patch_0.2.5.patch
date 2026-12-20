@@ -1,7 +1,7 @@
 diff -ruN a/CATATAN_BUG.md b/CATATAN_BUG.md
 --- a/CATATAN_BUG.md	2026-12-20 00:22:53.000000000 +0000
-+++ b/CATATAN_BUG.md	2026-12-20 02:10:06.197043434 +0000
-@@ -1,9 +1,13 @@
++++ b/CATATAN_BUG.md	2026-12-20 02:54:48.076113269 +0000
+@@ -1,9 +1,14 @@
  # Catatan bug dan riwayat
  
  ## Status
@@ -9,6 +9,7 @@ diff -ruN a/CATATAN_BUG.md b/CATATAN_BUG.md
 +Versi 0.2.5 (tanpa label Beta). Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
  
  ## Riwayat
++- 2026-12-20 (0.2.5, permintaan pengguna: "informasi update tidak muncul, padahal sudah ada update"; screenshot layar awal hanya dengan banner NEXT PROJECT): TERUKUR dari kode: NbaStreetV3Activity.wantedBanner/showStart memilih pengumuman (notice.json, aktif=true) LEBIH DAHULU dan banner update hanya bila pengumuman mati, jadi update tersembunyi. Perubahan (permintaan pengguna): selama ada update hanya banner update yang tampil, pengumuman hanya bila tidak ada update (tanpa banner kedua). DUGAAN lain bila banner update tetap tak muncul: rilis GitHub terbaru tidak lebih tinggi dari versi terpasang (compare di UpdateChecker), atau tag itu pernah di-skip. notice.json masih berisi tautan contoh `https://t.me/GANTI_DENGAN_LINK_KAMU`, ganti dengan tautan Telegram sebenarnya. Belum dikompilasi.
 +- 2026-12-20 (0.2.5, label Beta dihapus dari chip versi: version.h APP_VERSION_STAGE kosong, menu.cpp hanya menampilkan "(...)" bila tidak kosong; belum dikompilasi)
 +- 2026-12-20 (0.2.5, permintaan pengguna: "fix widescreen dan buat gpu lebih ringan"; hud_diag.log + gpu_diag.log): TERUKUR dari hud_diag.log: 258 dari 258 baris `menuz:` berisi why=1, prog=1, xrhw=0, kept_whole=0, jadi keputusan per draw 0.2.3/0.2.4 (ext.z) tidak pernah jalan: semua draw menu memakai program vertex dan jatuh ke aturan lama per vertex (tepi 0,4%). Posisi masukan program = piksel layar (menuk: v0=(528,36,0)).
 +  Perubahan (native/vulkan.cpp): keputusan per draw kini juga untuk program vertex (x mentah dibaca dari buffer; menjangkau kedua tepi = utuh, selain itu dimampatkan utuh; |x| di luar 8 lebar target = tidak diputuskan). menuz: juga ditulis saat pertandingan (maks 4 per jenis). GPU: (a) di bawah GRAPHICS QUALITY MAX tap kotak glow/blur dibatasi 3x3 (FillTexelConstants), (b) present tanpa clear bila gambar menutup seluruh swap image. Belum dikompilasi, belum diuji di HP.
@@ -18,13 +19,14 @@ diff -ruN a/CATATAN_BUG.md b/CATATAN_BUG.md
  - 2026-12-20 (permintaan pengguna): nomor versi disatukan jadi 0.2.4 (tetap). Perubahan 0.2.3 sampai 0.2.7 di catatan di bawah (log menuk, pemampatan per draw, teks layar awal, plat path dihapus, banner changelog) semuanya kini berlabel 0.2.4. Bila build lama bernomor 0.2.5-0.2.7 sempat terpasang, versi turun ke 0.2.4: pasang ulang bila Android menolak (versionCode dari run_number workflow, jadi tidak terpengaruh).
 diff -ruN a/CHANGELOG.md b/CHANGELOG.md
 --- a/CHANGELOG.md	2026-12-20 00:22:53.000000000 +0000
-+++ b/CHANGELOG.md	2026-12-20 02:10:06.196707748 +0000
-@@ -1,3 +1,11 @@
++++ b/CHANGELOG.md	2026-12-20 02:54:48.075670731 +0000
+@@ -1,3 +1,12 @@
 +## 0.2.5
 +
 +- Perbaikan widescreen menu (judul "MAIN MENU", "Help"): keputusan pemampatan HUD per draw kini juga berlaku untuk draw dengan program vertex, yang dipakai semua draw menu (sebelumnya hanya fixed-function, jadi perbaikan 0.2.4 tidak pernah jalan). Draw yang menjangkau kedua tepi tetap penuh, draw lain dimampatkan utuh.
 +- GPU lebih ringan: di bawah GRAPHICS QUALITY MAX tap kotak glow/blur dibatasi 3x3, dan blit akhir tidak lagi melakukan clear bila gambar menutup seluruh layar.
 +- HUD LOG: baris `menuz:` kini juga ditulis saat pertandingan.
++- Layar awal: selama ada update yang belum dipasang, hanya banner UPDATE yang tampil; pengumuman dari `notice.json` baru muncul bila tidak ada update. Sebelumnya pengumuman aktif menggantikan banner update, jadi update yang sudah ada tidak terlihat (NbaStreetV3Activity.wantedBanner/showStart).
 +- Label "(Beta)" dihapus dari versi di panel pengaturan: kini tampil "v0.2.5".
 +- Memuat juga 0.2.4 di bawah.
 +
@@ -63,6 +65,46 @@ diff -ruN a/ROADMAP.md b/ROADMAP.md
 +            Selesai: sebab terbukti dengan angka. Bukan tugas GPU bila ternyata CPU.
 +      - [ ] 14h. Clock dan suhu GPU: sysfs ditolak SELinux di Pixel (`clock: gpu tidak terbaca`). Cari sumber lain (ADPF/thermal API Android) agar throttling bisa dibuktikan.
 +            Selesai: baris `clock:` berisi angka.
+diff -ruN a/app/src/main/java/Recomp/PrdnID/NbaStreetV3/NbaStreetV3Activity.java b/app/src/main/java/Recomp/PrdnID/NbaStreetV3/NbaStreetV3Activity.java
+--- a/app/src/main/java/Recomp/PrdnID/NbaStreetV3/NbaStreetV3Activity.java	2026-12-20 00:22:53.000000000 +0000
++++ b/app/src/main/java/Recomp/PrdnID/NbaStreetV3/NbaStreetV3Activity.java	2026-12-20 02:54:48.075431860 +0000
+@@ -424,10 +424,11 @@
+         return sb.toString();
+     }
+ 
+-    // 0.2.4: which banner the start screen should carry: the notice first, else the update, else none
++    // 0.2.5 (permintaan pengguna): which banner the start screen should carry: the update first; the notice only while there is
++    // no update to install (before 0.2.5 the notice came first and hid the update)
+     private String wantedBanner() {
+-        if (notice != null) return "notice:" + notice.id;
+         if (update != null) return "update:" + update.tag;
++        if (notice != null) return "notice:" + notice.id;
+         return null;
+     }
+ 
+@@ -454,16 +455,14 @@
+              .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied), null)
+              .primary(getString(R.string.import_game), 0, this::startImport);
+         }
+-        if (notice != null) {
+-            // 0.2.4: pengumuman didahulukan; banner update kembali bila pengumuman dimatikan (aktif=false)
++        // 0.2.5: selama ada update (belum dipasang) hanya banner update yang tampil; pengumuman baru muncul bila tidak ada update
++        bannerShown = wantedBanner();
++        if (update != null) {
++            final UpdateChecker.Release r = update;
++            s.banner(getString(R.string.update_banner_title, r.tag), bannerChanges(r), getString(R.string.download), () -> open(r.page));
++        } else if (notice != null) {
+             final NoticeChecker.Notice nt = notice;
+-            bannerShown = wantedBanner();
+             s.banner(nt.title, nt.text, nt.button, 0, nt.url.isEmpty() ? null : () -> open(nt.url));
+-        } else if (update != null) {
+-            final UpdateChecker.Release r = update;
+-            bannerShown = wantedBanner();
+-            s.banner(getString(R.string.update_banner_title, r.tag), bannerChanges(r),
+-                    getString(R.string.download), () -> open(r.page));
+         }
+         dialog = s.show();
+     }
 diff -ruN a/native/vulkan.cpp b/native/vulkan.cpp
 --- a/native/vulkan.cpp	2026-12-20 00:22:53.000000000 +0000
 +++ b/native/vulkan.cpp	2026-12-20 01:58:32.627543818 +0000
