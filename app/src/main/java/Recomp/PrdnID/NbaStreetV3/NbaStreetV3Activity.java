@@ -70,7 +70,8 @@ public class NbaStreetV3Activity extends SDLActivity {
             dialog = m.show();
         });
     }
-    private boolean bannerShown;  // the open start screen already has the update banner
+    private String bannerShown;  // what the open start screen's banner shows: "update:<tag>" or "notice:<id>"; null = none
+    private NoticeChecker.Notice notice;  // 0.2.4: pengumuman dari notice.json, tampil di banner layar awal (didahulukan dari banner update)
 
     // SDL may request an orientation from its window hint. Keep this game in sensor-driven landscape,
     // allowing either horizontal side while rejecting portrait requests.
@@ -105,6 +106,11 @@ public class NbaStreetV3Activity extends SDLActivity {
             update = r;
             if (!started) showStart();  // the start screen carries the update banner
             else tellOfUpdate();
+        });
+        // 0.2.4: pengumuman bebas dari notice.json di repo (teks, tombol, tautan bisa diganti tanpa build ulang)
+        NoticeChecker.check(this, n -> {
+            notice = n;
+            if (!started) showStart();
         });
     }
 
@@ -418,13 +424,20 @@ public class NbaStreetV3Activity extends SDLActivity {
         return sb.toString();
     }
 
+    // 0.2.4: which banner the start screen should carry: the notice first, else the update, else none
+    private String wantedBanner() {
+        if (notice != null) return "notice:" + notice.id;
+        if (update != null) return "update:" + update.tag;
+        return null;
+    }
+
     // 0.1.26: THE START SCREEN (StreetScreen, the user's reference look). With the game: LANJUT starts it (the native side
     // waits for it). Without: the same screen says where to put the game, and the main button is IMPORT GAME. The update
     // banner shows here instead of a dialog.
     private void showStart() {
         if (started || importing || isFinishing() || !resumed) return;
         if (dialog != null && dialog.isShowing()) {
-            if (dialog instanceof StreetScreen && update != null && !bannerShown) ((StreetScreen) dialog).dismiss();  // rebuilt below with the banner
+            if (dialog instanceof StreetScreen && wantedBanner() != null && !wantedBanner().equals(bannerShown)) ((StreetScreen) dialog).dismiss();  // rebuilt below with the banner
             else return;
         }
         final boolean has = gameInPlace();
@@ -441,9 +454,14 @@ public class NbaStreetV3Activity extends SDLActivity {
              .path("/storage/emulated/0/" + SHARED, getString(R.string.copy_path), getString(R.string.path_copied), null)
              .primary(getString(R.string.import_game), 0, this::startImport);
         }
-        if (update != null) {
+        if (notice != null) {
+            // 0.2.4: pengumuman didahulukan; banner update kembali bila pengumuman dimatikan (aktif=false)
+            final NoticeChecker.Notice nt = notice;
+            bannerShown = wantedBanner();
+            s.banner(nt.title, nt.text, nt.button, 0, nt.url.isEmpty() ? null : () -> open(nt.url));
+        } else if (update != null) {
             final UpdateChecker.Release r = update;
-            bannerShown = true;
+            bannerShown = wantedBanner();
             s.banner(getString(R.string.update_banner_title, r.tag), bannerChanges(r),
                     getString(R.string.download), () -> open(r.page));
         }

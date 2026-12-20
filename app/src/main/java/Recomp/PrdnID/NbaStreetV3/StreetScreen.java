@@ -55,6 +55,7 @@ final class StreetScreen implements DialogHandle {
     private CharSequence text = "";
     private boolean links = true;
     private CharSequence bannerTitle, bannerSub, bannerButton;
+    private int bannerIcon = R.drawable.ic_download;  // 0.2.4: ikon tombol banner (pengumuman: tanpa ikon)
     private Runnable bannerRun, backRun, onDismiss;
     private CharSequence label1, label2, label3;
     private int icon1, icon2;
@@ -131,7 +132,12 @@ final class StreetScreen implements DialogHandle {
 
     // the dark banner (UPDATE TERSEDIA ...) with its outlined button on the right
     StreetScreen banner(CharSequence head, CharSequence sub, CharSequence button, Runnable run) {
-        bannerTitle = head; bannerSub = sub; bannerButton = button; bannerRun = run;
+        return banner(head, sub, button, R.drawable.ic_download, run);
+    }
+
+    // 0.2.4: sama, dengan ikon tombol sendiri (0 = tanpa ikon); button kosong/null = banner tanpa tombol
+    StreetScreen banner(CharSequence head, CharSequence sub, CharSequence button, int iconRes, Runnable run) {
+        bannerTitle = head; bannerSub = sub; bannerButton = button; bannerIcon = iconRes; bannerRun = run;
         return this;
     }
 
@@ -180,6 +186,7 @@ final class StreetScreen implements DialogHandle {
     // empties what the buttons, banner, bar and back arrow say, to fill the same screen with another page (the cancel question)
     StreetScreen clear() {
         label1 = label2 = label3 = bannerTitle = bannerSub = bannerButton = null;
+        bannerIcon = R.drawable.ic_download;
         run1 = run2 = run3 = bannerRun = backRun = null;
         icon1 = icon2 = 0;
         bar = false;
@@ -348,9 +355,11 @@ final class StreetScreen implements DialogHandle {
         if (bannerSub != null && bannerSub.length() > 0) words.addView(label(bannerSub, 17, 0xFFB5BEC8, medium));
         box.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        View b = button(bannerButton, R.drawable.ic_download, 0xE0143348, 0xFFFFA040, 0xFFFFFFFF, 18, 1.8f);
-        b.setOnClickListener(v -> { if (bannerRun != null) bannerRun.run(); });  // the banner stays: opening the page is not leaving
-        box.addView(b, new LinearLayout.LayoutParams(-2, (int) (58 * u)));
+        if (bannerButton != null && bannerButton.length() > 0) {
+            View b = button(bannerButton, bannerIcon, 0xE0143348, 0xFFFFA040, 0xFFFFFFFF, 18, 1.8f);
+            b.setOnClickListener(v -> { if (bannerRun != null) bannerRun.run(); });  // the banner stays: opening the page is not leaving
+            box.addView(b, new LinearLayout.LayoutParams(-2, (int) (58 * u)));
+        }
         return box;
     }
 

@@ -1,10 +1,12 @@
 ## 0.2.4 (Beta, belum dirilis, nomor tetap atas permintaan pengguna)
 
 - Perbaikan widescreen menu: judul "MAIN MENU", gambar ring/bola, "Help" di bar bawah, dan "SP" di layar CONGRATULATIONS tidak lagi melebar di FULL SCREEN. Penyebab: pengecualian tepi pemampatan HUD berlaku per vertex, jadi quad yang memanjang sampai tepi kanan bingkai hanya terpampat sisi kirinya. Kini draw yang menjangkau KEDUA tepi (latar, fade) dibiarkan utuh dan draw lain dimampatkan utuh (fixed-function ortografis dan XYZRHW; program vertex tetap aturan lama).
+- HUD LOG: baris `menuk:` kini benar-benar keluar (sebelumnya terkunci di `hudlog::On()` yang selalu false di build resmi) dan ada baris baru `menuz:` (keputusan pemampatan, rentang x/w, tekstur) untuk mencari draw menu yang masih melebar.
 - HUD LOG menulis baris `menuk:` untuk draw menu di target 4:3 yang kena pemampatan HUD (stride, tekstur, 4 vertex pertama), untuk diagnosis bila masih ada teks yang melebar.
 - Layar awal: judul kapital "NBA STREET V3 (USA)" dan deskripsi baru (recomp tidak resmi oleh Prdn. Team, tidak berafiliasi dengan EA/NBA, gunakan disc resmi milikmu, tanpa file game).
 - Layar awal (game sudah terpasang): plat path dengan tombol SALIN dihapus; tanpa game plat itu tetap tampil.
 - Banner "UPDATE TERSEDIA" menampilkan daftar perubahan dari catatan rilis GitHub (maks 5 baris); tanpa daftar, kalimat lama.
+- Banner layar awal kini bisa memuat pengumuman bebas (mis. voting di Telegram): teks, tulisan tombol, dan tautan dibaca dari `notice.json` di root repo GitHub, jadi bisa diganti tanpa build ulang. Pengumuman aktif didahulukan dari banner "UPDATE TERSEDIA"; matikan dengan `"aktif": false`.
 - Memuat juga 0.2.2 dan 0.2.1 di bawah.
 
 ## 0.2.2 (Beta, belum dirilis)
