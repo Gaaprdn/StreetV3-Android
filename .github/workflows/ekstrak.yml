@@ -1,37 +1,117 @@
-# Mengekstrak StreetV3.zip menjadi folder biasa di repo, menghapus path yang tercantum di HAPUS.txt, lalu menghapus zip-nya.
-# Format HAPUS.txt: satu path per baris, diawali "HAPUS: " (baris lain diabaikan). Path relatif ke root repo.
-name: ekstrak
+name: Ekstrak ZIP otomatis
+
 on:
-  workflow_dispatch:
   push:
-    paths: [StreetV3.zip]
+    branches:
+      - main
+    paths:
+      - '*.zip'
+      - '*.ZIP'
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: ekstrak-zip
+  cancel-in-progress: false
 
 jobs:
   ekstrak:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - name: Ekstrak, hapus, dan commit
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Ekstrak semua file ZIP di root
+        id: unzip
         run: |
-          [ -f StreetV3.zip ] || { echo "::error::StreetV3.zip tidak ada"; exit 1; }
-          # .github dilewati: token workflow tidak boleh mengubah workflow
-          unzip -q -o StreetV3.zip -x '.github/*'
-          rm StreetV3.zip
-          if [ -f HAPUS.txt ]; then
-            grep -E '^HAPUS: ' HAPUS.txt | sed -e 's/^HAPUS: //' -e 's/[[:space:]]*$//' | while IFS= read -r p; do
-              p="${p%/}"
-              case "$p" in
-                ""|.|/*|*..*|.git|.git/*|.github|.github/*|src|native|app|sdk|tools|config|gradle|gradlew|build.gradle|settings.gradle|CMakeLists.txt|default.xbe.enc)
-                  echo "dilewati (dilindungi/tidak valid): $p"; continue;;
-              esac
-              if [ -e "$p" ]; then rm -rf -- "$p"; echo "dihapus: $p"; else echo "tidak ada: $p"; fi
-            done
+          set -euo pipefail
+          shopt -s nullglob nocaseglob
+          zips=( *.zip )
+
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "Tidak ada file .zip di root repo."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+
+          extracted=()
+
+          for z in "${zips[@]}"; do
+            echo "::group::Mengekstrak $z"
+            # Pastikan file benar-benar arsip zip yang valid
+            if ! unzip -t "$z" >/dev/null; then
+              echo "::warning::$z bukan arsip zip yang valid, dilewati."
+              echo "::endgroup::"
+              continue
+            fi
+
+            # Timpa ke root repo; lewati .github/, .git/, dan metadata macOS
+            unzip -o "$z" -x '.github/*' '.git/*' '__MACOSX/*' '*/.DS_Store' '.DS_Store'
+
+            # Hapus file zip setelah selesai diekstrak
+            rm -f "$z"
+            extracted+=("$z")
+            echo "::endgroup::"
+          done
+
+          if [ ${#extracted[@]} -eq 0 ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "files=${extracted[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Proses HAPUS.txt (jika ada)
+        if: steps.unzip.outputs.found == 'true'
+        run: |
+          set -euo pipefail
+          [ -f HAPUS.txt ] || exit 0
+
+          while IFS= read -r line || [ -n "$line" ]; do
+            # Hilangkan CRLF jika ada
+            line="${line%$'\r'}"
+            case "$line" in
+              "HAPUS: "*)
+                target="${line#HAPUS: }"
+                ;;
+              *)
+                continue
+                ;;
+            esac
+
+            # Lewati path kosong atau berbahaya/dilindungi
+            if [ -z "$target" ] || [ "$target" = "." ] || [[ "$target" = /* ]] || [[ "$target" == *".."* ]]; then
+              echo "Lewati path tidak valid: $target"
+              continue
+            fi
+            if [[ "$target" = .git* ]] || [[ "$target" = .github* ]]; then
+              echo "Lewati path dilindungi: $target"
+              continue
+            fi
+
+            if [ -e "$target" ]; then
+              echo "Menghapus: $target"
+              rm -rf -- "$target"
+            else
+              echo "Tidak ditemukan (dilewati): $target"
+            fi
+          done < HAPUS.txt
+
+      - name: Commit dan push hasil ekstrak
+        if: steps.unzip.outputs.found == 'true'
+        run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -f
-          git commit -m "Ekstrak StreetV3.zip" || echo "tidak ada perubahan"
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan file untuk di-commit."
+            exit 0
+          fi
+
+          git commit -m "Ekstrak otomatis: ${{ steps.unzip.outputs.files }}"
           git push
