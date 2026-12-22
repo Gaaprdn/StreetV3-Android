@@ -362,7 +362,7 @@ enum RowId { kRenderResolution, kMaxFps, kVsync, kFpsOverlay, kAudioOutput, kLan
              kTouchOpacity, kTouchSize, kTouchEdit, kCheckUpdates, kReportBug, kAspectRatio,
              kStickMode, kMatchLook, kSceneButtons, kControlTheme, kThemeUploadAttack, kThemeUploadDefend, kThemeUploadDpad, kThemeExample,
              kCheatNos, kCheatSpeedbreaker, kCheatCash, kCheatNoPolice, kCheatUnlockAll,
-             kCheatGamebreaker, kCheatOpen, kCheatNote,
+             kCheatGamebreaker, kCheatGbNoOpp, kCheatOpen, kCheatNote,
              kVibration, kHudLog, kGpuLog, kPerfLog, kHudSkip, kCheatDragShift, kCheatNoTraffic,
              kGraphicsQuality, kColorStyle,
              kButtonSel, kButtonSize, kButtonX, kButtonY, kButtonOpacity, kButtonShown };
@@ -760,6 +760,7 @@ bool* UnlockFlag(int id) {
     game::Options& o = game::Opt();
     switch (id) {
         case kCheatGamebreaker: return &o.cheat_gamebreaker;
+        case kCheatGbNoOpp: return &o.cheat_gb_no_opp;
         default: return nullptr;
     }
 }
