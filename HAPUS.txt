@@ -18,3 +18,6 @@ HAPUS: app/src/main/assets/touch/xc_ls_ring.png
 HAPUS: app/src/main/assets/touch/xc_ls_knob.png
 HAPUS: app/src/main/assets/touch/xc_rs_ring.png
 HAPUS: app/src/main/assets/touch/xc_rs_knob.png
+# Panel FPS lama (diganti perf_st_plate.png dan perf_sm_badge.png).
+HAPUS: app/src/main/assets/touch/perf_glyphs.png
+HAPUS: app/src/main/assets/touch/perf_panel.png

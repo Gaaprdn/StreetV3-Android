@@ -500,12 +500,12 @@ constexpr Layout kRacing = {{
 // A B X Y busur, turbo, START, BACK dan gerigi. D-pad, BLACK, WHITE dan R3 tersembunyi. Skin match tetap white line.
 constexpr Layout kMatch = {{
     {0.8117f, 0.8843f, 0.0815f}, {0.9229f, 0.5787f, 0.0815f}, {0.8300f, 0.6685f, 0.0815f}, {0.9229f, 0.5787f, 0.0815f},
-    {0.1392f, 0.3400f, 0.0722f}, {0.7280f, 0.6900f, 0.0722f},  // 0.1.21: Turbo (lt) diturunkan ke bawah scoreboard (sebelumnya y 0.2148 menimpa skor/bar turbo HUD)
+    {0.1392f, 0.3400f, 0.0722f}, {0.7400f, 0.0900f, 0.0500f, true},  // 0.1.21: Turbo (lt) tetap milik V3; RT (R2) hidden seperti Street2
     {0.9050f, 0.0741f, 0.0463f}, {0.8467f, 0.0741f, 0.0463f}, {0.9630f, 0.0741f, 0.0463f},  // 0.1.19: jari-jari terukur dari screenshot pengguna
     {0.0750f, 0.2800f, 0.0450f, true}, {0.0750f, 0.4600f, 0.0450f, true}, {0.0350f, 0.3700f, 0.0450f, true}, {0.1150f, 0.3700f, 0.0450f, true},
     {0.33f, 0.075f, 0.036f},
-    {0.2250f, 0.4074f, 0.0722f}, {0.5600f, 0.6200f, 0.0450f, true},  // L3 (tempat turbo, 0.1.19: kiri atas stik sesuai screenshot), R3
-    {0.9150f, 0.4000f, 0.0400f, true}, {0.0850f, 0.4000f, 0.0400f, true},  // BLACK, WHITE: tidak ada di match
+    {0.2250f, 0.4074f, 0.0722f}, {0.7100f, 0.8600f, 0.0450f, true},  // L3 (V3), R3 (hidden seperti Street2)
+    {0.6300f, 0.0900f, 0.0420f, true}, {0.1800f, 0.0900f, 0.0420f, true},  // BLACK (R), WHITE (L): hidden seperti Street2
     {0.1458f, 0.7343f, 0.1806f}, {0.9242f, 0.8333f, 0.1315f},  // stik kiri, stik SKILL (0.1.19: terukur dari screenshot)
 }};
 
@@ -581,10 +581,7 @@ constexpr const char* kThemeNames[kThemeCount] = {"WHITE LINE", "CUSTOM"};
 std::atomic<uint8_t> g_theme{kThemeWhiteLine};  // pilihan tersimpan "xbox_classic" atau "liquid_orange" dibaca sebagai WHITE LINE
 // skin MODERN: pada OPACITY bawaan (85%) gambarnya tampil 75%; pengaturan OPACITY tetap berlaku
 constexpr float kSkinAlpha = 0.75f / 0.85f;
-// a control only the XBOX type has
-bool XboxOnly(int press) { return press == kAnalogBlack || press == kAnalogWhite; }
-// 0.1.6: the controls a match's look no longer has (SPRINT is the left stick's far reach, TRICK a SKILL swipe)
-bool MatchGone(int press) { return press == kAnalogRT || press == kBit + 6; }  // NBA: turbo satu tombol (tempat lt)
+// a control only the XBOX type has (removed along with MatchGone, matching Street2-Android)
 // 0.1.24 (permintaan pengguna 2026-12-19): tombol menu tambahan di luar match: L (White), R (Black), L2 (LT), R2 (RT), L3, R3 dan kedua stik.
 // Semuanya tersembunyi dari bawaan (kRacing); muncul di menu bila di-unhide dari Edit Layout halaman D-PAD (SHOW)
 bool MenuExtraPress(int p) {
@@ -1032,18 +1029,12 @@ bool ButtonShown(size_t i) {
     const Button& b = kButtons[i];
     // no car to reset
     if (b.press == kResetCar) return false;
-    // BLACK and WHITE: the XBOX type's, and never in a match's look
-    // 0.1.24: L dan R (White, Black) ada di menu (bila di-unhide), tidak pernah di match
-    if (XboxOnly(b.press) && !XboxPreview() && g_look_match) return false;
-    // 0.1.6: a match has no SPRINT (RT) or TRICK (LT) button: the left stick sprints, the SKILL pad is Dpad + L
-    if (g_look_match && !XboxPreview() && MatchGone(b.press)) return false;
     if (g_editing) {
         if (MenuPreview()) return FeDpad(i) || (b.press >= kAnalogA && b.press <= kAnalogY) || MenuExtra(i);  // MENU: D-pad, A B X Y menu (0.1.10), L R L2 R2 L3 R3 (0.1.24)
         // XBOX: the full controller, including BLACK and WHITE; the gear outside a match stands where kMatch puts it
         if (XboxPreview()) return b.press != kPanel;
-        // MATCH (0.2.0, whatever CONTROL TYPE is): the match's controls only: A B X Y, START and the settings gear
-        return (b.press >= kAnalogA && b.press < kAnalogY) || b.press == kAnalogLT || b.press == kAnalogRT || b.press == kBit + 6 ||
-               b.press == kBit + 4 || b.press == kBit + 5 || b.press == kPanel;
+        // MATCH: every control (except Y, which shares B's slot in NBA V3); hidden ones start faded until SHOW
+        return b.press != kAnalogY;
     }
     // START and SELECT stand beside the gear whatever the scene (2026-12-18)
     // 0.1.7 (permintaan pengguna 2026-12-18): di luar match hanya D-pad + A B X Y (dan roda gigi pengaturan); START dan SELECT hanya di match
@@ -1117,6 +1108,7 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                {"wl_start", 1.0f}, {"wl_gear", 1.0f}, {"wl_dpad", 1.0f},
                // 2026-12-18: START outside a match (the Xbox menu icon) and SELECT (the Xbox view icon), tools/whiteline_pad_icons.py
                {"wl_start_x", 1.0f}, {"wl_select", 1.0f},
+               {"wl_l", 0.4776f}, {"wl_r", 0.4776f}, {"wl_l2", 0.4378f}, {"wl_r2", 0.4378f}, {"wl_l3", 1.0f}, {"wl_r3", 1.0f},
                // 0.2.7: THEME CUSTOM, cut from the player's one picture by the activity (importTheme); read from custom_theme/ in the
                // settings folder, not the APK (LoadArt). Missing files simply leave these unloaded
                {"cl_a", 1.0f}, {"cl_b", 1.0f}, {"cl_x", 1.0f}, {"cl_y", 1.0f},
@@ -1125,8 +1117,8 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                {"cl_dpad", 1.0f},  // 0.2.7: the D-pad picture (a third image, cut by importThemeDpad)
                // 0.1.11: gambar MENU tema WHITE LINE = gambar Xbox Classic pengguna (tools/xbox_classic_art.py): D-pad utuh dan A B X Y di menu/pause
                {"xc_a", 1.0f}, {"xc_b", 1.0f}, {"xc_x", 1.0f}, {"xc_y", 1.0f}, {"xc_dpad", 1.0f},
-               // 0.1.6: panel FPS (tools/perf_panel_art.py)
-               {"perf_panel", 1.0f}, {"perf_glyphs", 1.0f}};
+               // overlay FPS (tools/perf_panel_art.py): pelat STREET, kotak PRDN TEAM SIMPLE
+               {"perf_st_plate", 1.0f}, {"perf_sm_badge", 1.0f}};
 
 const Art* FindArt(std::string_view name) {
     for (const Art& a : g_art)
@@ -1182,6 +1174,13 @@ const Art* ArtOf(size_t i) {
     if (i >= kButtonCount || (FeFace(i) && !(FeIcon(i) && MenuSkin() && FindArt("xc_a")))) return nullptr;
     if (SceneCorner(i)) return SkinArt(SceneNow() == game::Scene::Skip ? "m_skip" : "m_press");
     std::string_view id = kButtons[i].id;
+    // the extra buttons are white line everywhere (menus and matches); keep V3's Turbo art for lt in a match
+    static const std::pair<std::string_view, std::string_view> kExtra[] = {
+        {"white", "wl_l"}, {"black", "wl_r"}, {"lt", "wl_l2"}, {"rt", "wl_r2"}, {"l3", "wl_l3"}, {"r3", "wl_r3"}};
+    if (!(id == "lt" && g_look_match && !XboxPreview()))
+        for (const auto& [from, to] : kExtra)
+            if (id == from)
+                if (const Art* a = FindArt(to)) return a;
     // the settings gear is the liquid glass sphere everywhere (0.6.2), not only in a match
     if (id == "panel" && !g_editing) return SkinArt("m_gear");
     // 2026-12-18: SELECT is the Xbox view icon in a circle; START outside a match the Xbox menu icon (in a match, the pause sphere below)
@@ -1193,6 +1192,8 @@ const Art* ArtOf(size_t i) {
         if (const Art* a = FindArt(id == "a" ? "xc_a" : id == "b" ? "xc_b" : id == "x" ? "xc_x" : "xc_y")) return a;
     if (id.starts_with("dpad_") && MenuSkin())
         if (const Art* a = FindArt("xc_dpad")) return a;  // satu gambar untuk keempat bantalan (digambar sekali per frame)
+    if (id.starts_with("dpad_") && g_look_match && !XboxPreview())  // a match's D-pad, one white line picture
+        if (const Art* a = SkinArt("md_dpad")) return a;
     if (MenuFace(i)) {
         if (g_theme.load() != kThemeCustom)  // gambar menu: Xbox Classic (CUSTOM memakai gambar pengguna)
             if (const Art* a = FindArt(id == "a" ? "xc_a" : id == "b" ? "xc_b" : id == "x" ? "xc_x" : "xc_y")) return a;
@@ -2770,8 +2771,8 @@ void DrawStick(ImDrawList* dl, float th, size_t stick) {
             held = true;
         }
     // a match's sticks are liquid: teal on the left, green and badged SKILL on the right
-    const bool liquid = g_look_match && FindArt("m_stick_ring") && FindArt("m_rs_ring");
-    const Art* ring = SkinArt(liquid ? (stick == kStick ? "m_stick_ring" : g_defending ? "d_rs_ring" : "m_rs_ring") : "stick_ring");
+    const bool liquid = FindArt("m_stick_ring") && FindArt("m_rs_ring");
+    const Art* ring = SkinArt(liquid ? (stick == kStick || !g_look_match ? "m_stick_ring" : g_defending ? "d_rs_ring" : "m_rs_ring") : "stick_ring");
     const Art* knob_art = SkinArt(liquid ? (stick == kStick ? "m_stick_knob" : "m_rs_knob") : "stick_knob");
     if (XboxLook()) {
         DrawXboxStick(dl, th, at, r, sx, sy, held);
@@ -3048,7 +3049,9 @@ void DrawControl(ImDrawList* dl, size_t i, bool on, int fade, float th) {
             if (!menu_caption.empty()) DrawCaption(dl, i, cx, cy, fade, menu_caption.c_str());
             return;
         }
-        if (!FeDpad(i) && b.press >= kBit && b.press <= kBit + 3 && art->name == std::string_view("xc_dpad")) {
+        if (!FeDpad(i) && b.press >= kBit && b.press <= kBit + 3 &&
+            (art->name == std::string_view("xc_dpad") || art->name == std::string_view("wl_dpad") ||
+             art->name == std::string_view("cl_dpad"))) {
             // D-pad tata letak (layar logo, dll.) dalam gambar Xbox Classic: satu cakram di tengah empat bantalan, sekali per frame
             static int xc_frame = -1;
             if (xc_frame != ImGui::GetFrameCount()) {
@@ -3519,8 +3522,6 @@ namespace {
 bool Adjustable(size_t i) {
     if (i >= kButtonCount) return true;
     int p = kButtons[i].press;
-    if (XboxOnly(p) && g_look_match) return false;
-    if (g_look_match && MatchGone(p)) return false;
     return p != kResetCar && p != kPanel;
 }
 

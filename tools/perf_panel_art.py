@@ -1,66 +1,71 @@
 #!/usr/bin/env python3
-"""Panel FPS: dari gambar pengguna (argumen 1) -> app/src/main/assets/touch/perf_panel.png + perf_glyphs.png.
-Angka yang berubah dan bar dihapus dari gambar; src/common/menu.cpp menggambarnya lagi dari perf_glyphs.png."""
-import sys, numpy as np, cv2
-from PIL import Image, ImageDraw, ImageFont
+"""Overlay FPS: dua gambar referensi pengguna -> aset + font bawaan library.
 
-im = np.array(Image.open(sys.argv[1]).convert("RGBA"))
-rgb = im[..., :3].copy()
-hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-mask = np.zeros(rgb.shape[:2], np.uint8)
-def erase(x0, y0, x1, y1, thr):
-    mask[y0:y1, x0:x1] |= (hsv[y0:y1, x0:x1, 2] > thr).astype(np.uint8) * 255
-mask[317:337, 536:1114] = 255                        # bar
-mask = cv2.dilate(mask, np.ones((9, 9), np.uint8))
-out = cv2.inpaint(rgb, mask, 7, cv2.INPAINT_TELEA).astype(np.float32)
+Jalankan dari root repo:  python3 tools/perf_panel_art.py
+Sumber: tools/ref/perf_simple.jpg (SIMPLE) dan tools/ref/perf_street.jpg (STREET), 1344x756.
+Hasil (app/src/main/assets/touch/):
+  perf_st_plate.png   pelat STREET utuh (PRDN TEAM, label, sekat ikut gambar; angka dihapus)
+  perf_sm_badge.png   kotak "PRDN TEAM" SIMPLE
+Hasil lain: native/perf_fonts.h (font subset ASCII + derajat, dari tools/fonts/).
+Angka, label SIMPLE dan bar kaca SIMPLE digambar kode (src/common/menu.cpp)."""
+import numpy as np, cv2
+from PIL import Image, ImageDraw
 
-# angka lama: isi dengan warna gelap kotaknya (tepi dibaurkan) dan butiran, bukan inpaint yang meninggalkan bayangan
-noise = np.random.default_rng(1).normal(0, 3, mask.shape).astype(np.float32)[..., None]
-def fill(x0, y0, x1, y1, color, feather):
-    a = np.zeros(mask.shape, np.float32)
-    a[y0:y1, x0:x1] = 1
-    a = cv2.GaussianBlur(a, (0, 0), feather)[..., None]
-    out[:] = out * (1 - a) + (color + noise) * a
-def dark(x0, y0, x1, y1):
-    p = rgb[y0:y1, x0:x1].reshape(-1, 3)
-    return np.median(p[p.max(axis=1) < 80], axis=0)
-fill(205, 220, 424, 381, dark(195, 205, 430, 520), 5)                # 60
-for x0, y0, x1, y1 in ((658, 357, 774, 409), (652, 419, 771, 469), (960, 357, 1066, 409), (953, 419, 1063, 469)):
-    fill(x0, y0, x1, y1, dark(x0 - 4, y0 - 12, x1 + 8, y1 + 6), 2)   # nilai CPU BAT GPU RES
-im[..., :3] = np.clip(out, 0, 255).astype(np.uint8)
-# bagian dalam kotak dibuat penuh: di gambar asli latarnya agak tembus, sehingga bekas angka lama terlihat
-a = im[..., 3].astype(np.float32)
-for x0, y0, x1, y1 in ((190, 200, 440, 525), (505, 210, 1170, 505)):
-    m = np.zeros(mask.shape, np.float32); m[y0:y1, x0:x1] = 1
-    a = np.maximum(a, 255 * cv2.GaussianBlur(m, (0, 0), 3))
-im[..., 3] = a.astype(np.uint8)
-box = (80, 130, 1250, 645)
-Image.fromarray(im).crop(box).resize((780, 343), Image.LANCZOS).save("app/src/main/assets/touch/perf_panel.png")
+OUT = "app/src/main/assets/touch/"
+simple = np.array(Image.open("tools/ref/perf_simple.jpg").convert("RGB"))
+street = np.array(Image.open("tools/ref/perf_street.jpg").convert("RGB"))
 
-F = "/usr/share/fonts/truetype/google-fonts/ofl/"
-import glob
-big = ImageFont.truetype(F + "anton/Anton-Regular.ttf", 100)
-val = ImageFont.truetype(glob.glob(F + "roboto/Roboto[[]*.ttf")[0], 48); val.set_variation_by_name("Bold")
-VALUE_CHARS = "0123456789%°CFHDQp-"
-sheet = Image.new("RGBA", (760, 192), (0, 0, 0, 0))
-def glyph(ch, font, cw, ch_h, stencil):
-    m = Image.new("L", (cw, ch_h), 0)
-    d = ImageDraw.Draw(m)
-    l, t, r, b = d.textbbox((0, 0), ch, font=font, anchor="ls")
-    d.text(((cw - (r - l)) / 2 - l, ch_h - 8 if stencil else ch_h - 12), ch, font=font, fill=255, anchor="ls")
-    if stencil and ch in "02345689":
-        d.rectangle((cw // 2 - 3, 0, cw // 2 + 3, ch_h), fill=0)
-    return m
-# baris 0: angka besar, sel 64x128, gradasi krem -> oranye
-grad = np.zeros((128, 64, 3), np.uint8)
-for y in range(128):
-    k = min(max((y - 40) / 70, 0), 1)
-    grad[y] = [int(a + (b - a) * k) for a, b in zip((250, 226, 190), (232, 122, 52))]
-for i, c in enumerate("0123456789"):
-    cell = Image.fromarray(grad).convert("RGBA"); cell.putalpha(glyph(c, big, 64, 128, True))
-    sheet.paste(cell, (i * 64, 0))
-# baris 1: teks nilai, sel 40x64, putih (diwarnai saat digambar)
-for i, c in enumerate(VALUE_CHARS):
-    cell = Image.new("RGBA", (40, 64), (255, 255, 255, 0)); cell.putalpha(glyph(c, val, 40, 64, False))
-    sheet.paste(cell, (i * 40, 128))
-sheet.save("app/src/main/assets/touch/perf_glyphs.png")
+
+def rounded_alpha(box, radius):
+    """alpha persegi bersudut bulat seukuran box, tepi halus (4x supersampling)"""
+    w, h = box[2] - box[0], box[3] - box[1]
+    big = Image.new("L", (w * 4, h * 4), 0)
+    ImageDraw.Draw(big).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), radius * 4, fill=255)
+    return np.array(big.resize((w, h), Image.LANCZOS))
+
+
+def save_rounded(rgb, box, radius, path):
+    x0, y0, x1, y1 = box
+    out = np.dstack([rgb[y0:y1, x0:x1], rounded_alpha(box, radius)]).astype(np.uint8)
+    Image.fromarray(out, "RGBA").save(OUT + path)
+
+
+# ---- STREET: pelat utuh, angka dihapus ---------------------------------------------------------------------------
+PLATE = (25, 282, 1318, 471)  # x0 y0 x1 y1 di gambar referensi (1344x756)
+VALUE_BOXES = (
+    (315, 368, 430, 435),   # FPS: 120
+    (496, 368, 646, 435),   # RES: FHD+
+    (706, 368, 854, 435),   # TEMP: 58°C
+    (916, 368, 1054, 435),  # GPU: 72%
+    (1122, 368, 1262, 435), # CPU: 45%
+)
+hsv = cv2.cvtColor(street, cv2.COLOR_RGB2HSV)
+mask = np.zeros(street.shape[:2], np.uint8)
+for x0, y0, x1, y1 in VALUE_BOXES:
+    h = hsv[y0:y1, x0:x1]
+    mask[y0:y1, x0:x1] = (((h[..., 1] > 60) & (h[..., 2] > 60)) | (h[..., 2] > 140)).astype(np.uint8) * 255
+mask = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+clean = cv2.inpaint(street, mask, 7, cv2.INPAINT_TELEA)
+rng = np.random.default_rng(7)
+grain = cv2.GaussianBlur(rng.normal(0, 7, mask.shape).astype(np.float32), (0, 0), 0.8)[..., None]
+soft = cv2.GaussianBlur((mask > 0).astype(np.float32), (0, 0), 2.0)[..., None]
+clean = np.clip(clean + grain * soft, 0, 255).astype(np.uint8)
+save_rounded(clean, PLATE, 28, "perf_st_plate.png")
+
+# ---- SIMPLE: kotak PRDN TEAM -------------------------------------------------------------------------------------
+save_rounded(simple, (44, 304, 275, 453), 30, "perf_sm_badge.png")
+
+
+# ---- font bawaan library (tidak dicari lewat path APK) ----------------------------------------------------------
+def c_array(name, path):
+    data = open(path, "rb").read()
+    rows = ",\n".join("    " + ",".join(f"0x{b:02x}" for b in data[i:i + 24]) for i in range(0, len(data), 24))
+    return f"static const unsigned char k{name}Data[] = {{\n{rows},\n}};\nstatic const size_t k{name}Size = sizeof(k{name}Data);\n"
+
+
+with open("native/perf_fonts.h", "w") as f:
+    f.write("// Dibuat oleh tools/perf_panel_art.py dari tools/fonts/*.ttf (subset: ASCII dan derajat). Inter (OFL) untuk angka dan label,\n"
+            "// Poppins (OFL) untuk nama HP: padanan terdekat font gambar referensi overlay FPS.\n#pragma once\n#include <cstddef>\n\n")
+    for n, p in (("PerfInterBold", "Inter-Bold"), ("PerfInterExtraBold", "Inter-ExtraBold"), ("PerfInterMedium", "Inter-Medium"), ("PerfPoppinsMedium", "Poppins-Medium"), ("PerfComicBold", "ComicRelief-Bold")):
+        f.write(c_array(n, f"tools/fonts/{p}.ttf") + "\n")
+print("selesai")
