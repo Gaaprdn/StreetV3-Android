@@ -341,6 +341,7 @@ void PauseObservePad(bool a_down, bool b_down, bool up_down, bool down_down) {
 int PauseDepth() { return g_pause_open.load() ? g_pause_depth.load() : 0; }
 void ResetPossessionRole() {}
 void PollPossession() { UpdateBall(); }
+int UserGamebreakerTeam() { return g_gb_team.load(); }
 // 0.1.31 (permintaan pengguna 2026-12-19: Gamebreaker cukup tekan B). TERUKUR di default.xbe (SHA-1 d7676ac8...):
 //   0x28840 (kedua tim) dan 0x17DF0 (satu tim) menyatakan meter penuh bila float [[S+0x18+tim*4]+0xC] >= 50000.0 (konstanta 0x3AE63C),
 //   S = u32[0x44CE58], dan hanya bila byte [S+0x2D] != 0 (aturan Gamebreaker menyala; mati di mode "No Gamebreakers").

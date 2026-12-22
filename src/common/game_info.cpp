@@ -98,6 +98,9 @@ const app::GameInfo app::kGame = {
                 {"cheat_cash", &game::Opt().cheat_cash, nullptr},
                 {"cheat_no_police", &game::Opt().cheat_no_police, nullptr},
                 {"cheat_unlock_all", &game::Opt().cheat_unlock_all, nullptr},
+                {"cheat_gamebreaker", &game::Opt().cheat_gamebreaker, nullptr},
+                {"cheat_gb_no_opp", &game::Opt().cheat_gb_no_opp, nullptr},
+                {"cheat_code_ok", &game::Opt().cheat_code_ok, nullptr},
                 {"cheat_drag_shift", &game::Opt().cheat_drag_shift, nullptr},
                 {"cheat_no_traffic", &game::Opt().cheat_no_traffic, nullptr},
                 // 0.2.1: hud_log is not read from nbastreetv3.toml (it stays off). 0.2.6: gpu_log and perf_log come back, but only

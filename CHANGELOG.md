@@ -1,3 +1,9 @@
+## 0.2.7
+
+- Pengaturan tab **CHEATS** diaktifkan dengan tampilan, keypad kode angka, dan tautan Telegram (`https://t.me/PrdnID`) yang diambil dari `Street2-Android`.
+- Menambahkan 3 cheat NBA Street V3 terverifikasi di `default.xbe` (`d7676ac8...`): **GAMEBREAKER PENUH (TIM)**, **GAMEBREAKER LAWAN 0**, dan **UNLOCK ALL (ITEM/KATALOG)**.
+- Status pembukaan kode (`cheat_code_ok`) dan opsi `cheat_gamebreaker`, `cheat_gb_no_opp`, serta `cheat_unlock_all` disimpan di `nbastreetv3.toml`.
+
 ## 0.2.6
 
 - Perbaikan kotak hitam transparan selebar 4:3 di tengah layar saat pertandingan (FULL SCREEN): kuad layar penuh yang digambar lewat program vertex dengan koordinat mentah bukan piksel (mis. 0..1) dianggap draw kecil di dalam bingkai lalu dimampatkan utuh ke tengah. Draw program vertex dengan lebar x mentah di bawah 8 px kini tidak diputuskan per draw dan memakai aturan per vertex (tepi tetap menutupi bingkai).

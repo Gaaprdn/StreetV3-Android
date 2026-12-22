@@ -1,9 +1,17 @@
 # Catatan bug dan riwayat
 
 ## Status
-Versi 0.2.6 (tanpa label Beta). Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP.
+Versi 0.2.7 (tanpa label Beta). Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP. Tab CHEATS 0.2.7 belum dikompilasi/diuji di HP.
 
 ## Riwayat
+- 2026-12-22 (0.2.7, permintaan pengguna: "buat pengaturan cheat ambil dari Street2-Android, buat seperti itu termasuk kodenya" + analisis `default.xbe` SHA-1 `d7676ac8f729c056d5b24dfda3a42aec103599f1`):
+  Tab **CHEATS** diaktifkan di `src/common/menu.cpp` menyalin alur `Street2-Android` (`kCheatRows`, `BUKA CHEAT`, catatan tautan Telegram `https://t.me/PrdnID`, `kUnlockPassword = "300799"`, `DrawPassword` keypad angka, `cheat_code_ok` disimpan di `nbastreetv3.toml`).
+  TIDAK memakai alamat FIFA Street 2 (sesuai `ATURAN_AI.md` aturan 4).
+  - TERUKUR di `default.xbe` (`d7676ac8...`):
+    1. Gamebreaker (`0x17DF0`, `0x28840`): `S = u32[0x0044CE58]`, aturan `u8[S+0x2D] != 0`, meter tim `float [[S+0x18+tim*4]+0x0C]`, konstanta penuh `0x3AE63C` = `50000.0f`. Tim pengguna = `UserGamebreakerTeam()` (`1 - tabel[slot]` singleton `0x45DC20`).
+    2. UnlockManager (`0x14ECF0`, `0x1522FB` `"locked%d"`, `0x153D6A`): `mgr = u32[0x0045F1E4]`, `list = u32[mgr+0x18]`, `count = u32[list+0x4C]`, `arr = u32[list+0x44]`, `entry = u32[arr+i*4]`, `item = u32[entry+0x04]`, byte `[item+0x214] == 0` berarti unlocked (`locked%d = 0`).
+  - DUGAAN / BELUM DIUJI DI HP: efek penulisan memori pada **GAMEBREAKER PENUH (TIM)**, **GAMEBREAKER LAWAN 0**, dan **UNLOCK ALL (ITEM/KATALOG)** saat dijalankan di Android. Log perubahan memakai `hudlog::Line` (`hud_diag.log`) dengan versi `APP_VERSION_FULL`.
+  - File diubah: `src/common/options.h`, `src/common/game_info.cpp`, `src/game/possession_log.cpp`, `src/game/unlock_all.cpp`, `src/common/menu.cpp`, `src/common/version.h`, `CHANGELOG.md`, `CATATAN_BUG.md`.
 - 2026-12-20 (0.2.6, permintaan pengguna: "semua sudah fix, tapi ada kotak hitam transparan di match"; 4 screenshot: Main Menu, User Setup, Choose Team, pertandingan Nuggets vs Celtics, Pixel 7a, FULL SCREEN 2400x1080): TERUKUR dari screenshot pertandingan: area x 480..1920 (1440 px = 4:3 di tengah) lebih gelap, di luarnya terang; menu sudah benar. 480/2400 = 0,2 = (1 - 0,6)/2 dengan k = 0,6, jadi ini kuad layar penuh transparan hitam yang ikut dimampatkan oleh HudSqueeze (k = 0,6). Draw-nya BELUM teridentifikasi (tidak ada hud_diag.log dari pertandingan).
   DUGAAN KUAT (belum dibuktikan dengan log): sama dengan bug video intro 0.2.5. Keputusan per draw untuk program vertex membaca x mentah buffer sebagai piksel layar; kuad layar penuh dengan koordinat mentah satuan (0..1, -1..1, 0..2) tampak sebagai kuad 1-2 px di dalam bingkai, tidak menjangkau kedua tepi, jadi dimampatkan utuh. Aturan lama per vertex (0.2.4 ke bawah) membiarkan vertex di tepi, jadi kuad itu dulu tetap penuh.
   Perubahan (native/vulkan.cpp, blok keputusan per draw): untuk draw program vertex, bila lebar x mentah (maks - min) < 8 px maka tidak diputuskan (zwhy = 5, ext.z = 0, aturan per vertex). Cache shader tidak perlu dibuang (teks shader sama). Log `menuz:` kini memuat `rawx=[..]`, dan why=5 muncul sebagai jenis tersendiri.
