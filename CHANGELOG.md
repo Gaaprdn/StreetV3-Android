@@ -1,3 +1,19 @@
+## 0.2.11
+
+- Hapus 5 gambar yang tidak digambar di game.
+
+## 0.2.10
+
+- PNG kontrol sentuh yang tidak transparan diperkecil (256 warna).
+
+## 0.2.9
+
+- `tools/ref/` dikeluarkan dari repo (tidak memengaruhi APK).
+
+## 0.2.8
+
+- Ukuran aset diperkecil: 3 gambar contoh tema dikompres ulang (JPEG 82), beberapa PNG dioptimasi tanpa mengubah piksel.
+
 ## 0.2.7
 
 - Pengaturan tab **CHEATS** diaktifkan dengan tampilan, keypad kode angka, dan tautan Telegram (`https://t.me/PrdnID`) yang diambil dari `Street2-Android`.

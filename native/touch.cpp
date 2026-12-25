@@ -1094,8 +1094,6 @@ Art g_art[] = {{"a", 1.0f},     {"b", 1.0f},     {"x", 1.0f},          {"y", 1.0
                {"h_accept", 1.0f}, {"h_select", 1.0f}, {"h_select_bar", 1.0f},  // 0.2.5: h_select_bar = A Select without the paper, for a free slot in the bar (tools/bar_select_inbar_art.py)
                // 0.6.46: the player's own "B Back" and "A Select" strips
                {"menu_back", 1.0f}, {"menu_select", 1.0f},
-               // 0.6.48: the settings panel's picture (src/common/menu.cpp)
-               {"set_bg", 1.0f}, {"set_parts", 1.0f},  // tools/panel_art.py
                // 0.1.6: MODERN's dpad, the player's graffiti stone pads (cut from his picture; dp_center is the disc between)
                {"dp_up", 1.0f}, {"dp_down", 1.0f}, {"dp_left", 1.0f}, {"dp_right", 1.0f}, {"dp_center", 1.0f},
                // 0.2.3: D-pad menu MODERN, satu gambar utuh (tools/modern_art.py)

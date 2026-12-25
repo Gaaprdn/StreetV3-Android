@@ -21,3 +21,13 @@ HAPUS: app/src/main/assets/touch/xc_rs_knob.png
 # Panel FPS lama (diganti perf_st_plate.png dan perf_sm_badge.png).
 HAPUS: app/src/main/assets/touch/perf_glyphs.png
 HAPUS: app/src/main/assets/touch/perf_panel.png
+
+# 0.2.9: gambar referensi desain (tidak masuk APK), cadangan: cadangan-tools-ref.zip. Skrip tools/*_art.py memerlukannya lagi bila dijalankan.
+HAPUS: tools/ref
+
+# 0.2.11: aset tidak dipakai kode (cadangan: cadangan-aset-u4.zip)
+HAPUS: app/src/main/assets/touch/set_bg.png
+HAPUS: app/src/main/assets/touch/set_parts.png
+HAPUS: app/src/main/assets/street/bg_import.jpg
+HAPUS: app/src/main/assets/street/import_fill.png
+HAPUS: app/src/main/assets/street/dlg_access_id.jpg
