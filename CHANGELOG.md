@@ -1,3 +1,14 @@
+## 2.0.7 (belum dikompilasi, belum diuji di HP)
+
+- APK diperkecil: `libmain.so` dikompres di dalam APK dan opsi linker penghemat ukuran. Ukuran terpasang di HP bertambah.
+
+## 0.2.12 (belum dikompilasi, belum diuji di HP)
+
+- Engine PrdnXBE (dari Street2-Android): CREDITS menampilkan ENGINE = PrdnXBE.
+- GPU Mali: warna pixel combiner dihitung 16-bit.
+- Di latar belakang, semua thread game berhenti dan timer diperlambat.
+- Pengaturan: tab MORE GAMES (daftar dari `more_games.json`). Tab TOUCH CONTROLS jadi CONTROLS.
+
 ## 0.2.11
 
 - Hapus 5 gambar yang tidak digambar di game.

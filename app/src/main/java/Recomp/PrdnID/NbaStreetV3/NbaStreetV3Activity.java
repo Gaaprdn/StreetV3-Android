@@ -101,6 +101,7 @@ public class NbaStreetV3Activity extends SDLActivity {
             offerCrashReport = true;
         }
         // every launch: a newer release is shown once nothing else is asked
+        MoreGames.refresh(this);  // 0.2.12
         UpdateChecker.check(this, false, (r, failed) -> {
             if (r == null) return;
             update = r;

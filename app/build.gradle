@@ -118,6 +118,10 @@ android {
     }
 
     packaging {
+        // 0.2.13: .so dikompres di dalam APK (APK lebih kecil, diekstrak saat dipasang)
+        jniLibs {
+            useLegacyPackaging true
+        }
         resources {
             excludes += ["META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES", "META-INF/versions/**"]
         }

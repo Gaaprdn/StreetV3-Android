@@ -4,6 +4,8 @@
 Versi 0.2.7 (tanpa label Beta). Tahap 1 selesai. APK jadi dan berjalan di HP (lihat riwayat). Scoreboard 4:3 (0.1.4) belum diuji di HP. Tab CHEATS 0.2.7 belum dikompilasi/diuji di HP.
 
 ## Riwayat
+- 2026-12-27 (2.0.7, semula dicatat 0.2.13; permintaan pengguna: kompres ukuran APK, lalu versi 2.0.7): `extractNativeLibs=true` + `useLegacyPackaging`, `--gc-sections`, `--icf=safe`, `--exclude-libs,ALL`, `--pack-dyn-relocs=android`. BELUM DIUKUR dan BELUM DIUJI. Bila build gagal atau game crash saat start, cabut baris linker 0.2.13 di CMakeLists.txt lebih dulu.
+- 2026-12-27 (0.2.12, permintaan pengguna: ambil engine PrdnXBE dan pengaturan MORE GAMES dari Street 2): runtime (shaders, threads, xboxkrnl, game_host, vulkan) dan menu dipindah. Guard `dispatch.cpp` 0x000AB3B4 TIDAK dipindah (alamat FIFA, aturan 4). Komentar mods di `files.cpp` dan `NoteMovieRead` FIFA tidak dipindah. BELUM DIKOMPILASI, BELUM DIUJI DI HP. `more_games.json` harus ada di root repo GitHub agar daftar online terbaca.
 - 2026-12-22 (0.2.7, permintaan pengguna: "buat pengaturan cheat ambil dari Street2-Android, buat seperti itu termasuk kodenya" + analisis `default.xbe` SHA-1 `d7676ac8f729c056d5b24dfda3a42aec103599f1`):
   Tab **CHEATS** diaktifkan di `src/common/menu.cpp` menyalin alur `Street2-Android` (`kCheatRows`, `BUKA CHEAT`, catatan tautan Telegram `https://t.me/PrdnID`, `kUnlockPassword = "300799"`, `DrawPassword` keypad angka, `cheat_code_ok` disimpan di `nbastreetv3.toml`).
   TIDAK memakai alamat FIFA Street 2 (sesuai `ATURAN_AI.md` aturan 4).

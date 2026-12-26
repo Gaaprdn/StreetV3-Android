@@ -7,7 +7,9 @@
 // update besar menaikkan minor (0.2.0). Setiap kenaikan ditulis di CHANGELOG.md.
 // 0.2.7 (2026-12-22): tab CHEATS aktif (diambil dari Street2-Android: gerbang kode, tautan Telegram, keypad angka) dengan 3 cheat terverifikasi di default.xbe: GAMEBREAKER PENUH (TIM), GAMEBREAKER LAWAN 0, UNLOCK ALL (ITEM/KATALOG).
 // 0.2.6 (2026-12-20): kotak hitam transparan 4:3 di pertandingan: draw layar penuh lewat program vertex dengan x mentah bukan piksel tidak lagi dimampatkan utuh (vulkan.cpp).
-#define APP_VERSION "0.2.11"
+// 0.2.12 (2026-12-27): engine PrdnXBE dan tab MORE GAMES dari Street2-Android.
+// 2.0.7 (2026-12-27, nomor permintaan pengguna): ukuran APK diperkecil (libmain.so dikompres, opsi linker).
+#define APP_VERSION "2.0.7"
 // Label tahap yang ditampilkan di chip versi panel pengaturan ("v0.1.0 (Beta)"); kosongkan ("") saat rilis stabil.
 #define APP_VERSION_STAGE ""  // 0.2.5 (permintaan pengguna): label (Beta) dihapus dari chip versi
 // 0.2.5 (2026-12-20): perbaikan widescreen menu untuk program vertex (judul MAIN MENU, "Help"), GPU lebih ringan (tap glow/blur, present tanpa clear), label (Beta) dihapus (vulkan.cpp, menu.cpp).

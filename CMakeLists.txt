@@ -8,6 +8,9 @@ project(nbastreetv3_android LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(ANDROID)
+    add_compile_options(-ffunction-sections -fdata-sections)  # 0.2.13: untuk --gc-sections
+endif()
 
 set(REPO ${CMAKE_CURRENT_SOURCE_DIR})
 set(NATIVE ${CMAKE_CURRENT_SOURCE_DIR}/native)
@@ -160,4 +163,7 @@ endif()
 if(ANDROID)
     # 16 KB pages, as Android 15 devices may have
     target_link_options(main PRIVATE -Wl,-z,max-page-size=16384)
+    # 0.2.13: perkecil libmain.so tanpa mengubah optimasi kode: buang bagian tak terpakai, gabungkan fungsi identik,
+    # padatkan tabel relokasi
+    target_link_options(main PRIVATE -Wl,--gc-sections -Wl,--icf=safe -Wl,--exclude-libs,ALL -Wl,--pack-dyn-relocs=android)
 endif()

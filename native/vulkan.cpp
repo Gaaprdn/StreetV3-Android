@@ -1476,7 +1476,7 @@ bool VulkanBackend::CreateInstance() {
     vkEnumerateInstanceVersion(&loader);
     VkApplicationInfo ai{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     ai.pApplicationName = app::kGame.log;
-    ai.pEngineName = "XboxXBE-Recomp";
+    ai.pEngineName = "PrdnXBE-Recomp";
     ai.apiVersion = std::min<uint32_t>(loader, VK_API_VERSION_1_3);
     VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     ci.pApplicationInfo = &ai;
@@ -1574,6 +1574,8 @@ bool VulkanBackend::PickDevice() {
             pd_ = pd;
             props_ = p;
             api_ = api;
+            g_relaxed_combiners = p.vendorID == 0x13B5;  // ARM Mali
+            if (g_relaxed_combiners) LOGR("vulkan: Mali, pixel combiner 16-bit");
             qfam_ = q;
             time_bits_ = qs[q].timestampValidBits;
             dev_exts_ = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};

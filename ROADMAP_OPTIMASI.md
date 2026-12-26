@@ -9,6 +9,7 @@ Satu tahap per sesi. Resolusi (`render_percent`, `RenderScale`) tidak diubah tan
 - [x] U4. Aset tak terpakai diaudit dan dihapus (0.2.11).
 
 U1 dan U3 dicentang setelah build dan cek di HP.
+- [ ] U5. APK diperkecil lewat kompresi libmain.so dan linker (0.2.13). Selesai: ukuran APK tercatat, game jalan normal di HP.
 
 ## Performa
 - [ ] P1. Ukur dasar: PERFORMANCE LOG, adegan sama, 10 menit. Catat fps, waktu GPU, spike, suhu.
